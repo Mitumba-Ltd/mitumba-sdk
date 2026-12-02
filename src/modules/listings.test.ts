@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { APIClient } from '../client'
-import { ListingsModule } from './listings'
+import { APIClient, APIError } from '../client'
+import { ListingsModule, notReadyToPublish } from './listings'
 
 describe('ListingsModule', () => {
   let apiClient: APIClient
@@ -173,5 +173,39 @@ describe('ListingsModule', () => {
       await listingsModule.getSimilar('lst_1', 'store')
       expect(apiClient.get).toHaveBeenCalledWith('/listings/lst_1/similar', { mode: 'store' }, undefined)
     })
+  })
+})
+
+describe('ListingsModule drafts and publishing', () => {
+  let apiClient: APIClient
+  let listings: ListingsModule
+
+  beforeEach(() => {
+    apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    listings = new ListingsModule(apiClient)
+  })
+
+  it('saves a draft without a price, with stock and package size', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'l1', status: 'draft' })
+    const draft = { store_id: 's1', status: 'draft' as const, title: 'J', category_id: 'outerwear', city_id: 'nbi', condition: 'good' as const, stock_quantity: 2, package_size: 'small' as const }
+    expect(await listings.create(draft)).toEqual({ id: 'l1', status: 'draft' })
+    expect(apiClient.post).toHaveBeenCalledWith('/listings', draft, undefined)
+  })
+
+  it('edits stock and package size, and publishes a draft', async () => {
+    vi.spyOn(apiClient, 'put').mockResolvedValue({})
+    vi.spyOn(apiClient, 'patch').mockResolvedValue({ ok: true, status: 'active' })
+    await listings.update('l1', { stock_quantity: 3, package_size: 'large', price: 0 })
+    expect(apiClient.put).toHaveBeenCalledWith('/listings/l1', { stock_quantity: 3, package_size: 'large', price: 0 }, undefined)
+    expect(await listings.updateStatus('l1', 'active')).toEqual({ ok: true, status: 'active' })
+  })
+
+  it('tells a draft that is not ready apart from other refusals', async () => {
+    const notReady = new APIError(422, { error: 'not_ready', message: 'Add at least one photo first.' })
+    vi.spyOn(apiClient, 'patch').mockRejectedValue(notReady)
+    await expect(listings.updateStatus('l1', 'active')).rejects.toMatchObject({ code: 'not_ready', message: 'Add at least one photo first.' })
+    expect(notReadyToPublish(notReady)).toBe(true)
+    expect(notReadyToPublish(new APIError(400, { error: 'invalid_transition' }))).toBe(false)
+    expect(notReadyToPublish(new Error('not_ready'))).toBe(false)
   })
 })

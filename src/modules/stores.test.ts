@@ -273,3 +273,18 @@ describe('StoresModule teams and shop limits', () => {
     await expect(stores.changeMemberRole('s1', 'm1', 'manager')).rejects.toMatchObject({ code: 'role_not_allowed' })
   })
 })
+
+describe('StoresModule inventory', () => {
+  it('reads the shop team inventory with filters, and passes refusals through', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const stores = new StoresModule(apiClient)
+    const page = { data: [], counts: { draft: 1, active: 2, sold: 0, removed: 0 }, page: 1, page_size: 24, has_more: false }
+    vi.spyOn(apiClient, 'get').mockResolvedValue(page)
+    expect(await stores.getInventory('s 1', { status: 'draft', q: 'jacket', page: 2 })).toEqual(page)
+    expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s%201/inventory', { status: 'draft', q: 'jacket', page: 2 }, undefined)
+    await stores.getInventory('s1')
+    expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s1/inventory', undefined, undefined)
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new APIError(403, { error: 'store_forbidden' }))
+    await expect(stores.getInventory('s1')).rejects.toMatchObject({ code: 'store_forbidden' })
+  })
+})

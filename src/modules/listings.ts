@@ -1,4 +1,4 @@
-import { APIClient } from '../client'
+import { APIClient, APIError } from '../client'
 import type {
   Category,
   City,
@@ -40,21 +40,31 @@ export class ListingsModule {
   }
 
   /**
-   * Create a new listing (requires seller role).
+   * List a piece in a shop, live or as a draft (`status: 'draft'`). Needs `store:listings.manage`
+   * in that shop. A draft is seen only by the shop's team until it is published.
+   *
+   * Errors: 400 invalid_input; 403 store_forbidden, not_a_retail_shop; 404 store_not_found.
    */
   async create(input: CreateListingInput, options?: RequestOptions): Promise<Listing> {
     return this.client.post<Listing>('/listings', input, options)
   }
 
   /**
-   * Update an existing listing.
+   * Change a piece's details, stock or package size. Sold and removed pieces
+   * cannot be edited.
+   *
+   * Errors: 400 invalid_input, listing_immutable; 403 store_forbidden; 404 not_found.
    */
   async update(id: string, input: UpdateListingInput, options?: RequestOptions): Promise<Listing> {
     return this.client.put<Listing>(`/listings/${id}`, input, options)
   }
 
   /**
-   * Change the status of a listing.
+   * Change a piece's status. Publishing a draft (`'active'`) needs a title of 3+ letters, a price
+   * of at least KES 50 and at least one photo; otherwise 422 `not_ready` whose message names what
+   * is missing (see `notReadyToPublish`).
+   *
+   * Errors: 400 invalid_transition; 403 store_forbidden; 404 not_found; 422 not_ready.
    */
   async updateStatus(id: string, status: ListingStatus, options?: RequestOptions): Promise<{ ok: boolean; status: ListingStatus }> {
     return this.client.patch<{ ok: boolean; status: ListingStatus }>(`/listings/${id}/status`, { status }, options)
@@ -179,4 +189,9 @@ export class ListingsModule {
       options
     )
   }
+}
+
+/** Whether an error says a draft is not ready to publish. Its message names what is missing. */
+export function notReadyToPublish(error: unknown): boolean {
+  return error instanceof APIError && error.code === 'not_ready'
 }

@@ -409,46 +409,62 @@ interface PaymentMethod {
 
 ---
 
-### `POST /listings` — Create a new listing
+### `POST /listings` — Create a listing or a draft
 
-**Auth:** Protected (seller only)
+**Auth:** Protected. `store:listings.manage` in the shop (`listings.create`).
 
-**Body:**
+**Body** (`CreateListingInput`):
 ```typescript
 {
   store_id: string
-  title: string           // 3–120 chars
-  description?: string    // max 1000 chars
+  status?: 'active' | 'draft'   // default 'active'
+  title: string                 // 3–120 chars; a draft may have 1
+  description?: string          // max 1000 chars
   category_id: string
   city_id: string
-  price: number           // integer, min 50 KES
+  price: number                 // integer, min 50 KES; optional for a draft
   condition: 'new' | 'like_new' | 'good' | 'fair'
+  size?: string
+  stock_quantity?: number       // 1–999, default 1
   vazi_eligible?: boolean
+  package_size?: 'small' | 'medium' | 'large' | 'oversize'  // default: the category's
 }
 ```
 
+A draft is seen only by the shop's team until it is published.
+
 **Response:** `201` — Created listing  
-**Errors:** `not_a_seller` (403), `invalid_category` (400), `invalid_city` (400), `invalid_input` (400)
+**Errors:** `invalid_input` (400), `invalid_category` (400), `invalid_city` (400), `store_forbidden` (403), `not_a_retail_shop` (403), `store_not_found` (404), `new_only_category` (409)
 
 ---
 
 ### `PUT /listings/:id` — Update listing
 
-**Auth:** Protected (owner only)  
-**Body:** Partial of create fields  
-**Errors:** `not_found` (404), `listing_immutable` (400)
+**Auth:** Protected. `store:listings.manage` in the listing's shop (`listings.update`).  
+**Body** (`UpdateListingInput`): any of `title`, `description`, `category_id`, `city_id`, `price`, `condition`, `size`, `stock_quantity`, `vazi_eligible`, `package_size`. A draft may hold a short title or a price of 0; a live piece keeps a title of 3+ characters and a price of at least KES 50.  
+**Errors:** `invalid_input` (400), `listing_immutable` (400, sold or removed), `store_forbidden` (403), `not_found` (404)
 
 ---
 
 ### `PATCH /listings/:id/status` — Change listing status
 
-**Auth:** Protected (owner only)  
-**Body:** `{ status: 'active' | 'sold' | 'removed' }`  
+**Auth:** Protected. `store:listings.manage` in the listing's shop (`listings.updateStatus`).  
+**Body:** `{ status: 'active' | 'sold' | 'removed' }`. Allowed: `draft` → `active` | `removed`, `active` → `sold` | `removed`.  
 **Response:** `200 { ok: true, status }`  
-**Errors:** `invalid_transition` (400), `not_found` (404)
+**Errors:** `invalid_transition` (400), `store_forbidden` (403), `not_found` (404), `not_ready` (422: publishing a draft needs a title of 3+ letters, a price of at least KES 50 and at least one photo; the message names what is missing; `notReadyToPublish(error)`)
+
+`GET /listings/:id` also returns `stock_quantity`, `package_size` and `package_source` (`seller` or `category_default`). Drafts, sold and removed pieces are readable by the shop's team with `store:listings.read`.
 
 ---
 
+### `GET /listings/stores/:storeId/inventory` — The shop's stock, for its team
+
+**Auth:** Protected. `store:listings.read` (`stores.getInventory`).  
+**Query:** `status?` (`draft` | `active` | `sold` | `removed` | `all`, default `all`: every status except removed), `q?` (part of the title), `page?`  
+**Response:** `InventoryPage` `{ data: InventoryItem[], counts: { draft, active, sold, removed }, page, page_size: 24, has_more }`. Each item has `id`, `title`, `price`, `condition`, `size`, `stock_quantity`, `status`, `category_id`, `city_id`, `created_at`, `updated_at`, `package_size`, `package_source`, `image_url`, `media`, `photo_count`. Most recently changed first.  
+**Errors:** `invalid_input` (400), `store_forbidden` (403), `not_found` (404)
+
+---
 ### `DELETE /listings/:id` — Soft delete listing
 
 **Auth:** Protected (owner only)  

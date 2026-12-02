@@ -133,7 +133,7 @@ export { MemoryTokenStore, IDBTokenStore, createTokenStore } from './token-store
 export type { TokenStore } from './token-store'
 export { AuthModule } from './modules/auth'
 export { OAuthModule, isConsentRequired } from './modules/oauth'
-export { ListingsModule } from './modules/listings'
+export { ListingsModule, notReadyToPublish } from './modules/listings'
 export { SearchModule } from './modules/search'
 export { OrdersModule } from './modules/orders'
 export { PayModule } from './modules/pay'

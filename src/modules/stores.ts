@@ -4,6 +4,8 @@ import type {
   AddPayoutDestinationInput,
   CreateStoreInput,
   FollowedStore,
+  InventoryPage,
+  InventoryParams,
   InvitableStoreRole,
   InviteToStoreInput,
   InviteToStoreResult,
@@ -259,6 +261,17 @@ export class StoresModule {
 
   private destinationPath(storeId: string, destinationId: string, suffix: string): string {
     return `/listings/stores/${encodeURIComponent(storeId)}/payout-destinations/${encodeURIComponent(destinationId)}${suffix}`
+  }
+
+  /**
+   * The shop's whole stock for its team: drafts, live, sold and (by filter) removed pieces, most
+   * recently changed first, 24 per page, with counts per status. `store:listings.read`. The public
+   * store page (`getListings`) shows live pieces only.
+   *
+   * Errors: 400 invalid_input; 403 store_forbidden; 404 not_found.
+   */
+  async getInventory(storeId: string, params?: InventoryParams, options?: RequestOptions): Promise<InventoryPage> {
+    return this.client.get<InventoryPage>(`/listings/stores/${encodeURIComponent(storeId)}/inventory`, params as Record<string, string | number | boolean | undefined> | undefined, options)
   }
 
   // ── Team ──────────────────────────────────────────────────────────────────

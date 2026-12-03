@@ -27,6 +27,29 @@ export interface Store {
   away_until?: string | null
   /** When a shop paused after cancellations takes orders again, or null. */
   paused_until?: string | null
+  /** The shop's terms for buyers (on getBySlug), or null when it has set none. */
+  policies?: StorePolicies | null
+}
+
+/** A shop's terms as buyers see them: delivery, returns and availability. */
+export interface StorePolicies {
+  /** Usual delivery time in days. */
+  delivery_days_min: number | null
+  delivery_days_max: number | null
+  /** Regions the shop delivers to, and bus companies it sends with. */
+  shipping_counties: string[]
+  bus_partners: string[]
+  /** Takes back a piece that is not as listed, within refund_window_days. */
+  accept_returns: boolean
+  refund_window_days: number
+  accept_exchanges: boolean
+  /** Who pays postage to send a return back. */
+  return_shipping_by: 'buyer' | 'seller'
+  /** Usual reply time to messages. */
+  response_time_hours: number
+  operating_days: 'everyday' | 'weekdays' | 'custom'
+  /** For custom: Mon to Sun. */
+  custom_days: string[]
 }
 
 /** A shop's away state, as its team sees it. */

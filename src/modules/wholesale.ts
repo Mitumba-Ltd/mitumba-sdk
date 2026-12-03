@@ -3,9 +3,21 @@ import type {
   WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem,
   CreateBaleInput, SaveWholesaleStoreInput, AddDepotInput, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
-  BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse,
+  BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore,
+  StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
   RequestOptions,
 } from '../types'
+
+/**
+ * The header that names the wholesale store a request is about, for someone on more than one
+ * wholesale team. Without it the server uses the store the caller owns, or their only one.
+ */
+export const WHOLESALE_STORE_HEADER = 'X-Mitumba-Wholesale-Store-Id'
+
+/** Request options that name the wholesale store, merged into `options`. */
+export function forWholesaleStore(storeId: string, options?: RequestOptions): RequestOptions {
+  return { ...options, headers: { ...options?.headers, [WHOLESALE_STORE_HEADER]: storeId } }
+}
 
 export class WholesaleModule {
   constructor(private readonly client: APIClient) {}
@@ -134,9 +146,66 @@ export class WholesaleModule {
     return this.client.get<BaleOrder & { events: BaleOrderEvent[] }>(`/listings/bale-orders/${id}`, undefined, options)
   }
 
-  /** Transition a bale order status. */
-  async transitionBaleOrder(id: string, action: 'confirm' | 'dispatch' | 'deliver' | 'receive', options?: RequestOptions): Promise<{ ok: true; status: BaleOrderStatus }> {
+  /**
+   * Move a bale order on. The store's team confirms and dispatches (`store:orders.fulfil`); only the
+   * buyer confirms receipt.
+   *
+   * Errors: 400 invalid_action; 403 forbidden, store_forbidden; 404 not_found; 409 invalid_state.
+   */
+  async transitionBaleOrder(id: string, action: BaleOrderAction, options?: RequestOptions): Promise<{ ok: true; status: BaleOrderStatus }> {
     return this.client.post<{ ok: true; status: BaleOrderStatus }>(`/listings/bale-orders/${id}/transition`, { action }, options)
+  }
+
+  // ── Team ──
+  // The wholesale store's team, as `stores` has for retail shops (same rules and errors).
+
+  /** Every wholesale store the caller works in, with their role and its permissions. */
+  async myStores(options?: RequestOptions): Promise<{ data: MyWholesaleStore[] }> {
+    return this.client.get<{ data: MyWholesaleStore[] }>('/listings/wholesale/my-stores', undefined, options)
+  }
+
+  /** The store's members, and the roles the caller may give. `store:members.manage`. */
+  async getMembers(storeId: string, options?: RequestOptions): Promise<StoreMembers> {
+    return this.client.get<StoreMembers>(`${this.teamPath(storeId)}/members`, undefined, options)
+  }
+
+  /** Change a member's role. Needs a second factor used in the last 10 minutes. */
+  async changeMemberRole(storeId: string, memberId: string, role: InvitableStoreRole, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.patch<{ ok: true }>(`${this.teamPath(storeId)}/members/${encodeURIComponent(memberId)}`, { role }, options)
+  }
+
+  /** Remove a member. Needs a recent second factor. */
+  async removeMember(storeId: string, memberId: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`${this.teamPath(storeId)}/members/${encodeURIComponent(memberId)}`, undefined, options)
+  }
+
+  /** Leave the store's team. The owner cannot leave their own store. */
+  async leave(storeId: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.post<{ ok: true }>(`${this.teamPath(storeId)}/leave`, undefined, options)
+  }
+
+  /** Invite someone by email address or Kenyan phone number. Needs a recent second factor. */
+  async invite(storeId: string, input: InviteToStoreInput, options?: RequestOptions): Promise<InviteToStoreResult> {
+    return this.client.post<InviteToStoreResult>(`${this.teamPath(storeId)}/invitations`, input, options)
+  }
+
+  /** The store's open invitations, newest first. `store:members.manage`. */
+  async getInvitations(storeId: string, options?: RequestOptions): Promise<{ data: StoreInvitationListItem[] }> {
+    return this.client.get<{ data: StoreInvitationListItem[] }>(`${this.teamPath(storeId)}/invitations`, undefined, options)
+  }
+
+  /** Revoke an open invitation. Needs a recent second factor. */
+  async revokeInvitation(storeId: string, invitationId: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`${this.teamPath(storeId)}/invitations/${encodeURIComponent(invitationId)}`, undefined, options)
+  }
+
+  /** The store's audit log, newest first, 50 a page. `store:audit.read`. */
+  async getAuditLog(storeId: string, params?: { page?: number }, options?: RequestOptions): Promise<StoreAuditPage> {
+    return this.client.get<StoreAuditPage>(`${this.teamPath(storeId)}/audit`, params, options)
+  }
+
+  private teamPath(storeId: string): string {
+    return `/listings/wholesale/stores/${encodeURIComponent(storeId)}`
   }
 
   // ── Analytics ──

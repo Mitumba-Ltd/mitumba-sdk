@@ -155,7 +155,7 @@ export { DisputesModule } from './modules/disputes'
 export { UploadsModule } from './modules/uploads'
 export { DocumentsModule, isDocumentId } from './modules/documents'
 export { ReportsModule } from './modules/reports'
-export { WholesaleModule } from './modules/wholesale'
+export { WholesaleModule, WHOLESALE_STORE_HEADER, forWholesaleStore } from './modules/wholesale'
 export { IamModule } from './modules/iam'
 export { MarketsModule } from './modules/markets'
 export {

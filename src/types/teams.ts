@@ -82,12 +82,14 @@ export interface ReceivedStoreInvitation {
   expires_at: string
   created_at: string
   invited_by: string
-  shop: { id: string; name: string; slug: string; logo_url: string | null }
+  /** `kind` is `wholesale` for an invitation to a wholesale store's team. */
+  shop: { id: string; name: string; slug: string; logo_url: string | null; kind: 'retail' | 'wholesale' }
 }
 
 export interface AcceptStoreInvitationResult {
   ok: true
   store_id: string
+  store_kind: 'retail' | 'wholesale'
   role: InvitableStoreRole
   permissions: StorePermission[]
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
-import { WholesaleModule } from './wholesale'
+import { WholesaleModule, WHOLESALE_STORE_HEADER, forWholesaleStore } from './wholesale'
 import { MemoryTokenStore } from '../token-store'
 
 describe('WholesaleModule', () => {
@@ -187,6 +187,39 @@ describe('WholesaleModule', () => {
     it('propagates server errors', async () => {
       vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('forbidden'))
       await expect(wholesale.getAnalytics()).rejects.toThrow('forbidden')
+    })
+  })
+
+  describe('team', () => {
+    it('calls the wholesale team routes, encoding ids', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true })
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ ok: true })
+      vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })
+      await wholesale.myStores()
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/my-stores', undefined, undefined)
+      await wholesale.getMembers('ws 1')
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/stores/ws%201/members', undefined, undefined)
+      await wholesale.changeMemberRole('ws1', 'm/1', 'stock')
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/members/m%2F1', { role: 'stock' }, undefined)
+      await wholesale.removeMember('ws1', 'm1')
+      expect(apiClient.delete).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/members/m1', undefined, undefined)
+      await wholesale.leave('ws1')
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/leave', undefined, undefined)
+      await wholesale.invite('ws1', { address: 'a@example.com', role: 'fulfilment' })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/invitations', { address: 'a@example.com', role: 'fulfilment' }, undefined)
+      await wholesale.getInvitations('ws1')
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/invitations', undefined, undefined)
+      await wholesale.revokeInvitation('ws1', 'i1')
+      expect(apiClient.delete).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/invitations/i1', undefined, undefined)
+      await wholesale.getAuditLog('ws1', { page: 2 })
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/audit', { page: 2 }, undefined)
+    })
+
+    it('names the wholesale store in request options, keeping other headers', () => {
+      expect(forWholesaleStore('ws1')).toEqual({ headers: { [WHOLESALE_STORE_HEADER]: 'ws1' } })
+      const signal = new AbortController().signal
+      expect(forWholesaleStore('ws2', { signal, headers: { 'X-Other': '1' } })).toEqual({ signal, headers: { 'X-Other': '1', 'X-Mitumba-Wholesale-Store-Id': 'ws2' } })
     })
   })
 })

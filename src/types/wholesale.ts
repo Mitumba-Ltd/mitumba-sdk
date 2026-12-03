@@ -1,3 +1,4 @@
+import type { StorePermission, StoreRole } from './teams'
 export type BaleGrade = 'Cream' | 'A' | 'B' | 'C'
 export type BaleType = 'original' | 'sorted'
 
@@ -128,6 +129,33 @@ export interface BaleOrder {
   buyer_name: string | null
   store_name: string | null
   created_at: string
+  /**
+   * What the store is paid, in whole KES, from the fees frozen with the order: the bales less the
+   * commission and its VAT. Sent only to the store's team (`store:orders.read`), never to the buyer.
+   */
+  commission_kes?: number
+  commission_vat_kes?: number
+  receive_kes?: number
+}
+
+/**
+ * The bale order actions. The store's team (`store:orders.fulfil`) confirms and dispatches; only the
+ * buyer confirms receipt, which completes the order from `in_transit` (or `delivered`).
+ * `deliver` is no longer accepted: the server answers 400 `invalid_action`.
+ */
+export type BaleOrderAction = 'confirm' | 'dispatch' | 'receive' | 'deliver'
+
+/** A wholesale store the caller works in, with their role in it. */
+export interface MyWholesaleStore {
+  id: string
+  name: string
+  slug: string
+  logo_url: string | null
+  verified: boolean
+  review_status: 'pending' | 'approved' | 'rejected'
+  my_role: StoreRole
+  my_permissions: StorePermission[]
+  is_owner: boolean
 }
 
 export interface BaleOrderEvent {

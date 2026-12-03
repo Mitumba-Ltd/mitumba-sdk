@@ -5,6 +5,7 @@ import type {
   CreateStoreInput,
   FollowedStore,
   InventoryPage,
+  StoreAway,
   InventoryParams,
   InvitableStoreRole,
   InviteToStoreInput,
@@ -274,6 +275,31 @@ export class StoresModule {
     return this.client.get<InventoryPage>(`/listings/stores/${encodeURIComponent(storeId)}/inventory`, params as Record<string, string | number | boolean | undefined> | undefined, options)
   }
 
+  /**
+   * The shop's away state, and how many orders still need it. `store:settings.manage`.
+   *
+   * Errors: 403 store_forbidden; 404 not_found.
+   */
+  async getAway(storeId: string, options?: RequestOptions): Promise<StoreAway> {
+    return this.client.get<StoreAway>(`/listings/stores/${encodeURIComponent(storeId)}/away`, undefined, options)
+  }
+
+  /**
+   * Go away until `until` (an ISO date-time at most 30 days ahead). The shop takes no new orders
+   * until then, and comes back by itself. Only with no open orders. `store:settings.manage`.
+   *
+   * Errors: 400 invalid_input, invalid_away_date; 403 store_forbidden; 404 not_found;
+   * 409 store_has_open_orders (`body.open_orders`).
+   */
+  async setAway(storeId: string, until: string, options?: RequestOptions): Promise<StoreAway> {
+    return this.client.put<StoreAway>(`/listings/stores/${encodeURIComponent(storeId)}/away`, { until }, options)
+  }
+
+  /** Come back before the return date. Nothing changes for a shop that is not away. `store:settings.manage`. */
+  async returnFromAway(storeId: string, options?: RequestOptions): Promise<StoreAway> {
+    return this.client.delete<StoreAway>(`/listings/stores/${encodeURIComponent(storeId)}/away`, undefined, options)
+  }
+
   // ── Team ──────────────────────────────────────────────────────────────────
 
   /**
@@ -400,4 +426,28 @@ export class StoresModule {
 /** Whether an error asks the caller to sign in again with a second factor before retrying. */
 export function stepUpRequired(error: unknown): boolean {
   return error instanceof APIError && error.code === 'step_up_required'
+}
+
+/** A shop that takes no orders now, from {@link shopsNotTakingOrders}. */
+export interface ShopNotTakingOrders {
+  store_id: string | null
+  /** `store_away`: the team went away. `store_paused`: paused after cancellations. */
+  reason: 'store_away' | 'store_paused'
+  /** When it takes orders again, if known. */
+  until: string | null
+}
+
+/**
+ * The shops an error says take no orders now (away, or paused after cancellations): one from adding
+ * to the cart, one or more from checkout. Empty for any other error.
+ */
+export function shopsNotTakingOrders(error: unknown): ShopNotTakingOrders[] {
+  if (!(error instanceof APIError) || (error.code !== 'store_away' && error.code !== 'store_paused')) return []
+  const body = (error.body ?? {}) as {
+    store_id?: string; away_until?: string | null; paused_until?: string | null
+    stores?: Array<{ store_id: string; reason: 'store_away' | 'store_paused'; until: string }>
+  }
+  if (Array.isArray(body.stores)) return body.stores.map((shop) => ({ store_id: shop.store_id, reason: shop.reason, until: shop.until }))
+  const reason = error.code
+  return [{ store_id: body.store_id ?? null, reason, until: (reason === 'store_away' ? body.away_until : body.paused_until) ?? null }]
 }

@@ -17,6 +17,11 @@ export interface CartItem {
   store_id: string
   store_name: string
   store_slug: string
+  /** Whether the line's shop takes orders now. False while it is away or paused; then nothing can be bought. */
+  store_accepting_orders?: boolean
+  /** When the shop takes orders again, while it is away or paused. */
+  store_away_until?: string | null
+  store_paused_until?: string | null
   image_url: string | null
   /**
    * @deprecated A flat legacy per-city fee, not a delivery price. Delivery is priced per shop at
@@ -33,5 +38,6 @@ export interface CartItem {
  * - `reserved`: on sale, but every unit is held by other buyers' unpaid checkouts. It may come back.
  * - `sold`: sold out for good.
  * - `unavailable`: withdrawn by the seller (removed or back in draft).
+ * - `shop_away`: on sale, but its shop is away or paused and takes no orders until it is back.
  */
-export type CartLineAvailability = 'available' | 'limited' | 'reserved' | 'sold' | 'unavailable'
+export type CartLineAvailability = 'available' | 'limited' | 'reserved' | 'sold' | 'unavailable' | 'shop_away'

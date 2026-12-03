@@ -21,6 +21,25 @@ export interface Store {
   sti_score?: number
   follower_count?: number
   is_following?: boolean
+  /** Whether the shop takes new orders now. False while it is away or paused (on getBySlug). */
+  accepting_orders?: boolean
+  /** When an away shop takes orders again, or null. */
+  away_until?: string | null
+  /** When a shop paused after cancellations takes orders again, or null. */
+  paused_until?: string | null
+}
+
+/** A shop's away state, as its team sees it. */
+export interface StoreAway {
+  accepting_orders: boolean
+  /** The return date while away, or null. */
+  away_until: string | null
+  /** When it went away, or null. */
+  away_since: string | null
+  /** When a pause after cancellations ends, or null. A pause is set by the system, not the team. */
+  paused_until: string | null
+  /** Orders that still need the shop. Going away needs none. */
+  open_orders: number
 }
 
 export interface FollowedStore {

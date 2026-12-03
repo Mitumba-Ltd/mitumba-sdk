@@ -19,6 +19,7 @@ const REFUSAL_CODES: ReadonlySet<CheckoutRefusalCode> = new Set<CheckoutRefusalC
   'idempotency_conflict',
   'listing_unavailable',
   'mixed_market_cart',
+  'store_away',
   'market_not_active',
   'checkout_payment_in_progress',
   'delivery_quote_rejected',

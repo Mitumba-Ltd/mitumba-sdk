@@ -112,6 +112,7 @@ describe('checkoutRefusal', () => {
       { error: 'delivery_quote_rejected', store_id: null, reason: 'expired' },
       { error: 'delivery_quotes_unavailable' },
       { error: 'invalid_selection' },
+      { error: 'store_away', stores: [{ store_id: 'store_a', reason: 'store_away', until: '2026-12-10T00:00:00.000Z' }] },
     ]) expect(checkoutRefusal(new APIError(409, { error: body.error }, body))).toEqual(body)
   })
 

@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.43.0
+
+### Minor Changes
+
+- e07b87e: Wholesale teams: `wholesale.myStores`, members, invitations, leaving and the audit log for a wholesale store, `forWholesaleStore` to name the store a request is about, store proceeds on `BaleOrder` for the store's team, `BaleOrderAction`, and the store kind on received invitations and on accepting one.
+
 ## 5.42.0
 
 ### Minor Changes

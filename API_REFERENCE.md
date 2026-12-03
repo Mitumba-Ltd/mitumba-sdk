@@ -651,7 +651,7 @@ A shop has members, each with one role. Roles: `owner`, `manager`, `fulfilment`,
 
 - `GET` (`stores.getStoreLimit`): `StoreLimitState` `{ limit, open_shops, at_limit, request }`.
 - `POST` `{ requested_limit, reason }` (`stores.requestStoreLimit`): only at the limit, with a reason of at least 30 characters, one pending request at a time. `201 StoreLimitState`. Errors: `400 invalid_input`, `403 not_a_retail_seller`, `409 not_at_limit` | `request_pending`.
-- Operators: `GET /admin/shop-limit-requests?status=&page=` (`admin.listShopLimitRequests`, `admin:read`) returns `AdminShopLimitRequestsPage`. `POST /admin/shop-limit-requests/:id/decide` (`admin.decideShopLimitRequest`, `sellers:verify`) takes `DecideShopLimitInput`: approve with `approved_limit` (at most 50), or reject with a `note` of at least 10 characters. `404 not_found` when the request is not pending.
+- Operators: `GET /admin/shop-limit-requests?status=&page=` (`admin.listShopLimitRequests`, `admin:read`) returns `AdminShopLimitRequestsPage`. `POST /admin/shop-limit-requests/:id/decide` (`admin.decideShopLimitRequest`, `sellers:verify`) takes `DecideShopLimitInput`: approve with `approved_limit` (at most 50), or reject with a `note` of at least 10 characters. `404 not_found` when the request is not pending. `GET /admin/stores/:storeId/team?page=` (`admin.getShopTeam`, `admin:read`) returns `AdminShopTeam`: the shop's active members and a page of its audit log (50, newest first, with each entry's `detail`), closed shops included. `404 not_found` for no such shop.
 
 ---
 

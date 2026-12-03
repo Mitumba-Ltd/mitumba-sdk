@@ -148,14 +148,31 @@ export interface StoreSettings {
   updated_at: string
 }
 
+/**
+ * A shop's performance for a period. Series have one entry per bucket, oldest first, with zeros for
+ * empty buckets: 14 days (`YYYY-MM-DD`), 8 weeks (`YYYY-MM-DD` of each Monday) or 6 months
+ * (`YYYY-MM`), in Africa/Nairobi time.
+ *
+ * Money is the shop's proceeds in whole units of its currency: what it is paid for an order after
+ * commission, never the buyer's delivery fee. An order counts once it was paid.
+ */
 export interface StoreAnalytics {
+  /** Proceeds per bucket, dated when the order was delivered, and how many orders they came from. */
   revenue: { date: string; revenue: number; orders: number }[]
+  /** Paid orders placed per bucket, by where they stand now. */
   orders_breakdown: { date: string; completed: number; pending: number; cancelled: number }[]
+  /** Shop and piece views per bucket. */
+  views: { date: string; count: number }[]
+  /** Views by source (`search`, `vazi`, `direct`, ...), most first. */
   traffic_sources: { source: string; count: number }[]
+  /** Up to 5 pieces, by proceeds and then views. */
   top_listings: { listing_id: string; title: string; views: number; revenue: number }[]
+  /** Paid orders by the buyer's county (the city for older orders), most first. */
   geography: { city: string; orders: number }[]
+  /** The owner's trust score at the end of each bucket in which it changed. */
   sti_trend: { date: string; score: number }[]
-  totals: { views: number; orders: number; revenue: number; followers: number }
+  /** `conversion` is paid orders per view, 0 to 1, or null when there were no views. */
+  totals: { views: number; orders: number; revenue: number; followers: number; conversion: number | null }
 }
 
 // ── Seller identity verification ──

@@ -137,7 +137,8 @@ export class StoresModule {
   }
 
   /**
-   * Get store analytics.
+   * Get the shop's performance for a period (default `daily`): views, paid orders, proceeds,
+   * conversion, top pieces and buyer counties. Needs `store:analytics.read`.
    */
   async getAnalytics(storeId: string, period?: 'daily' | 'weekly' | 'monthly', options?: RequestOptions): Promise<StoreAnalytics> {
     return this.client.get<StoreAnalytics>(

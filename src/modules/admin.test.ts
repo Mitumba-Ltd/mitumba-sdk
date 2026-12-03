@@ -23,6 +23,14 @@ describe('AdminModule', () => {
     expect(await admin.decideShopLimitRequest('r 1', decision)).toEqual({ ok: true, status: 'approved', approved_limit: 8 })
     expect(apiClient.post).toHaveBeenCalledWith('/admin/shop-limit-requests/r%201/decide', decision, undefined)
   })
+  it("reads a shop's team and audit log", async () => {
+    const team = { members: [], audit: { data: [], page: 2, has_more: false } }
+    vi.spyOn(apiClient, 'get').mockResolvedValue(team)
+    expect(await admin.getShopTeam('s 1', { page: 2 })).toEqual(team)
+    expect(apiClient.get).toHaveBeenCalledWith('/admin/stores/s%201/team', { page: 2 }, undefined)
+    await admin.getShopTeam('s1')
+    expect(apiClient.get).toHaveBeenCalledWith('/admin/stores/s1/team', undefined, undefined)
+  })
   it('blockIp calls POST /admin/block-ip with a mandatory reason', async () => {
     vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, blocked: '1.2.3.4', hours: 24, expires_at: 'later', note: 'shared address' })
     await admin.blockIp('1.2.3.4', 'credential stuffing')

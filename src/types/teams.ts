@@ -159,6 +159,36 @@ export interface AdminShopLimitRequestsPage {
   has_more: boolean
 }
 
+/** An active member of a shop, as operators see it. */
+export interface AdminShopMember {
+  id: string
+  user_id: string
+  role: StoreRole
+  joined_at: string
+  name: string
+  email: string | null
+}
+
+/** One entry of a shop's audit log, as operators see it, with the detail recorded for the change. */
+export interface AdminShopAuditEntry {
+  id: string
+  actor_id: string
+  actor_name: string
+  action: string
+  target_type: string | null
+  target_id: string | null
+  summary: string
+  /** What changed, as recorded (for example `{ before, after }`), or null. */
+  detail: unknown
+  created_at: string
+}
+
+/** A shop's active members and one page of its audit log (50 entries, newest first). */
+export interface AdminShopTeam {
+  members: AdminShopMember[]
+  audit: { data: AdminShopAuditEntry[]; page: number; has_more: boolean }
+}
+
 export type DecideShopLimitInput =
   | { decision: 'approve'; approved_limit: number; note?: string }
   | { decision: 'reject'; note: string }

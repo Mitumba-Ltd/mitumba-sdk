@@ -3,7 +3,7 @@ import type {
   BlockedIp, SystemStats, AdminUserListItem, AdminUserDetail, AdminStoreListItem,
   AdminStoreDetail, AdminVerificationItem, StiEvent, AdminListingItem,
   AdminOrderListItem, AdminOrderDetail, AdminPayoutItem, AdminRefundItem, AdminRefundSendResult, AdminRefundStatus, AdminReport,
-  AdminShopLimitRequestsPage, DecideShopLimitInput, DecideShopLimitResult, StoreLimitRequestStatus,
+  AdminShopLimitRequestsPage, AdminShopTeam, DecideShopLimitInput, DecideShopLimitResult, StoreLimitRequestStatus,
   AdminVaziOutfit, RequestOptions, AdminPermission, AdminRolePreset,
   AdminPermissionDescription, AdminOperator, AdminAuditEntry, AdminAuditQuery, PendingPayoutApproval,
   AdminWholesalePendingStore, OAuthClientSummary, OAuthClient, RegisterOAuthClientInput,
@@ -219,6 +219,16 @@ export class AdminModule {
    */
   async listShopLimitRequests(params?: { status?: StoreLimitRequestStatus; page?: number }, options?: RequestOptions): Promise<AdminShopLimitRequestsPage> {
     return this.client.get<AdminShopLimitRequestsPage>('/admin/shop-limit-requests', params, options)
+  }
+
+  /**
+   * A shop's active members and one page of its audit log, 50 entries newest first, closed shops
+   * included. `admin:read`.
+   *
+   * Errors: 403 forbidden; 404 not_found.
+   */
+  async getShopTeam(storeId: string, params?: { page?: number }, options?: RequestOptions): Promise<AdminShopTeam> {
+    return this.client.get<AdminShopTeam>(`/admin/stores/${encodeURIComponent(storeId)}/team`, params, options)
   }
 
   /**

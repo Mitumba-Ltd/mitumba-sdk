@@ -49,6 +49,10 @@ export interface Listing {
   /** Present on `GET /listings/:id`. */
   package_size?: PackageSize
   package_source?: PackageSource
+  /** Present on `GET /listings/:id`: whether its shop takes orders now, and when it does again. */
+  store_accepting_orders?: boolean
+  store_away_until?: string | null
+  store_paused_until?: string | null
 }
 
 /** One piece in a shop's inventory, as its team sees it. */

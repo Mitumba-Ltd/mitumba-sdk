@@ -465,6 +465,16 @@ A draft is seen only by the shop's team until it is published.
 **Errors:** `invalid_input` (400), `store_forbidden` (403), `not_found` (404)
 
 ---
+### `GET | PUT | DELETE /listings/stores/:storeId/away` - Away mode
+
+**Auth:** Protected. `store:settings.manage` (`stores.getAway`, `stores.setAway`, `stores.returnFromAway`).  
+**PUT body:** `{ until }`, an ISO date-time after now and at most 30 days ahead.  
+**Response:** `StoreAway` `{ accepting_orders, away_until, away_since, paused_until, open_orders }`. A shop goes away only with no open orders, and comes back by itself when `away_until` passes. `DELETE` brings it back early, and changes nothing for a shop that is not away. `paused_until` is a pause after cancellations, set by the platform.  
+**Errors:** `invalid_input` (400), `invalid_away_date` (400), `store_forbidden` (403), `not_found` (404), `store_has_open_orders` (409, with `open_orders`)
+
+While a shop is away or paused, `POST` and `PATCH /listings/cart/:listingId` answer `409 store_away` or `409 store_paused` with `{ store_id, away_until, paused_until }`, and `POST /orders/checkout` answers `409 store_away` with `stores: [{ store_id, reason, until }]` (`shopsNotTakingOrders` reads both). Its cart lines have no available units and `store_accepting_orders: false`. Its pieces leave the feed and search, while its store page (`accepting_orders`, `away_until`, `paused_until`) and listing pages (`store_accepting_orders`, `store_away_until`, `store_paused_until`) stay reachable.
+
+---
 ### `DELETE /listings/:id` — Soft delete listing
 
 **Auth:** Protected (owner only)  

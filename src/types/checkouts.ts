@@ -76,6 +76,8 @@ export type CheckoutRefusal =
   | { error: 'idempotency_conflict' }
   | { error: 'listing_unavailable'; listings: Array<{ listing_id: string; available: number }> }
   | { error: 'mixed_market_cart' | 'market_not_active' }
+  /** A shop in the cart is away, or paused after cancellations: each shop, why, and when it takes orders again. */
+  | { error: 'store_away'; stores: Array<{ store_id: string; reason: 'store_away' | 'store_paused'; until: string }> }
   | { error: 'checkout_payment_in_progress'; checkout_id: string }
   | { error: 'delivery_quote_rejected'; store_id: string | null; reason: string }
   | { error: 'address_region_invalid' }

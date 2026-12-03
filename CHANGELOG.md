@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.39.0
+
+### Minor Changes
+
+- 2ba5ca0: `CheckoutRefusal` gains `{ error: 'store_away', stores: [{ store_id, reason, until }] }`: a shop in the cart is away, or paused after cancellations. `checkoutRefusal` returns it.
+
 ## 5.38.0
 
 ### Minor Changes

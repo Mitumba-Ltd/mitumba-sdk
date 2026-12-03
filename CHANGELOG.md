@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.42.0
+
+### Minor Changes
+
+- 8738f19: `StoreAnalytics` gains `views` and `totals.conversion`, and documents its buckets and that money is the shop's proceeds.
+
 ## 5.41.0
 
 ### Minor Changes

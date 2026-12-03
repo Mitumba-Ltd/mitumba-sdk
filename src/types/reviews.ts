@@ -7,6 +7,20 @@ export interface Review {
   comment: string | null
   author_name: string | null
   created_at: string
+  /** The shop's public reply, shown as the shop's name, or null. */
+  reply?: ReviewReply | null
+}
+
+/** A shop's one public reply to a review. Editable for 24 hours after it is first written. */
+export interface ReviewReply {
+  id: string
+  body: string
+  /** The shop's name, which the reply is shown as. Absent on the reply a shop gets back when writing it. */
+  store_name?: string
+  created_at: string
+  updated_at: string
+  /** Until when the shop can still edit it. */
+  editable_until: string
 }
 
 export interface CreateReviewInput {

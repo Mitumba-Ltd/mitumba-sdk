@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { CreateReviewInput, ReviewableOrder, StoreReviewsPage, RequestOptions } from '../types'
+import type { CreateReviewInput, ReviewReply, ReviewableOrder, StoreReviewsPage, RequestOptions } from '../types'
 
 export class ReviewsModule {
   constructor(private readonly client: APIClient) {}
@@ -31,5 +31,19 @@ export class ReviewsModule {
    */
   async getReviewableOrders(storeId: string, options?: RequestOptions): Promise<{ data: ReviewableOrder[] }> {
     return this.client.get<{ data: ReviewableOrder[] }>(`/listings/stores/${storeId}/reviews/eligible`, undefined, options)
+  }
+
+  /**
+   * Write the shop's one public reply to a review (1 to 1000 characters), or edit it within 24 hours
+   * of first writing it. Shown as the shop's name. `store:reviews.reply`.
+   *
+   * Errors: 400 invalid_input; 403 store_forbidden; 404 not_found; 409 reply_locked (past 24 hours).
+   */
+  async reply(storeId: string, reviewId: string, body: string, options?: RequestOptions): Promise<ReviewReply> {
+    return this.client.put<ReviewReply>(
+      `/listings/stores/${encodeURIComponent(storeId)}/reviews/${encodeURIComponent(reviewId)}/reply`,
+      { body },
+      options
+    )
   }
 }

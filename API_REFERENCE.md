@@ -731,6 +731,16 @@ interface Review {
   comment: string | null
   author_name: string | null
   created_at: string
+  reply?: ReviewReply | null   // the shop's public reply, shown as the shop's name
+}
+
+interface ReviewReply {
+  id: string
+  body: string
+  store_name?: string
+  created_at: string
+  updated_at: string
+  editable_until: string       // 24 hours after it was first written
 }
 ```
 
@@ -741,6 +751,17 @@ interface Review {
 **Auth:** Protected  
 **Body:** `{ rating: number, comment?: string, order_id?: string }`  
 **Response:** `201 { id: string }`
+
+---
+
+### `PUT /listings/stores/:storeId/reviews/:reviewId/reply` - The shop's reply
+
+**Auth:** Protected. `store:reviews.reply` (`reviews.reply`).  
+**Body:** `{ body }`, 1 to 1000 characters.  
+**Response:** `201 ReviewReply` when written, `200 ReviewReply` when edited. One reply per review, editable for 24 hours after it is first written.  
+**Errors:** `invalid_input` (400), `store_forbidden` (403), `not_found` (404), `reply_locked` (409)
+
+Operators: `POST /admin/reviews/:id/reply/remove` `{ reason }` (`admin.removeReviewReply`) and `POST /admin/reviews/:id/reply/reinstate` (`admin.reinstateReviewReply`), both `listings:moderate`.
 
 ---
 

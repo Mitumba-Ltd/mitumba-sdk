@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { APIClient } from '../client'
+import { APIClient, APIError } from '../client'
 import { ReviewsModule } from './reviews'
 
 describe('ReviewsModule', () => {
@@ -36,6 +36,15 @@ describe('ReviewsModule', () => {
   })
 
   describe('getReviewableOrders', () => {
+    it('writes or edits the shop reply, and passes a locked reply through', async () => {
+      const reply = { id: 'rr1', body: 'Thank you!', created_at: 't', updated_at: 't', editable_until: 'u' }
+      vi.spyOn(apiClient, 'put').mockResolvedValue(reply)
+      expect(await reviewsModule.reply('store 1', 'review 1', 'Thank you!')).toEqual(reply)
+      expect(apiClient.put).toHaveBeenCalledWith('/listings/stores/store%201/reviews/review%201/reply', { body: 'Thank you!' }, undefined)
+      vi.spyOn(apiClient, 'put').mockRejectedValue(new APIError(409, { error: 'reply_locked' }))
+      await expect(reviewsModule.reply('store_1', 'r1', 'Later')).rejects.toMatchObject({ code: 'reply_locked' })
+    })
+
     it('calls GET /listings/stores/:storeId/reviews/eligible', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })
       await reviewsModule.getReviewableOrders('store_1')

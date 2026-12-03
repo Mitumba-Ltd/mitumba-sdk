@@ -261,6 +261,16 @@ export class AdminModule {
     return this.client.post<{ ok: true; hidden: false }>(`/admin/reviews/${reviewId}/reinstate`, undefined, options)
   }
 
+  /** Hide a shop's reply to a review from buyers, with a reason. `listings:moderate`. Errors: 400 invalid_input; 404 not_found. */
+  async removeReviewReply(reviewId: string, reason: string, options?: RequestOptions): Promise<{ ok: true; hidden: true }> {
+    return this.client.post<{ ok: true; hidden: true }>(`/admin/reviews/${encodeURIComponent(reviewId)}/reply/remove`, { reason }, options)
+  }
+
+  /** Show a removed reply again. `listings:moderate`. Errors: 404 not_found. */
+  async reinstateReviewReply(reviewId: string, options?: RequestOptions): Promise<{ ok: true; hidden: false }> {
+    return this.client.post<{ ok: true; hidden: false }>(`/admin/reviews/${encodeURIComponent(reviewId)}/reply/reinstate`, undefined, options)
+  }
+
   // ── Messaging safety reports ──
 
   /**

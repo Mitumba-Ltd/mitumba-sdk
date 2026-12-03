@@ -31,6 +31,13 @@ describe('AdminModule', () => {
     await admin.getShopTeam('s1')
     expect(apiClient.get).toHaveBeenCalledWith('/admin/stores/s1/team', undefined, undefined)
   })
+  it('removes and reinstates a shop reply to a review', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, hidden: true })
+    await admin.removeReviewReply('r 1', 'Contact details')
+    expect(apiClient.post).toHaveBeenCalledWith('/admin/reviews/r%201/reply/remove', { reason: 'Contact details' }, undefined)
+    await admin.reinstateReviewReply('r1')
+    expect(apiClient.post).toHaveBeenCalledWith('/admin/reviews/r1/reply/reinstate', undefined, undefined)
+  })
   it('blockIp calls POST /admin/block-ip with a mandatory reason', async () => {
     vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, blocked: '1.2.3.4', hours: 24, expires_at: 'later', note: 'shared address' })
     await admin.blockIp('1.2.3.4', 'credential stuffing')

@@ -13,6 +13,8 @@ describe('cartLineAvailability', () => {
     ['sold', line('sold', 1, 0)],
     ['unavailable', line('removed', 1, 0)],
     ['unavailable', line('draft', 1, 3)],
+    ['shop_away', { ...line('active', 1, 0), store_accepting_orders: false }],
+    ['available', { ...line('active', 1, 1), store_accepting_orders: true }],
   ])('reads %s', (expected, item) => {
     expect(cartLineAvailability(item)).toBe(expected)
   })

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient, APIError } from '../client'
-import { StoresModule, stepUpRequired } from './stores'
+import { StoresModule, shopsNotTakingOrders, stepUpRequired } from './stores'
 
 describe('StoresModule', () => {
   let apiClient: APIClient
@@ -286,5 +286,34 @@ describe('StoresModule inventory', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s1/inventory', undefined, undefined)
     vi.spyOn(apiClient, 'get').mockRejectedValue(new APIError(403, { error: 'store_forbidden' }))
     await expect(stores.getInventory('s1')).rejects.toMatchObject({ code: 'store_forbidden' })
+  })
+})
+
+describe('StoresModule away mode', () => {
+  it('reads, sets and clears the away state', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const stores = new StoresModule(apiClient)
+    const away = { accepting_orders: false, away_until: '2026-12-10T00:00:00.000Z', away_since: '2026-12-03T00:00:00.000Z', paused_until: null, open_orders: 0 }
+    vi.spyOn(apiClient, 'get').mockResolvedValue(away)
+    vi.spyOn(apiClient, 'put').mockResolvedValue(away)
+    vi.spyOn(apiClient, 'delete').mockResolvedValue({ ...away, accepting_orders: true, away_until: null, away_since: null })
+    expect(await stores.getAway('s 1')).toEqual(away)
+    expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s%201/away', undefined, undefined)
+    expect(await stores.setAway('s1', away.away_until)).toEqual(away)
+    expect(apiClient.put).toHaveBeenCalledWith('/listings/stores/s1/away', { until: away.away_until }, undefined)
+    expect((await stores.returnFromAway('s1')).accepting_orders).toBe(true)
+    expect(apiClient.delete).toHaveBeenCalledWith('/listings/stores/s1/away', undefined, undefined)
+  })
+
+  it('reads which shops an error says take no orders, from the cart or from checkout', () => {
+    const cartAway = new APIError(409, { error: 'store_away' }, { error: 'store_away', store_id: 's1', away_until: '2026-12-10T00:00:00.000Z', paused_until: null })
+    expect(shopsNotTakingOrders(cartAway)).toEqual([{ store_id: 's1', reason: 'store_away', until: '2026-12-10T00:00:00.000Z' }])
+    const cartPaused = new APIError(409, { error: 'store_paused' }, { error: 'store_paused', store_id: 's1', away_until: null, paused_until: '2026-12-09T00:00:00.000Z' })
+    expect(shopsNotTakingOrders(cartPaused)).toEqual([{ store_id: 's1', reason: 'store_paused', until: '2026-12-09T00:00:00.000Z' }])
+    const stores = [{ store_id: 's1', reason: 'store_away' as const, until: 'a' }, { store_id: 's2', reason: 'store_paused' as const, until: 'b' }]
+    expect(shopsNotTakingOrders(new APIError(409, { error: 'store_away' }, { error: 'store_away', stores }))).toEqual(stores)
+    expect(shopsNotTakingOrders(new APIError(409, { error: 'store_away' }))).toEqual([{ store_id: null, reason: 'store_away', until: null }])
+    expect(shopsNotTakingOrders(new APIError(409, { error: 'listing_unavailable' }))).toEqual([])
+    expect(shopsNotTakingOrders(new Error('offline'))).toEqual([])
   })
 })

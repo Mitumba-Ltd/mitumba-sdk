@@ -544,6 +544,19 @@ These are the home page categories, the second level of the category tree. A lis
   - `422 not_ready` ("Add the brand first."): a live piece is missing a `required` attribute, on create, edit or publish.
 - **`GET /listings/:id`:** also returns `details` (the "Details" rows, size first), `attributes` (the saved values in the input shape) and `size_system`.
 
+**Options and variants.** `GET /listings/:id` also returns these fields:
+
+- `options`: up to 3, in order, each with `values` (`id, label, value_id, hex, sellers_choice, image_url`).
+- `variants`: each with `id, values, price, available, min_order, status, package_size`. `status` is `on_sale` or `not_offered`. `sku` is included only for the shop's team.
+- `price_range`: `{ min, max }` across variants on sale, or null when none are on sale.
+
+A listing with no options has exactly one variant. `GET /listings/cart` lines carry `variant_id`. Checkout refuses these, listing the lines:
+
+- `409 variant_unavailable`: a variant that is not on sale.
+- `409 below_minimum`: a line under its variant's minimum order.
+
+`listing_unavailable` lines now include `variant_id`.
+
 **Attribute filters.** `GET /listings/feed` and `GET /search` take `attributes=key:slug,...`. Values of one attribute match any of them, and different attributes must all match. The SDK takes `attributes: { brand: 'nike', colour: ['black', 'white'] }`. A malformed value is `400 invalid_input`.
 
 **Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience`: one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`, or several joined by commas (`women,unisex`); any other value is `400 invalid_input`. The SDK accepts a single audience or an array.

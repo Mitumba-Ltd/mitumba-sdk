@@ -2,6 +2,8 @@ import type { ListingStatus } from './listings'
 
 export interface CartItem {
   listing_id: string
+  /** The line's variant. */
+  variant_id?: string | null
   title: string
   price: number
   condition: string

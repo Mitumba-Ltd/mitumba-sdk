@@ -580,6 +580,22 @@ On edit, an empty list or empty string clears the field.
 
 **Inventory variants.** Each `GET /listings/stores/:storeId/inventory` item has `variants`: `[{ id, values, label, price, stock_quantity, sku, status }]`, the live variants with their value labels (`label` is them joined by " / ").
 
+**Cart lines per variant.** A cart line is one variant of a listing; the same piece in two colours is two lines.
+
+- `POST /listings/cart/:listingId` takes `{ variant_id?, quantity? }`. Without `variant_id`, a listing with one variant takes it, and one with several is `400 variant_required`. The quantity defaults to the variant's minimum order. Refusals: `404 variant_not_found`, `409 variant_unavailable`, `400 below_minimum` (with `minimum`), `400 exceeds_stock` (with `max`). The answer carries `variant_id`. SDK: `cart.addLine`.
+- `PATCH /listings/cart/:listingId` takes `{ variant_id?, quantity?, new_variant_id? }` (one of `quantity` and `new_variant_id` at least). `variant_id` names the line, and may be left out when the listing has one line in the cart (otherwise `400 variant_required`). `new_variant_id` changes the line's options in place; a line already holding that variant is joined into it. `404 not_in_cart` for a line that is not there. SDK: `cart.changeLine`.
+- `DELETE /listings/cart/:listingId?variant_id=` removes one line; without `variant_id`, every line of the listing. SDK: `cart.removeLine`, `cart.remove`.
+- `GET /listings/cart` lines carry `price` (the variant's), `available_quantity` (of the variant), `min_order`, `variant_status` (`on_sale`, `not_offered` or `gone`), `options` (`[{ label, value }]`), `variant_label` ("Black / 42"), `sellers_choice`, and `image_url` (the chosen colour's photo where it has one). `cartLineAvailability` reads a line whose variant is not on sale as `unavailable`.
+- Basket quotes (`POST /logistics/basket-quotes`) take `variant_id` on each item; two items may name the same listing with different variants.
+
+**Order lines.** `GET /orders/history` items, and `items` on `GET /orders/:id` (for the buyer as for the shop), carry `options` and `variant_label`; the shop's view also carries `variant_id` and `sku`. Invoices and receipts name each line with its options.
+
+**Reviews.** `GET /listings/stores/:storeId/reviews` items carry `bought`: `[{ listing_id, title, options, variant_label }]` for the order reviewed.
+
+**Size charts.** Create and edit take `size_chart`: `{ system_id?, unit: 'cm' | 'in', columns, rows: [{ size, values }] }`, with 1 to 6 columns of up to 24 characters, 1 to 30 rows, each size once, and one value (a number above 0 up to 1000, or null) per column. `null` clears it; a chart that does not hold together is `400 invalid_input`. `GET /listings/:id` returns `size_chart` or null. `GET /listings/size-charts/:systemId/template` returns a chart to start from (`404` for One size). SDK: `listings.getSizeChartTemplate`.
+
+**Choosing a variant.** Pure helpers for pickers and links: `variantForSelection`, `valueState` (`available`, `sold_out`, `not_available`), `initialSelection`, `firstUnchosenOption`, `selectionFromParams` and `selectionToParams` (links like `?colour=black&size=42`, keys and values written by `linkSlug`).
+
 **Attribute filters.** `GET /listings/feed` and `GET /search` take `attributes=key:slug,...`. Values of one attribute match any of them, and different attributes must all match. The SDK takes `attributes: { brand: 'nike', colour: ['black', 'white'] }`. A malformed value is `400 invalid_input`.
 
 **Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience`: one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`, or several joined by commas (`women,unisex`); any other value is `400 invalid_input`. The SDK accepts a single audience or an array.

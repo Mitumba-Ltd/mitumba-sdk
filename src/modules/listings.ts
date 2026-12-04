@@ -18,6 +18,7 @@ import type {
   PresignImageResponse,
   SellerStorefront,
   SetVariantsInput,
+  SizeChart,
   SimilarListing,
   Store,
   UpdateListingInput,
@@ -215,6 +216,15 @@ export class ListingsModule {
     formData.append('file', file)
     return this.client.post<{ value_id: string; image_url: string }>(
       `/listings/${encodeURIComponent(listingId)}/option-values/${encodeURIComponent(valueId)}/photo`, formData, options)
+  }
+
+  /**
+   * A size chart to start from for a size system: typical measurements the seller corrects.
+   *
+   * @throws {APIError} `404 not_found` for a system without one (One size).
+   */
+  async getSizeChartTemplate(systemId: string, options?: RequestOptions): Promise<SizeChart> {
+    return this.client.get<SizeChart>(`/listings/size-charts/${encodeURIComponent(systemId)}/template`, undefined, options)
   }
 
   /**

@@ -1,11 +1,13 @@
 import type { CartItem, CartLineAvailability } from '../types'
 
-type AvailabilityFields = Pick<CartItem, 'status' | 'quantity' | 'available_quantity'> & Partial<Pick<CartItem, 'store_accepting_orders'>>
+type AvailabilityFields = Pick<CartItem, 'status' | 'quantity' | 'available_quantity'> & Partial<Pick<CartItem, 'store_accepting_orders' | 'variant_status'>>
 
 /** Whether a cart line can be bought now. See {@link CartLineAvailability}. */
 export function cartLineAvailability(item: AvailabilityFields): CartLineAvailability {
   if (item.status === 'sold') return 'sold'
   if (item.status !== 'active') return 'unavailable'
+  // An option the seller no longer offers reads as withdrawn.
+  if (item.variant_status !== undefined && item.variant_status !== 'on_sale') return 'unavailable'
   if (item.store_accepting_orders === false) return 'shop_away'
   if (item.available_quantity <= 0) return 'reserved'
   if (item.available_quantity < item.quantity) return 'limited'

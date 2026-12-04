@@ -95,6 +95,10 @@ export interface OrderItemSummary {
   /** The listing's first photo, or `null` when it has none. */
   image_url: string | null
   quantity: number
+  /** The options bought, e.g. `[{ label: 'Colour', value: 'Black' }]`; empty for a piece without options. */
+  options?: Array<{ label: string; value: string }>
+  /** The values joined, "Black / 42"; empty without options. */
+  variant_label?: string
 }
 
 /** An order as listed by `GET /orders/history`. */
@@ -165,10 +169,19 @@ export interface OrderItem {
   quantity: number
   /** The unit price, in whole units of the order's currency. */
   price: number
+  /** The variant bought, or `null` for a line from before variants. */
+  variant_id?: string | null
+  /** The options bought, e.g. `[{ label: 'Colour', value: 'Black' }]`; empty for a piece without options. */
+  options?: Array<{ label: string; value: string }>
+  /** The values joined, "Black / 42"; empty without options. */
+  variant_label?: string
+  /** The shop's own code for the variant. Only on the shop's view. */
+  sku?: string | null
 }
 
 /** The fields the shop's view of an order adds (`GET /orders/:id` for the seller or a team member). */
 export interface ShopOrderFields {
+  /** Every line with the options bought. The buyer's view of `GET /orders/:id` has `items` too, without SKU codes. */
   items: OrderItem[]
   /** `null` for a cancelled order. */
   settlement: ShopSettlement | null

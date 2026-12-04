@@ -9,6 +9,7 @@ import type {
   AdminWholesalePendingStore, OAuthClientSummary, OAuthClient, RegisterOAuthClientInput,
   RegisteredOAuthClient, OidcSigningKey, LibraryDocument, LibraryListing, LibraryOccurrenceRecorded,
   AdminMessageReportList, AdminMessageReportDetail, MessageReportStatus, ResolveMessageReportInput, ResolveMessageReportResult,
+  AdminCategory, CategoryTreeNode, CreateCategoryInput, MoveCategoryInput, UpdateCategoryInput,
   FileResponse, PlatformSetting, PlatformSettingDetail, ChangePlatformSettingInput, ChangePlatformSettingResult, SendTestNotificationResult,
 } from '../types'
 
@@ -209,6 +210,54 @@ export class AdminModule {
    */
   async sendRefund(refundId: string, options?: RequestOptions): Promise<AdminRefundSendResult> {
     return this.client.post<AdminRefundSendResult>(`/admin/refunds/${encodeURIComponent(refundId)}/send`, undefined, options)
+  }
+
+  // ── Category tree ──
+
+  /** The whole tree, retired categories included, with listing counts. Needs `admin:read`. */
+  async getCategoryTree(options?: RequestOptions): Promise<CategoryTreeNode[]> {
+    const response = await this.client.get<{ data: CategoryTreeNode[] }>('/admin/categories', undefined, options)
+    return response.data
+  }
+
+  /**
+   * Add a category under a parent. Needs `categories:manage`.
+   * Errors: 400 invalid_input, invalid_slug, too_deep; 404 not_found (parent); 409 slug_taken, parent_retired.
+   */
+  async createCategory(input: CreateCategoryInput, options?: RequestOptions): Promise<AdminCategory> {
+    return this.client.post<AdminCategory>('/admin/categories', input, options)
+  }
+
+  /**
+   * Rename, reorder, change the new-only rule or the picture. Needs `categories:manage`.
+   * Errors: 400 invalid_input, invalid_slug; 404 not_found; 409 slug_taken.
+   */
+  async updateCategory(categoryId: string, input: UpdateCategoryInput, options?: RequestOptions): Promise<AdminCategory> {
+    return this.client.patch<AdminCategory>(`/admin/categories/${encodeURIComponent(categoryId)}`, input, options)
+  }
+
+  /**
+   * Move a category, with its whole branch, under another. Needs `categories:manage`.
+   * Errors: 400 cannot_move_section, move_into_own_branch, too_deep; 404 not_found; 409 parent_retired.
+   */
+  async moveCategory(categoryId: string, input: MoveCategoryInput, options?: RequestOptions): Promise<AdminCategory> {
+    return this.client.post<AdminCategory>(`/admin/categories/${encodeURIComponent(categoryId)}/move`, input, options)
+  }
+
+  /**
+   * Retire a category and its branch. Its pieces stay until edited. Needs `categories:manage`.
+   * Errors: 400 cannot_retire_section; 404 not_found.
+   */
+  async retireCategory(categoryId: string, options?: RequestOptions): Promise<AdminCategory> {
+    return this.client.post<AdminCategory>(`/admin/categories/${encodeURIComponent(categoryId)}/retire`, undefined, options)
+  }
+
+  /**
+   * Bring back a retired category and its branch. Needs `categories:manage`.
+   * Errors: 404 not_found; 409 parent_retired.
+   */
+  async restoreCategory(categoryId: string, options?: RequestOptions): Promise<AdminCategory> {
+    return this.client.post<AdminCategory>(`/admin/categories/${encodeURIComponent(categoryId)}/restore`, undefined, options)
   }
 
   /**

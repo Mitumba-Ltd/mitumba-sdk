@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.44.0
+
+### Minor Changes
+
+- 687260c: `wholesale.getEarnings`: the wholesale store's bale payouts with where each stands, and totals (`WholesaleEarnings`, `BalePayout`, `BalePayoutState`).
+
 ## 5.43.0
 
 ### Minor Changes

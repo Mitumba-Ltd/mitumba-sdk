@@ -190,6 +190,14 @@ describe('WholesaleModule', () => {
     })
   })
 
+  describe('getEarnings', () => {
+    it('calls GET /listings/wholesale/earnings', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], totals: {} })
+      await wholesale.getEarnings()
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/earnings', undefined, undefined)
+    })
+  })
+
   describe('team', () => {
     it('calls the wholesale team routes, encoding ids', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })

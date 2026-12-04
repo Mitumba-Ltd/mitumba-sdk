@@ -21,7 +21,13 @@ const optionsOf = (listing: PickableListing) => [...(listing.options ?? [])].sor
 
 /** A label as it appears in a link: lower case, words joined by `-` ("Navy Blue" reads `navy-blue`). */
 export function linkSlug(text: string): string {
-  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  const slug = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  // Trimmed by hand: an anchored /-+$/ is slow on long runs of dashes.
+  let start = 0
+  let end = slug.length
+  while (start < end && slug[start] === '-') start += 1
+  while (end > start && slug[end - 1] === '-') end -= 1
+  return slug.slice(start, end)
 }
 
 function matches(variant: ListingVariant, options: readonly ListingOption[], selection: VariantSelection, skip?: string): boolean {

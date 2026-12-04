@@ -1,4 +1,5 @@
 import { APIClient } from '../client'
+import { withAudienceList } from './categories'
 import type { PaginatedResponse, SearchParams, SearchResult, SearchHistoryItem, SaveSearchInput, TrendingTerm, RequestOptions } from '../types'
 
 export class SearchModule {
@@ -10,7 +11,7 @@ export class SearchModule {
   async query(params: SearchParams, options?: RequestOptions): Promise<PaginatedResponse<SearchResult>> {
     return this.client.get<PaginatedResponse<SearchResult>>(
       '/search', 
-      params as unknown as Record<string, string | number | boolean | undefined>,
+      withAudienceList(params) as unknown as Record<string, string | number | boolean | undefined>,
       options
     )
   }

@@ -496,6 +496,30 @@ While a shop is away or paused, `POST` and `PATCH /listings/cart/:listingId` ans
 **Auth:** Public  
 **Response:** `Array<{ id, name, slug, section, new_only }>`, fashion first, then by name. `section` is `'fashion'` or `'home'`. With `new_only: true`, creating or editing a listing in the category with a condition other than `new` is `409 new_only_category`.
 
+These are the home page categories, the second level of the category tree. A listing may be placed on one of them or on any active category below it.
+
+---
+
+### `GET /listings/categories/tree` - The category tree
+
+**Auth:** Public
+**Response:** `{ data: CategoryTreeNode[] }`: Fashion and Home, each with `children` down to four levels, siblings in `position` order. Each node has `id, name, slug, section, new_only, parent_id, path, depth, position, status, image_url, listing_count, audience_counts, children`. `path` lists ids root first with a trailing slash. `new_only` is true when the node or one above it takes new items only. `image_url` is the node's picture, else a photo from its branch, else its parent's. `listing_count` counts active pieces in the branch (the Kids node also counts every piece whose audience is `girls`, `boys`, `baby` or `kids`), and `audience_counts` splits it by audience. Retired categories are left out. Counts may lag by a few minutes.
+**SDK:** `sdk.listings.getCategoryTree()`
+
+---
+
+### `GET /listings/categories/:slug` - A category page
+
+**Auth:** Public
+**Path:** a slug or an id.
+**Response:** `CategoryPage`: the node's fields (as in the tree, without `children`), `has_children`, `breadcrumbs: Array<{ id, name, slug }>` root first, and `children` (each with `has_children`, without its own children).
+**Errors:** `not_found` (404): no such category, or retired.
+**SDK:** `sdk.listings.getCategory(slug)`
+
+**Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience`: one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`, or several joined by commas (`women,unisex`); any other value is `400 invalid_input`. The SDK accepts a single audience or an array.
+
+**Audience on listings.** A fashion listing has `audience`. When creating or editing, send one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`; without one, a listing gets `women` under Dresses, `kids` under Kids and `unisex` elsewhere. Home textiles have `audience: null`, and sending one is `400 audience_not_applicable`. Creating or editing a listing on Fashion or Home itself is `400 category_too_broad`, and on a retired category `409 retired_category` (a piece on a category retired since must be moved when next edited).
+
 ---
 
 ### `GET /listings/cities` — List supported cities
@@ -661,6 +685,7 @@ A shop has members, each with one role. Roles: `owner`, `manager`, `fulfilment`,
 
 - `GET` (`stores.getStoreLimit`): `StoreLimitState` `{ limit, open_shops, at_limit, request }`.
 - `POST` `{ requested_limit, reason }` (`stores.requestStoreLimit`): only at the limit, with a reason of at least 30 characters, one pending request at a time. `201 StoreLimitState`. Errors: `400 invalid_input`, `403 not_a_retail_seller`, `409 not_at_limit` | `request_pending`.
+- Operators, category tree: `GET /admin/categories` (`admin.getCategoryTree`, `admin:read`) returns `{ data: CategoryTreeNode[] }` with retired categories included. Changes need `categories:manage` and return `AdminCategory`: `POST /admin/categories` (`admin.createCategory`, `CreateCategoryInput`; `400 invalid_slug`, `400 too_deep`, `404 not_found` parent, `409 slug_taken`, `409 parent_retired`), `PATCH /admin/categories/:id` (`admin.updateCategory`, `UpdateCategoryInput`; `image_url` must be under `https://cdn.mitumba.stanl.ink/app-assets/images/category-images/`, `null` removes it), `POST /admin/categories/:id/move` (`admin.moveCategory`, `MoveCategoryInput`; moves the whole branch; `400 cannot_move_section`, `400 move_into_own_branch`, `400 too_deep`, `409 parent_retired`), `POST /admin/categories/:id/retire` and `/restore` (`admin.retireCategory`, `admin.restoreCategory`; the whole branch; `400 cannot_retire_section`, `409 parent_retired` on restore under a retired parent). Ids never change; a slug may.
 - Operators: `GET /admin/shop-limit-requests?status=&page=` (`admin.listShopLimitRequests`, `admin:read`) returns `AdminShopLimitRequestsPage`. `POST /admin/shop-limit-requests/:id/decide` (`admin.decideShopLimitRequest`, `sellers:verify`) takes `DecideShopLimitInput`: approve with `approved_limit` (at most 50), or reject with a `note` of at least 10 characters. `404 not_found` when the request is not pending. `GET /admin/stores/:storeId/team?page=` (`admin.getShopTeam`, `admin:read`) returns `AdminShopTeam`: the shop's active members and a page of its audit log (50, newest first, with each entry's `detail`), closed shops included. `404 not_found` for no such shop.
 
 ---

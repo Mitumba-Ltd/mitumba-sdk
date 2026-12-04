@@ -1,4 +1,4 @@
-import type { Condition, Listing } from './listings'
+import type { Audience, Condition, Listing } from './listings'
 
 export interface SearchParams {
   q: string // 1-100 chars, required
@@ -7,6 +7,8 @@ export interface SearchParams {
   min_price?: number
   max_price?: number
   condition?: Condition
+  /** Only pieces for this audience, or for any of these. */
+  audience?: Audience | readonly Audience[]
   sort?: 'relevance' | 'recency' | 'price_asc' | 'price_desc' | 'sti'
   page?: number
   page_size?: number

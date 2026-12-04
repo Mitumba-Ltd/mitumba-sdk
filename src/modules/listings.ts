@@ -1,6 +1,8 @@
 import { APIClient, APIError } from '../client'
 import type {
   Category,
+  CategoryPage,
+  CategoryTreeNode,
   City,
   Condition,
   CreateListingInput,
@@ -93,10 +95,28 @@ export class ListingsModule {
   }
 
   /**
-   * List all supported categories.
+   * The home page categories: the second level of the tree (Tops, Dresses, Shoes, ... Fabric).
+   * Use `getCategoryTree()` for the whole tree.
    */
   async getCategories(options?: RequestOptions): Promise<Category[]> {
     return this.client.get<Category[]>('/listings/categories', undefined, options)
+  }
+
+  /**
+   * The whole category tree: Fashion and Home, the home page categories, and their
+   * subcategories, each with its picture and listing counts. Cached by the server for minutes.
+   */
+  async getCategoryTree(options?: RequestOptions): Promise<CategoryTreeNode[]> {
+    const response = await this.client.get<{ data: CategoryTreeNode[] }>('/listings/categories/tree', undefined, options)
+    return response.data
+  }
+
+  /**
+   * A category page by slug or id: the node, its breadcrumbs and its children.
+   * Errors: 404 not_found (no such category, or retired).
+   */
+  async getCategory(slug: string, options?: RequestOptions): Promise<CategoryPage> {
+    return this.client.get<CategoryPage>(`/listings/categories/${encodeURIComponent(slug)}`, undefined, options)
   }
 
   /**

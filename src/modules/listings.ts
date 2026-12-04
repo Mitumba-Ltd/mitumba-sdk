@@ -12,13 +12,16 @@ import type {
   Listing,
   ListingImage,
   ListingStatus,
+  ListingVariants,
   ListingsFeedParams,
   PaginatedResponse,
   PresignImageResponse,
   SellerStorefront,
+  SetVariantsInput,
   SimilarListing,
   Store,
   UpdateListingInput,
+  UpdateVariantsInput,
   RequestOptions,
 } from '../types'
 
@@ -58,7 +61,8 @@ export class ListingsModule {
    * Change a piece's details, stock or package size. Sold and removed pieces
    * cannot be edited.
    *
-   * Errors: 400 invalid_input, listing_immutable; 403 store_forbidden; 404 not_found.
+   * Errors: 400 invalid_input, listing_immutable; 403 store_forbidden; 404 not_found; 409 use_variants
+   * when `price` or `stock_quantity` is sent for a piece with several variants (see `mustUseVariants`).
    */
   async update(id: string, input: UpdateListingInput, options?: RequestOptions): Promise<Listing> {
     return this.client.put<Listing>(`/listings/${id}`, input, options)
@@ -182,6 +186,46 @@ export class ListingsModule {
   }
 
   /**
+   * Set a listing's options and variants as a whole. Needs `store:listings.manage`. The listing's
+   * price becomes the lowest on sale and its stock the total on sale.
+   *
+   * @throws {APIError} `400 invalid_variants` (with a message saying what does not hold together),
+   * `400 invalid_input`, `400 listing_immutable` for a sold or removed piece.
+   */
+  async setVariants(listingId: string, input: SetVariantsInput, options?: RequestOptions): Promise<ListingVariants> {
+    return this.client.put<ListingVariants>(`/listings/${encodeURIComponent(listingId)}/variants`, input, options)
+  }
+
+  /**
+   * Change price, stock, minimum order, SKU code or status of many variants in one save.
+   *
+   * @throws {APIError} `400 invalid_variants` for an unknown or archived variant id, `400 invalid_input`.
+   */
+  async updateVariants(listingId: string, input: UpdateVariantsInput, options?: RequestOptions): Promise<ListingVariants> {
+    return this.client.patch<ListingVariants>(`/listings/${encodeURIComponent(listingId)}/variants`, input, options)
+  }
+
+  /**
+   * Upload the photo of one value of the listing's first option (e.g. the black one).
+   *
+   * @throws {APIError} `400 not_first_option`, or the same photo errors as `uploadImage`.
+   */
+  async uploadOptionValuePhoto(listingId: string, valueId: string, file: Blob, options?: RequestOptions): Promise<{ value_id: string; image_url: string }> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.client.post<{ value_id: string; image_url: string }>(
+      `/listings/${encodeURIComponent(listingId)}/option-values/${encodeURIComponent(valueId)}/photo`, formData, options)
+  }
+
+  /**
+   * Copy a listing as a new draft with its details, options and variants, without its photos or
+   * flaws. Returns the draft.
+   */
+  async duplicate(listingId: string, options?: RequestOptions): Promise<Listing> {
+    return this.client.post<Listing>(`/listings/${encodeURIComponent(listingId)}/duplicate`, undefined, options)
+  }
+
+  /**
    * Browse the listing feed (alias for getFeed with simplified params).
    */
   async feed(params?: { page?: number; city?: string; category?: string; sort?: string }, options?: RequestOptions): Promise<{ data: Listing[]; page: number }> {
@@ -225,4 +269,9 @@ export class ListingsModule {
 /** Whether an error says a draft is not ready to publish. Its message names what is missing. */
 export function notReadyToPublish(error: unknown): boolean {
   return error instanceof APIError && error.code === 'not_ready'
+}
+
+/** Whether an error says a piece has several variants, so its price and stock are set per variant. */
+export function mustUseVariants(error: unknown): boolean {
+  return error instanceof APIError && error.code === 'use_variants'
 }

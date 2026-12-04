@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.45.0
+
+### Minor Changes
+
+- 0da3b5e: Category tree: `listings.getCategoryTree()`, `listings.getCategory(slug)`, and the console's `admin.getCategoryTree`, `createCategory`, `updateCategory`, `moveCategory`, `retireCategory` and `restoreCategory`. `audience` on listings, listing inputs, feed and search params (`AUDIENCES`, `Audience`). Helpers `categoryLeaves`, `searchCategoryLeaves`, `findCategory`, `flattenCategoryTree`, `audienceTabCount`, `AUDIENCE_LABELS`, `AUDIENCE_TABS`, `LISTING_AUDIENCES`. Adds the `categories:manage` admin permission.
+
 ## 5.44.0
 
 ### Minor Changes

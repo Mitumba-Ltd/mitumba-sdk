@@ -94,6 +94,20 @@ describe('ListingsModule', () => {
     })
   })
 
+  describe('getSizeChartTemplate', () => {
+    it('reads the template for a size system', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ system_id: 'eu-shoes', unit: 'cm', columns: ['Foot length'], rows: [] })
+      await listingsModule.getSizeChartTemplate('eu-shoes')
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/size-charts/eu-shoes/template', undefined, undefined)
+    })
+
+    it('passes a missing template through', async () => {
+      const missing = new APIError(404, { error: 'not_found', message: 'There is no template for that size system.' })
+      vi.spyOn(apiClient, 'get').mockRejectedValue(missing)
+      await expect(listingsModule.getSizeChartTemplate('one-size')).rejects.toBe(missing)
+    })
+  })
+
   describe('updateStatus', () => {
     it('calls PATCH /listings/:id/status', async () => {
       vi.spyOn(apiClient, 'patch').mockResolvedValue({})

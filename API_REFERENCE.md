@@ -557,6 +557,29 @@ A listing with no options has exactly one variant. `GET /listings/cart` lines ca
 
 `listing_unavailable` lines now include `variant_id`.
 
+**Editing options and variants.** Each needs `store:listings.manage` on the listing's shop, and refuses a sold or removed piece (`400 listing_immutable`).
+
+- `PUT /listings/:id/variants` → `{ options, variants, price_range }` (team view, with `sku`). Body `{ options, variants }`:
+  - `options`: up to 3, each `{ label, attribute_id?, size_system_id?, values: [{ label, value_id?, hex?, sellers_choice? }] }` with 1 to 30 values. With `attribute_id`, every `value_id` must be one of that attribute's values; with `size_system_id`, every label must be a size in that system. `sellers_choice` is allowed on the first option only, on one value.
+  - `variants`: 1 to 100, each `{ values, price, stock_quantity, min_order?, sku?, package_size?, status? }`. `values` holds one value label per option, in order; each combination at most once.
+  - Saving again keeps ids: an option with the same label at the same position, a value with the same label, a variant with the same combination. Variants left out are archived and no longer returned.
+  - The listing's `price` becomes the lowest price on sale and `stock_quantity` the total on sale.
+  - `400 invalid_variants` with a message when the input does not hold together, including a live piece with no variant on sale. `422 not_ready` when a live piece has a variant on sale under KES 50.
+- `PATCH /listings/:id/variants` → the same shape. Body `{ variants: [{ id, price?, stock_quantity?, min_order?, sku?, status? }] }`, 1 to 100. An id that is not a live variant of the listing is `400 invalid_variants`.
+- `POST /listings/:id/option-values/:valueId/photo` (multipart `file`) → `201 { value_id, image_url }`. Only for a value of the first option (`400 not_first_option`). Photo errors are those of image upload.
+- `POST /listings/:id/duplicate` → `201` the new draft listing, with the same details, options, variants, attributes and package size, without photos or flaws.
+- `PUT /listings/:id` with `price` or `stock_quantity` is `409 use_variants` while the listing has more than one variant.
+
+**Listing details.** Create and edit take, and `GET /listings/:id` returns:
+
+- `measurements`: up to 8 `{ label (1 to 30), value (> 0, up to 1000), unit: 'cm' | 'in' }`. Always an array on read.
+- `flaws`: up to 300 characters, or null. `flaw_photo_position`: 0 to 5, or null.
+- `includes`: up to 10 strings of 1 to 40 characters. Always an array on read.
+
+On edit, an empty list or empty string clears the field.
+
+**Inventory variants.** Each `GET /listings/stores/:storeId/inventory` item has `variants`: `[{ id, values, label, price, stock_quantity, sku, status }]`, the live variants with their value labels (`label` is them joined by " / ").
+
 **Attribute filters.** `GET /listings/feed` and `GET /search` take `attributes=key:slug,...`. Values of one attribute match any of them, and different attributes must all match. The SDK takes `attributes: { brand: 'nike', colour: ['black', 'white'] }`. A malformed value is `400 invalid_input`.
 
 **Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience`: one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`, or several joined by commas (`women,unisex`); any other value is `400 invalid_input`. The SDK accepts a single audience or an array.

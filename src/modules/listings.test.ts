@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient, APIError } from '../client'
-import { ListingsModule, notReadyToPublish } from './listings'
+import { ListingsModule, mustUseVariants, notReadyToPublish } from './listings'
 
 describe('ListingsModule', () => {
   let apiClient: APIClient
@@ -45,6 +45,52 @@ describe('ListingsModule', () => {
       const input = { title: 'Updated' }
       await listingsModule.update('123', input)
       expect(apiClient.put).toHaveBeenCalledWith('/listings/123', input, undefined)
+    })
+  })
+
+  describe('variants', () => {
+    const input = {
+      options: [{ label: 'Colour', attribute_id: 'colour', values: [{ label: 'Black', value_id: 'colour:black' }, { label: 'Red' }] }],
+      variants: [{ values: ['Black'], price: 500, stock_quantity: 3 }, { values: ['Red'], price: 550, stock_quantity: 0, status: 'not_offered' as const }],
+    }
+
+    it('sets options and variants with PUT /listings/:id/variants', async () => {
+      const view = { options: [], variants: [], price_range: { min: 500, max: 500 } }
+      vi.spyOn(apiClient, 'put').mockResolvedValue(view)
+      await expect(listingsModule.setVariants('l 1', input)).resolves.toEqual(view)
+      expect(apiClient.put).toHaveBeenCalledWith('/listings/l%201/variants', input, undefined)
+    })
+
+    it('changes several variants with PATCH /listings/:id/variants', async () => {
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ options: [], variants: [], price_range: null })
+      const changes = { variants: [{ id: 'v1', stock_quantity: 4 }, { id: 'v2', price: 600, sku: null }] }
+      await listingsModule.updateVariants('l1', changes)
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/l1/variants', changes, undefined)
+    })
+
+    it('uploads a value photo as multipart', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ value_id: 'v1', image_url: 'https://cdn.example/x.webp' })
+      const file = new Blob(['x'], { type: 'image/jpeg' })
+      await listingsModule.uploadOptionValuePhoto('l1', 'val 1', file)
+      const [path, body] = vi.mocked(apiClient.post).mock.calls[0]!
+      expect(path).toBe('/listings/l1/option-values/val%201/photo')
+      expect(body).toBeInstanceOf(FormData)
+      expect((body as FormData).get('file')).toBeInstanceOf(Blob)
+    })
+
+    it('duplicates a listing as a draft', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'copy', status: 'draft' })
+      await expect(listingsModule.duplicate('l1')).resolves.toMatchObject({ status: 'draft' })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/l1/duplicate', undefined, undefined)
+    })
+
+    it('passes refusals through, and tells a use_variants refusal apart', async () => {
+      const refusal = new APIError(400, { error: 'invalid_variants', message: 'Two variants have the same values.' })
+      vi.spyOn(apiClient, 'put').mockRejectedValue(refusal)
+      await expect(listingsModule.setVariants('l1', input)).rejects.toBe(refusal)
+      expect(mustUseVariants(new APIError(409, { error: 'use_variants', message: 'Set its price and stock per variant.' }))).toBe(true)
+      expect(mustUseVariants(refusal)).toBe(false)
+      expect(mustUseVariants(new Error('use_variants'))).toBe(false)
     })
   })
 

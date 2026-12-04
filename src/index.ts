@@ -149,6 +149,7 @@ export {
   categoriesBySection, categorySection, isConditionAllowed, isNewOnlyCategory, type CategoriesBySection,
   AUDIENCE_LABELS, AUDIENCE_TABS, LISTING_AUDIENCES, audienceTabCount, categoryLeaves, findCategory, flattenCategoryTree,
   searchCategoryLeaves, type CategoryChoice,
+  attributeChoices, attributeFilterParam, missingRequiredAttributes, sizeSystemsFor,
 } from './modules/categories'
 export { CheckoutsModule, checkoutRefusal } from './modules/checkouts'
 export { SettingsModule } from './modules/settings'

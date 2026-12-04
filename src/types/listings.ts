@@ -62,6 +62,8 @@ export interface Listing {
   flaw_photo_position?: number | null
   /** Present on `GET /listings/:id`: what comes with the piece. */
   includes?: string[]
+  /** Present on `GET /listings/:id`: the seller's size chart, or null. */
+  size_chart?: SizeChart | null
   created_at: string
   updated_at: string
   // Seller profile (joined)
@@ -190,6 +192,8 @@ interface ListingInputFields {
   flaw_photo_position?: number | null
   /** Up to 10 things that come with the piece, e.g. `Original box`. An empty list clears them. */
   includes?: string[] | null
+  /** A size chart (`listings.getSizeChartTemplate` gives one to start from). `null` clears it. */
+  size_chart?: SizeChart | null
 }
 
 /** A piece listed live at once: a title of 3 to 120 characters and a price of at least KES 50. */
@@ -240,6 +244,8 @@ export interface UpdateListingInput {
   flaw_photo_position?: number | null
   /** Up to 10 things that come with the piece, e.g. `Original box`. An empty list clears them. */
   includes?: string[] | null
+  /** A size chart. `null` clears it. */
+  size_chart?: SizeChart | null
 }
 
 /** Where a piece's package size came from: the seller, or its category's default. */
@@ -363,6 +369,19 @@ export interface ListingVariant {
   package_size: string | null
   /** The shop's own code. Only for the shop's team. */
   sku?: string | null
+}
+
+/**
+ * A size chart: measurements by size. Each row has one value per column; a value may be `null`
+ * when not measured. Up to 6 columns and 30 rows, each size once.
+ */
+export interface SizeChart {
+  /** The size system it is for, or null for the seller's own sizes. */
+  system_id?: string | null
+  unit: 'cm' | 'in'
+  /** Up to 24 characters each, e.g. `Chest`. */
+  columns: string[]
+  rows: Array<{ size: string; values: Array<number | null> }>
 }
 
 /** One measurement of a piece. */

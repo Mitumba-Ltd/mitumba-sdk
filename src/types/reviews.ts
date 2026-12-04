@@ -9,6 +9,8 @@ export interface Review {
   created_at: string
   /** The shop's public reply, shown as the shop's name, or null. */
   reply?: ReviewReply | null
+  /** What the reviewer bought in the order reviewed, with its options ("Bought: Black, 42"). Empty without an order. */
+  bought?: Array<{ listing_id: string; title: string | null; options: Array<{ label: string; value: string }>; variant_label: string }>
 }
 
 /** A shop's one public reply to a review. Editable for 24 hours after it is first written. */

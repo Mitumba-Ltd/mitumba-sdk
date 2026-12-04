@@ -596,6 +596,22 @@ On edit, an empty list or empty string clears the field.
 
 **Choosing a variant.** Pure helpers for pickers and links: `variantForSelection`, `valueState` (`available`, `sold_out`, `not_available`), `initialSelection`, `firstUnchosenOption`, `selectionFromParams` and `selectionToParams` (links like `?colour=black&size=42`, keys and values written by `linkSlug`).
 
+**Search.** `GET /search` reads the query and answers:
+
+- **Query parameters:** `q` (up to 100 characters; optional with `category_id`, `attributes` or `size`), `city_id`, `category_id` (its whole branch), `min_price`, `max_price`, `condition`, `audience`, `attributes` (`brand:nike,colour:black`; a colour also matches a variant on sale in it), `size` (the listing's, or a variant's on sale), `ignore` (parts to leave out: `category`, `brand`, `model`, `colour:<slug>` or `colour`, `size`, `condition`, `audience`, `price`), `exact=1` (no correction), `sort` (`relevance`, `recency`, `price_asc`, `price_desc`, `sti`), `page`, `page_size` (up to 50).
+- **Reading the query:** categories, brands, models, colours, sizes (`size 42`, `eu 42`, `xl`), conditions (`brand new`, `mtumba`), who it is for (`ladies`, `watoto`) and prices (`under 2000`, `2k-3k`, `over 500`). English, Swahili and Sheng words are read through a synonym dictionary, and brands and models by their aliases. What is left is searched as text, by keyword and by meaning.
+- **Answer:**
+  - `data`: one result per listing. Each carries `swatches` (up to 5 colours of its colour option) and `more_swatches`. With size or colour filters, `match` gives the cheapest matching variant on sale, its price and photo.
+  - `total`, `page`, `page_size`, `has_more`.
+  - `search_id`: names a first page, for `GET /search/click?search_id=&listing_id=` (always `204`).
+  - `understood`: `{ category, brand, model, colours, size, conditions, audience, min_price, max_price, words }`.
+  - `corrected`: `{ from, to }` when a word matching no listing was corrected, or null.
+  - `relaxed`: `{ dropped, message }` when nothing matched everything and a part was dropped (`price`, `size`, `colour`, `model`, `condition`, `brand`, then `words`), or null.
+  - `facets` (first page): `categories`, `brands`, `colours`, `sizes`, `conditions` and `price_bands`, each with counts.
+- Sold-out listings and listings of shops that take no orders never appear.
+- `GET /search/autocomplete?q=` → `{ suggestions, items }`. `items` are `{ kind: 'category' | 'brand' | 'model' | 'query', label, slug, query }`; `suggestions` holds their labels.
+- **SDK:** `search.query` (`ignore` as an array, `exact` as a boolean), `search.suggest`, `search.click`, and `understoodChips(understanding)` for removable chips.
+
 **Attribute filters.** `GET /listings/feed` and `GET /search` take `attributes=key:slug,...`. Values of one attribute match any of them, and different attributes must all match. The SDK takes `attributes: { brand: 'nike', colour: ['black', 'white'] }`. A malformed value is `400 invalid_input`.
 
 **Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience`: one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`, or several joined by commas (`women,unisex`); any other value is `400 invalid_input`. The SDK accepts a single audience or an array.

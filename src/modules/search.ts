@@ -1,19 +1,37 @@
 import { APIClient } from '../client'
 import { withAudienceList } from './categories'
-import type { PaginatedResponse, SearchParams, SearchResult, SearchHistoryItem, SaveSearchInput, TrendingTerm, RequestOptions } from '../types'
+import type { SearchParams, SearchResponse, SearchSuggestion, SearchUnderstanding, SearchHistoryItem, SaveSearchInput, TrendingTerm, RequestOptions } from '../types'
 
 export class SearchModule {
   constructor(private readonly client: APIClient) {}
 
   /**
-   * Perform a full-text search with optional filters.
+   * Search: the query is read for categories, brands, models, colours, sizes, conditions, audience
+   * and prices, corrected when a word matches nothing, and relaxed rather than coming back empty.
+   *
+   * @throws {APIError} `400 invalid_input`, including no `q` and no filter.
    */
-  async query(params: SearchParams, options?: RequestOptions): Promise<PaginatedResponse<SearchResult>> {
-    return this.client.get<PaginatedResponse<SearchResult>>(
-      '/search', 
-      withAudienceList(params) as unknown as Record<string, string | number | boolean | undefined>,
+  async query(params: SearchParams, options?: RequestOptions): Promise<SearchResponse> {
+    const { ignore, exact, ...rest } = params
+    return this.client.get<SearchResponse>(
+      '/search',
+      {
+        ...withAudienceList(rest),
+        ...(ignore && ignore.length > 0 ? { ignore: ignore.join(',') } : {}),
+        ...(exact ? { exact: 1 } : {}),
+      } as unknown as Record<string, string | number | boolean | undefined>,
       options
     )
+  }
+
+  /** Suggestions as the buyer types: categories, brands, models and popular searches. Under 2 characters, none. */
+  async suggest(q: string, options?: RequestOptions): Promise<SearchSuggestion[]> {
+    return (await this.client.get<{ items: SearchSuggestion[] }>('/search/autocomplete', { q }, options)).items
+  }
+
+  /** Record the result opened from a search, by its `search_id`. Never throws. */
+  async click(searchId: string, listingId: string, options?: RequestOptions): Promise<void> {
+    await this.client.get<unknown>('/search/click', { search_id: searchId, listing_id: listingId }, options).catch(() => undefined)
   }
 
   /**
@@ -40,4 +58,31 @@ export class SearchModule {
   async saveHistory(input: SaveSearchInput, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.post<{ ok: true }>('/search/history', input, options)
   }
+}
+
+/** A removable chip for a part of the query that was understood. */
+export interface UnderstoodChip {
+  /** What `SearchParams.ignore` takes to leave it out. */
+  part: string
+  label: string
+}
+
+const amount = (value: number) => value.toLocaleString('en-US')
+
+/** The chips for what a query was read as, in reading order: what, which brand, colour, size, for whom, condition, price. */
+export function understoodChips(understanding: SearchUnderstanding): UnderstoodChip[] {
+  const chips: UnderstoodChip[] = []
+  if (understanding.category) chips.push({ part: 'category', label: understanding.category.label })
+  if (understanding.model) chips.push({ part: 'model', label: understanding.model.label })
+  else if (understanding.brand) chips.push({ part: 'brand', label: understanding.brand.label })
+  for (const colour of understanding.colours) chips.push({ part: `colour:${colour.slug}`, label: colour.label })
+  if (understanding.size) chips.push({ part: 'size', label: `Size ${understanding.size.value}` })
+  if (understanding.audience) chips.push({ part: 'audience', label: understanding.audience.label })
+  if (understanding.conditions.length === 1) chips.push({ part: 'condition', label: understanding.conditions[0] === 'new' ? 'New' : understanding.conditions[0]!.replace('_', ' ') })
+  else if (understanding.conditions.length > 1) chips.push({ part: 'condition', label: understanding.conditions.includes('new') ? 'Any condition' : 'Second-hand' })
+  const { min_price: min, max_price: max } = understanding
+  if (min !== null && max !== null) chips.push({ part: 'price', label: `${amount(min)} to ${amount(max)}` })
+  else if (max !== null) chips.push({ part: 'price', label: `Under ${amount(max)}` })
+  else if (min !== null) chips.push({ part: 'price', label: `Over ${amount(min)}` })
+  return chips
 }

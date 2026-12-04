@@ -54,6 +54,14 @@ export interface Listing {
   variants?: ListingVariant[]
   /** Present on `GET /listings/:id`: the lowest and highest price on sale; null when none is. */
   price_range?: { min: number; max: number } | null
+  /** Present on `GET /listings/:id`: measurements, in the order the seller gave them. */
+  measurements?: ListingMeasurement[]
+  /** A note on wear or marks, or null. */
+  flaws?: string | null
+  /** The gallery photo (0 to 5) that shows the flaws, or null. */
+  flaw_photo_position?: number | null
+  /** Present on `GET /listings/:id`: what comes with the piece. */
+  includes?: string[]
   created_at: string
   updated_at: string
   // Seller profile (joined)
@@ -96,6 +104,21 @@ export interface InventoryItem {
   image_url: string | null
   media: string[]
   photo_count: number
+  /** Its live variants. A piece without options has one, with no values. */
+  variants: InventoryVariant[]
+}
+
+/** A live variant as the inventory shows it. Change it with `listings.updateVariants`. */
+export interface InventoryVariant {
+  id: string
+  /** Its value labels, in option order, e.g. `['Black', 'M']`. */
+  values: string[]
+  /** The values joined, `Black / M`; empty for a piece without options. */
+  label: string
+  price: number
+  stock_quantity: number
+  sku: string | null
+  status: 'on_sale' | 'not_offered'
 }
 
 export interface InventoryParams {
@@ -159,6 +182,14 @@ interface ListingInputFields {
   vazi_eligible?: boolean
   /** Default: the category's usual size. */
   package_size?: PackageSize
+  /** Up to 8, e.g. `{ label: 'Pit to pit', value: 56, unit: 'cm' }`. An empty list clears them. */
+  measurements?: ListingMeasurement[] | null
+  /** A note on wear or marks, up to 300 characters. An empty string clears it. */
+  flaws?: string | null
+  /** The gallery photo (0 to 5) that shows the flaws. */
+  flaw_photo_position?: number | null
+  /** Up to 10 things that come with the piece, e.g. `Original box`. An empty list clears them. */
+  includes?: string[] | null
 }
 
 /** A piece listed live at once: a title of 3 to 120 characters and a price of at least KES 50. */
@@ -197,9 +228,18 @@ export interface UpdateListingInput {
   /** Only the attributes sent change; `null` removes one. */
   attributes?: Record<string, AttributeInput | null>
   size_system_id?: string | null
+  /** Refused with `409 use_variants` while the piece has more than one variant. */
   stock_quantity?: number
   vazi_eligible?: boolean
   package_size?: PackageSize
+  /** Up to 8, e.g. `{ label: 'Pit to pit', value: 56, unit: 'cm' }`. An empty list clears them. */
+  measurements?: ListingMeasurement[] | null
+  /** A note on wear or marks, up to 300 characters. An empty string clears it. */
+  flaws?: string | null
+  /** The gallery photo (0 to 5) that shows the flaws. */
+  flaw_photo_position?: number | null
+  /** Up to 10 things that come with the piece, e.g. `Original box`. An empty list clears them. */
+  includes?: string[] | null
 }
 
 /** Where a piece's package size came from: the seller, or its category's default. */
@@ -323,6 +363,82 @@ export interface ListingVariant {
   package_size: string | null
   /** The shop's own code. Only for the shop's team. */
   sku?: string | null
+}
+
+/** One measurement of a piece. */
+export interface ListingMeasurement {
+  /** Up to 30 characters, e.g. `Pit to pit`. */
+  label: string
+  /** Greater than 0, up to 1000. */
+  value: number
+  unit: 'cm' | 'in'
+}
+
+/** One option to set with `listings.setVariants`. */
+export interface ListingOptionInput {
+  /** 1 to 40 characters, unique within the listing. */
+  label: string
+  /** The category attribute it is (`colour`), whose list values its values must be. */
+  attribute_id?: string | null
+  /** For a size option: the size system its values must be in. */
+  size_system_id?: string | null
+  /** 1 to 30, with unique labels. */
+  values: Array<{
+    label: string
+    /** The list value it is, e.g. `colour:black`. */
+    value_id?: string | null
+    /** `#RRGGBB`, upper case. */
+    hex?: string | null
+    /** "Seller's choice": the seller picks. First option only, one value at most. */
+    sellers_choice?: boolean
+  }>
+}
+
+/** One variant to set with `listings.setVariants`. */
+export interface ListingVariantInput {
+  /** One value label per option, in option order. Empty for a listing without options. */
+  values: string[]
+  /** Whole currency units, 0 to 10,000,000. A live piece needs at least KES 50 on each variant on sale. */
+  price: number
+  /** 0 to 9999. */
+  stock_quantity: number
+  /** 1 to 999. Default 1. */
+  min_order?: number
+  /** The shop's own code, up to 40 characters. */
+  sku?: string | null
+  package_size?: PackageSize | null
+  /** Default `on_sale`. */
+  status?: 'on_sale' | 'not_offered'
+}
+
+/**
+ * A listing's options and variants as a whole: up to 3 options and 1 to 100 variants, one per
+ * combination, each combination at most once. What still exists keeps its id when saved again: an
+ * option with the same label at the same position, a value with the same label, a variant with the
+ * same combination. Variants left out are archived.
+ */
+export interface SetVariantsInput {
+  options: ListingOptionInput[]
+  variants: ListingVariantInput[]
+}
+
+/** Changes to some of a listing's variants, by id, in one save. */
+export interface UpdateVariantsInput {
+  variants: Array<{
+    id: string
+    price?: number
+    stock_quantity?: number
+    min_order?: number
+    sku?: string | null
+    status?: 'on_sale' | 'not_offered'
+  }>
+}
+
+/** A listing's options and variants after a change, as the shop's team sees them. */
+export interface ListingVariants {
+  options: ListingOption[]
+  variants: ListingVariant[]
+  price_range: { min: number; max: number } | null
 }
 
 /** A node above another, root first. */

@@ -516,6 +516,36 @@ These are the home page categories, the second level of the category tree. A lis
 **Errors:** `not_found` (404): no such category, or retired.
 **SDK:** `sdk.listings.getCategory(slug)`
 
+### `GET /listings/categories/:slug/attributes` - What a category asks for
+
+**Auth:** Public
+**Query:** `audience?`: only the size systems offered for it.
+**Response:** `CategoryAttributes`: `{ category_id, attributes, size_systems }`.
+- Each attribute has `key, label, type, unit, filterable, can_be_option, depends_on, requirement, reason, values`.
+  - `type` is `single`, `multi`, `text` or `number`.
+  - `requirement` is `required`, `recommended` or `optional`.
+  - `reason` explains a recommended one.
+  - `values` are `{ id, slug, label, hex, parent_value_id }`. A model's `parent_value_id` is its brand's value id.
+- Each size system has `id, label, short_label, audiences, values`. `audiences` is null when it is offered for everyone.
+
+**Errors:** `not_found` (404), `invalid_input` (400, unknown audience).
+**SDK:** `sdk.listings.getCategoryAttributes(slug, { audience })`
+
+**Attributes on listings.** Creating or editing a listing takes `attributes` (by key) and `size_system_id`:
+- **Values:** a value is a slug, a label or a common spelling of a list value. Anything else is kept as typed.
+- **Colour:** a colour must map to the palette. Send a custom name as `{ value: 'maroon', label: 'Wine red' }`.
+- **Models:** a model is matched only among the chosen brand's models.
+- **Editing:** only the attributes sent change, and `null` removes one.
+- **Sizes:** with a `size_system_id`, `size` must be one of that system's values. Without one, `size` stays free text.
+- **Changing category:** attributes the new category lacks are dropped, and a size system it does not offer is cleared.
+- **Errors:**
+  - `400 invalid_attributes`: an unknown attribute, too many values, or a colour off the palette.
+  - `400 invalid_size`.
+  - `422 not_ready` ("Add the brand first."): a live piece is missing a `required` attribute, on create, edit or publish.
+- **`GET /listings/:id`:** also returns `details` (the "Details" rows, size first), `attributes` (the saved values in the input shape) and `size_system`.
+
+**Attribute filters.** `GET /listings/feed` and `GET /search` take `attributes=key:slug,...`. Values of one attribute match any of them, and different attributes must all match. The SDK takes `attributes: { brand: 'nike', colour: ['black', 'white'] }`. A malformed value is `400 invalid_input`.
+
 **Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience`: one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`, or several joined by commas (`women,unisex`); any other value is `400 invalid_input`. The SDK accepts a single audience or an array.
 
 **Audience on listings.** A fashion listing has `audience`. When creating or editing, send one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`; without one, a listing gets `women` under Dresses, `kids` under Kids and `unisex` elsewhere. Home textiles have `audience: null`, and sending one is `400 audience_not_applicable`. Creating or editing a listing on Fashion or Home itself is `400 category_too_broad`, and on a retired category `409 retired_category` (a piece on a category retired since must be moved when next edited).
@@ -685,6 +715,15 @@ A shop has members, each with one role. Roles: `owner`, `manager`, `fulfilment`,
 
 - `GET` (`stores.getStoreLimit`): `StoreLimitState` `{ limit, open_shops, at_limit, request }`.
 - `POST` `{ requested_limit, reason }` (`stores.requestStoreLimit`): only at the limit, with a reason of at least 30 characters, one pending request at a time. `201 StoreLimitState`. Errors: `400 invalid_input`, `403 not_a_retail_seller`, `409 not_at_limit` | `request_pending`.
+- Operators, category attributes:
+  - `GET /admin/attributes` (`admin.getAttributeCatalogue`, `admin:read`) returns `AdminAttributeCatalogue`.
+  - `GET /admin/attributes/:id/typed` (`admin.getTypedAttributeValues`) returns the 50 most typed values that match nothing.
+  - These need `categories:manage`:
+    - `POST /admin/attributes` (`admin.createAttribute`; `409 attribute_exists`).
+    - `POST /admin/attributes/:id/values` (`admin.addAttributeValue`; `400 not_a_list`, `invalid_slug`, `parent_required`, `invalid_parent`; `409 value_exists`). It files every typed value matching the label or aliases under the new value and returns `filed`.
+    - `PATCH /admin/attribute-values/:id` (`admin.updateAttributeValue`).
+    - `PUT` and `DELETE /admin/categories/:id/attributes/:attributeId` (`admin.setCategoryAttribute`, `admin.removeCategoryAttribute`).
+    - `POST /admin/size-systems/:id/sizes` (`admin.addSize`; `409 size_exists`).
 - Operators, category tree: `GET /admin/categories` (`admin.getCategoryTree`, `admin:read`) returns `{ data: CategoryTreeNode[] }` with retired categories included. Changes need `categories:manage` and return `AdminCategory`: `POST /admin/categories` (`admin.createCategory`, `CreateCategoryInput`; `400 invalid_slug`, `400 too_deep`, `404 not_found` parent, `409 slug_taken`, `409 parent_retired`), `PATCH /admin/categories/:id` (`admin.updateCategory`, `UpdateCategoryInput`; `image_url` must be under `https://cdn.mitumba.stanl.ink/app-assets/images/category-images/`, `null` removes it), `POST /admin/categories/:id/move` (`admin.moveCategory`, `MoveCategoryInput`; moves the whole branch; `400 cannot_move_section`, `400 move_into_own_branch`, `400 too_deep`, `409 parent_retired`), `POST /admin/categories/:id/retire` and `/restore` (`admin.retireCategory`, `admin.restoreCategory`; the whole branch; `400 cannot_retire_section`, `409 parent_retired` on restore under a retired parent). Ids never change; a slug may.
 - Operators: `GET /admin/shop-limit-requests?status=&page=` (`admin.listShopLimitRequests`, `admin:read`) returns `AdminShopLimitRequestsPage`. `POST /admin/shop-limit-requests/:id/decide` (`admin.decideShopLimitRequest`, `sellers:verify`) takes `DecideShopLimitInput`: approve with `approved_limit` (at most 50), or reject with a `note` of at least 10 characters. `404 not_found` when the request is not pending. `GET /admin/stores/:storeId/team?page=` (`admin.getShopTeam`, `admin:read`) returns `AdminShopTeam`: the shop's active members and a page of its audit log (50, newest first, with each entry's `detail`), closed shops included. `404 not_found` for no such shop.
 

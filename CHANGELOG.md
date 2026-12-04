@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.47.0
+
+### Minor Changes
+
+- 1ceaa5b: Listing variants (read side): `Listing.options`, `variants` and `price_range` on the detail read (`ListingOption`, `ListingVariant`); `CartItem.variant_id`; checkout refusals `variant_unavailable` and `below_minimum`, and `variant_id` on `listing_unavailable` lines.
+
 ## 5.46.0
 
 ### Minor Changes

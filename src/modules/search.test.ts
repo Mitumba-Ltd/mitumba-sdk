@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
-import { SearchModule } from './search'
+import { SearchModule, understoodChips } from './search'
 
 describe('SearchModule', () => {
   let apiClient: APIClient
@@ -19,6 +19,32 @@ describe('SearchModule', () => {
       await searchModule.query(params)
       
       expect(apiClient.get).toHaveBeenCalledWith('/search', params, undefined)
+    })
+  })
+
+  describe('understood search', () => {
+    it('sends removed chips and exact as parameters', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })
+      await searchModule.query({ q: 'black sneakers', ignore: ['colour:black', 'price'], exact: true, size: '42', attributes: { brand: 'nike' } })
+      expect(apiClient.get).toHaveBeenCalledWith('/search', { q: 'black sneakers', size: '42', attributes: 'brand:nike', ignore: 'colour:black,price', exact: 1 }, undefined)
+    })
+
+    it('leaves empty chips and false exact out', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })
+      await searchModule.query({ category_id: 'sneakers', ignore: [], exact: false })
+      expect(apiClient.get).toHaveBeenCalledWith('/search', { category_id: 'sneakers' }, undefined)
+    })
+
+    it('suggests as the buyer types', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ suggestions: ['Nike'], items: [{ kind: 'brand', label: 'Nike', slug: 'nike', query: 'nike' }] })
+      await expect(searchModule.suggest('nik')).resolves.toEqual([{ kind: 'brand', label: 'Nike', slug: 'nike', query: 'nike' }])
+      expect(apiClient.get).toHaveBeenCalledWith('/search/autocomplete', { q: 'nik' }, undefined)
+    })
+
+    it('records a click and never throws', async () => {
+      vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('offline'))
+      await expect(searchModule.click('s1', 'l1')).resolves.toBeUndefined()
+      expect(apiClient.get).toHaveBeenCalledWith('/search/click', { search_id: 's1', listing_id: 'l1' }, undefined)
     })
   })
 
@@ -55,5 +81,29 @@ describe('SearchModule', () => {
       await searchModule.saveHistory(input)
       expect(apiClient.post).toHaveBeenCalledWith('/search/history', input, undefined)
     })
+  })
+})
+
+describe('understoodChips', () => {
+  const none = { category: null, brand: null, model: null, colours: [], size: null, conditions: [], audience: null, min_price: null, max_price: null, words: [] }
+  const value = (slug: string, label: string) => ({ id: slug, slug, label })
+  it('names each part, a model instead of its brand', () => {
+    expect(understoodChips({
+      ...none, category: value('sneakers', 'Sneakers'), brand: value('nike', 'Nike'), model: value('af1', 'Air Force 1'),
+      colours: [value('black', 'Black')], size: { value: '42', system: null }, audience: value('men', 'Men'), conditions: ['new'], min_price: 1000, max_price: 2000,
+    })).toEqual([
+      { part: 'category', label: 'Sneakers' }, { part: 'model', label: 'Air Force 1' }, { part: 'colour:black', label: 'Black' },
+      { part: 'size', label: 'Size 42' }, { part: 'audience', label: 'Men' }, { part: 'condition', label: 'New' }, { part: 'price', label: '1,000 to 2,000' },
+    ])
+  })
+
+  it.each([
+    [{ ...none, brand: value('nike', 'Nike'), max_price: 500 }, [{ part: 'brand', label: 'Nike' }, { part: 'price', label: 'Under 500' }]],
+    [{ ...none, min_price: 2500, conditions: ['like_new'] as const }, [{ part: 'condition', label: 'like new' }, { part: 'price', label: 'Over 2,500' }]],
+    [{ ...none, conditions: ['like_new', 'good', 'fair'] as const }, [{ part: 'condition', label: 'Second-hand' }]],
+    [{ ...none, conditions: ['good', 'new'] as const }, [{ part: 'condition', label: 'Any condition' }]],
+    [none, []],
+  ])('chips %#', (understanding, chips) => {
+    expect(understoodChips({ ...understanding, conditions: [...understanding.conditions] })).toEqual(chips)
   })
 })

@@ -1,4 +1,4 @@
-import type { Audience, Condition, Listing } from './listings'
+import type { AttributeFilters, Audience, Condition, Listing } from './listings'
 
 export interface SearchParams {
   q: string // 1-100 chars, required
@@ -9,6 +9,8 @@ export interface SearchParams {
   condition?: Condition
   /** Only pieces for this audience, or for any of these. */
   audience?: Audience | readonly Audience[]
+  /** Attribute filters by value slug: `{ brand: 'nike' }`. */
+  attributes?: AttributeFilters
   sort?: 'relevance' | 'recency' | 'price_asc' | 'price_desc' | 'sti'
   page?: number
   page_size?: number

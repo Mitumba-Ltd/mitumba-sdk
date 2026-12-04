@@ -1,7 +1,9 @@
 import { APIClient, APIError } from '../client'
 import { withAudienceList } from './categories'
 import type {
+  Audience,
   Category,
+  CategoryAttributes,
   CategoryPage,
   CategoryTreeNode,
   City,
@@ -118,6 +120,14 @@ export class ListingsModule {
    */
   async getCategory(slug: string, options?: RequestOptions): Promise<CategoryPage> {
     return this.client.get<CategoryPage>(`/listings/categories/${encodeURIComponent(slug)}`, undefined, options)
+  }
+
+  /**
+   * What a category asks for when listing: its attributes with their values, and its size systems.
+   * With `audience`, only the size systems offered for it. Errors: 404 not_found.
+   */
+  async getCategoryAttributes(slug: string, params?: { audience?: Audience }, options?: RequestOptions): Promise<CategoryAttributes> {
+    return this.client.get<CategoryAttributes>(`/listings/categories/${encodeURIComponent(slug)}/attributes`, params?.audience ? { audience: params.audience } : undefined, options)
   }
 
   /**

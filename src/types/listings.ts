@@ -48,6 +48,12 @@ export interface Listing {
   attributes?: Record<string, AttributeInput>
   /** Present on `GET /listings/:id`. */
   size_system?: SizeSystemSummary | null
+  /** Present on `GET /listings/:id`: the options (Colour, Size), in order, with their values. */
+  options?: ListingOption[]
+  /** Present on `GET /listings/:id`: every variant. A listing with no options has exactly one. */
+  variants?: ListingVariant[]
+  /** Present on `GET /listings/:id`: the lowest and highest price on sale; null when none is. */
+  price_range?: { min: number; max: number } | null
   created_at: string
   updated_at: string
   // Seller profile (joined)
@@ -280,6 +286,44 @@ export interface ListingDetail {
 
 /** Attribute filters by value slug. */
 export type AttributeFilters = Record<string, string | readonly string[]>
+
+/** One of a listing's options, with its values. */
+export interface ListingOption {
+  id: string
+  /** 1 to 3. */
+  position: number
+  label: string
+  /** The category attribute it is (`colour`, `size`), or null for a custom option. */
+  attribute_id: string | null
+  size_system_id: string | null
+  values: Array<{
+    id: string
+    label: string
+    /** The list value it is, e.g. `colour:black`. */
+    value_id: string | null
+    hex: string | null
+    /** The seller picks, e.g. the colour. */
+    sellers_choice: boolean
+    /** The value's own photo (first option only). */
+    image_url: string | null
+  }>
+}
+
+/** One combination of option values, with its own price and stock. */
+export interface ListingVariant {
+  id: string
+  /** Option value ids, in option order. */
+  values: string[]
+  price: number
+  /** Units free to buy now. */
+  available: number
+  min_order: number
+  /** `not_offered`: the seller does not sell this combination. */
+  status: 'on_sale' | 'not_offered'
+  package_size: string | null
+  /** The shop's own code. Only for the shop's team. */
+  sku?: string | null
+}
 
 /** A node above another, root first. */
 export interface CategoryCrumb {

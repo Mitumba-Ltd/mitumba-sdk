@@ -74,7 +74,11 @@ export type CheckoutRefusal =
   | { error: 'invalid_input' | 'empty_cart' | 'cannot_buy_own' | 'invalid_deliveries' | 'invalid_selection' }
   | { error: 'address_not_found' }
   | { error: 'idempotency_conflict' }
-  | { error: 'listing_unavailable'; listings: Array<{ listing_id: string; available: number }> }
+  | { error: 'listing_unavailable'; listings: Array<{ listing_id: string; variant_id?: string; available: number }> }
+  /** A line's variant is not on sale; `variant_id` is null when the line's variant no longer exists. */
+  | { error: 'variant_unavailable'; lines: Array<{ listing_id: string; variant_id: string | null }> }
+  /** A line is under its variant's minimum order. */
+  | { error: 'below_minimum'; lines: Array<{ listing_id: string; variant_id: string; minimum: number }> }
   | { error: 'mixed_market_cart' | 'market_not_active' }
   /** A shop in the cart is away, or paused after cancellations: each shop, why, and when it takes orders again. */
   | { error: 'store_away'; stores: Array<{ store_id: string; reason: 'store_away' | 'store_paused'; until: string }> }

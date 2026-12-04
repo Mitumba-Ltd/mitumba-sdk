@@ -119,6 +119,12 @@ describe('checkoutRefusal', () => {
   it('returns null for anything that is not a checkout refusal', () => {
     expect(checkoutRefusal(new Error('boom'))).toBeNull()
     expect(checkoutRefusal('listing_unavailable')).toBeNull()
+    for (const body of [
+      { error: 'variant_unavailable', lines: [{ listing_id: 'l_1', variant_id: null }] },
+      { error: 'below_minimum', lines: [{ listing_id: 'l_1', variant_id: 'v_1', minimum: 3 }] },
+    ]) {
+      expect(checkoutRefusal(new APIError(409, { error: body.error, message: '' }, body))).toEqual(body)
+    }
     expect(checkoutRefusal(new APIError(500, { error: 'internal_error' }))).toBeNull()
     expect(checkoutRefusal(new APIError(500, { error: 'internal_error' }, 'not json'))).toBeNull()
     expect(checkoutRefusal(new APIError(500, { error: 'internal_error' }, { error: 42 }))).toBeNull()

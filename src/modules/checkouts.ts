@@ -18,6 +18,8 @@ const REFUSAL_CODES: ReadonlySet<CheckoutRefusalCode> = new Set<CheckoutRefusalC
   'address_not_found',
   'idempotency_conflict',
   'listing_unavailable',
+  'variant_unavailable',
+  'below_minimum',
   'mixed_market_cart',
   'store_away',
   'market_not_active',

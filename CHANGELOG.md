@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.50.0
+
+### Minor Changes
+
+- 44e1038: Search that understands the query: `search.query` returns `SearchResponse` with `understood`, `corrected`, `relaxed`, `facets` and `search_id`, takes `size`, `ignore` and `exact`, and `q` is optional with filters. Results carry `swatches` and the matching variant (`match`). New: `search.suggest`, `search.click` and `understoodChips`.
+
 ## 5.49.0
 
 ### Minor Changes

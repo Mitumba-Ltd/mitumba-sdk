@@ -145,7 +145,11 @@ export { ReviewsModule } from './modules/reviews'
 export { WishlistsModule } from './modules/wishlists'
 export { CartModule } from './modules/cart'
 export { cartLineAvailability, isCartLineBuyable, partitionCart, type CartPartition } from './modules/cart-availability'
-export { categoriesBySection, categorySection, isConditionAllowed, isNewOnlyCategory, type CategoriesBySection } from './modules/categories'
+export {
+  categoriesBySection, categorySection, isConditionAllowed, isNewOnlyCategory, type CategoriesBySection,
+  AUDIENCE_LABELS, AUDIENCE_TABS, LISTING_AUDIENCES, audienceTabCount, categoryLeaves, findCategory, flattenCategoryTree,
+  searchCategoryLeaves, type CategoryChoice,
+} from './modules/categories'
 export { CheckoutsModule, checkoutRefusal } from './modules/checkouts'
 export { SettingsModule } from './modules/settings'
 export { MailerModule } from './modules/mailer'

@@ -145,6 +145,34 @@ export interface BaleOrder {
  */
 export type BaleOrderAction = 'confirm' | 'dispatch' | 'receive' | 'deliver'
 
+/**
+ * Where a bale payout stands: inside the 48 hours after the buyer confirmed receipt
+ * (`buyer_window`), waiting for an operator to approve and release it (`awaiting_release`), held
+ * while a problem is looked at (`on_hold`), sent and not yet confirmed (`sending`), `paid`, or
+ * `failed` (it is sent again).
+ */
+export type BalePayoutState = 'buyer_window' | 'awaiting_release' | 'on_hold' | 'sending' | 'paid' | 'failed'
+
+export interface BalePayout {
+  id: string
+  order_id: string
+  title: string
+  /** What the store is paid for the order, in whole KES: the bales less commission and its VAT. */
+  amount_kes: number
+  state: BalePayoutState
+  created_at: string
+  /** When the buyer's 48 hours end, after which an operator may release it. */
+  releasable_from: string
+  paid_at: string | null
+}
+
+export interface WholesaleEarnings {
+  /** The newest 50. */
+  data: BalePayout[]
+  /** Whole KES. `waiting_kes` covers `buyer_window`, `awaiting_release` and `sending`. */
+  totals: { waiting_kes: number; on_hold_kes: number; paid_kes: number; failed_kes: number }
+}
+
 /** A wholesale store the caller works in, with their role in it. */
 export interface MyWholesaleStore {
   id: string

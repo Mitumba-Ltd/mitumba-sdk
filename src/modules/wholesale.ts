@@ -3,7 +3,7 @@ import type {
   WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem,
   CreateBaleInput, SaveWholesaleStoreInput, AddDepotInput, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
-  BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore,
+  BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
   RequestOptions,
 } from '../types'
@@ -154,6 +154,17 @@ export class WholesaleModule {
    */
   async transitionBaleOrder(id: string, action: BaleOrderAction, options?: RequestOptions): Promise<{ ok: true; status: BaleOrderStatus }> {
     return this.client.post<{ ok: true; status: BaleOrderStatus }>(`/listings/bale-orders/${id}/transition`, { action }, options)
+  }
+
+  // ── Earnings ──
+
+  /**
+   * The store's bale payouts, newest first, and their totals. `store:earnings.read`.
+   *
+   * Errors: 400 no_store, store_required; 403 store_forbidden.
+   */
+  async getEarnings(options?: RequestOptions): Promise<WholesaleEarnings> {
+    return this.client.get<WholesaleEarnings>('/listings/wholesale/earnings', undefined, options)
   }
 
   // ── Team ──

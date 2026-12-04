@@ -10,6 +10,8 @@ import type {
   RegisteredOAuthClient, OidcSigningKey, LibraryDocument, LibraryListing, LibraryOccurrenceRecorded,
   AdminMessageReportList, AdminMessageReportDetail, MessageReportStatus, ResolveMessageReportInput, ResolveMessageReportResult,
   AdminCategory, CategoryTreeNode, CreateCategoryInput, MoveCategoryInput, UpdateCategoryInput,
+  AdminAttribute, AdminAttributeCatalogue, AdminAttributeLink, AdminAttributeValue, AdminSize, AddSizeInput, CreateAttributeInput,
+  CreateAttributeValueInput, CreatedAttributeValue, SetCategoryAttributeInput, TypedAttributeValues, UpdateAttributeValueInput,
   FileResponse, PlatformSetting, PlatformSettingDetail, ChangePlatformSettingInput, ChangePlatformSettingResult, SendTestNotificationResult,
 } from '../types'
 
@@ -258,6 +260,51 @@ export class AdminModule {
    */
   async restoreCategory(categoryId: string, options?: RequestOptions): Promise<AdminCategory> {
     return this.client.post<AdminCategory>(`/admin/categories/${encodeURIComponent(categoryId)}/restore`, undefined, options)
+  }
+
+  // ── Category attributes ──
+
+  /** Every attribute with its values and where it applies, and every size system. Needs `admin:read`. */
+  async getAttributeCatalogue(options?: RequestOptions): Promise<AdminAttributeCatalogue> {
+    return this.client.get<AdminAttributeCatalogue>('/admin/attributes', undefined, options)
+  }
+
+  /** Values sellers typed that match nothing, most used first. Needs `admin:read`. Errors: 404 not_found. */
+  async getTypedAttributeValues(attributeId: string, options?: RequestOptions): Promise<TypedAttributeValues> {
+    return this.client.get<TypedAttributeValues>(`/admin/attributes/${encodeURIComponent(attributeId)}/typed`, undefined, options)
+  }
+
+  /** Needs `categories:manage`. Errors: 400 invalid_input; 404 not_found (depends_on); 409 attribute_exists. */
+  async createAttribute(input: CreateAttributeInput, options?: RequestOptions): Promise<Omit<AdminAttribute, 'values' | 'categories' | 'filterable' | 'can_be_option'> & { filterable: number; can_be_option: number }> {
+    return this.client.post('/admin/attributes', input, options)
+  }
+
+  /**
+   * Add a list value; every typed value matching its label or aliases is filed under it.
+   * Needs `categories:manage`. Errors: 400 not_a_list, invalid_slug, parent_required, invalid_parent; 404 not_found; 409 value_exists.
+   */
+  async addAttributeValue(attributeId: string, input: CreateAttributeValueInput, options?: RequestOptions): Promise<CreatedAttributeValue> {
+    return this.client.post<CreatedAttributeValue>(`/admin/attributes/${encodeURIComponent(attributeId)}/values`, input, options)
+  }
+
+  /** Needs `categories:manage`. Errors: 400 invalid_input; 404 not_found. */
+  async updateAttributeValue(valueId: string, input: UpdateAttributeValueInput, options?: RequestOptions): Promise<AdminAttributeValue> {
+    return this.client.patch<AdminAttributeValue>(`/admin/attribute-values/${encodeURIComponent(valueId)}`, input, options)
+  }
+
+  /** Attach an attribute to a category, or change how strongly it is asked for. Needs `categories:manage`. */
+  async setCategoryAttribute(categoryId: string, attributeId: string, input: SetCategoryAttributeInput, options?: RequestOptions): Promise<AdminAttributeLink> {
+    return this.client.put<AdminAttributeLink>(`/admin/categories/${encodeURIComponent(categoryId)}/attributes/${encodeURIComponent(attributeId)}`, input, options)
+  }
+
+  /** Stop asking for it there; attachments higher up still apply. Needs `categories:manage`. Errors: 404 not_found. */
+  async removeCategoryAttribute(categoryId: string, attributeId: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`/admin/categories/${encodeURIComponent(categoryId)}/attributes/${encodeURIComponent(attributeId)}`, undefined, options)
+  }
+
+  /** Needs `categories:manage`. Errors: 404 not_found; 409 size_exists. */
+  async addSize(systemId: string, input: AddSizeInput, options?: RequestOptions): Promise<AdminSize> {
+    return this.client.post<AdminSize>(`/admin/size-systems/${encodeURIComponent(systemId)}/sizes`, input, options)
   }
 
   /**

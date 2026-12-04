@@ -30,6 +30,13 @@ export function categoriesBySection(categories: readonly Category[]): Categories
   return grouped
 }
 
+/** Query params with an audience list sent as one comma-separated value. */
+export function withAudienceList<T extends { audience?: Audience | readonly Audience[] }>(params: T): Omit<T, 'audience'> & { audience?: string } {
+  const { audience, ...rest } = params
+  if (audience === undefined) return rest
+  return { ...rest, audience: typeof audience === 'string' ? audience : audience.join(',') }
+}
+
 // ── The category tree ──────────────────────────────────────────────────────────────────────────
 
 /** How each audience is named to people. */

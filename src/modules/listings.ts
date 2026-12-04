@@ -1,4 +1,5 @@
 import { APIClient, APIError } from '../client'
+import { withAudienceList } from './categories'
 import type {
   Category,
   CategoryPage,
@@ -29,7 +30,7 @@ export class ListingsModule {
     // APIClient handles converting params to string|number|boolean properly
     return this.client.get<PaginatedResponse<Listing>>(
       '/listings/feed', 
-      params as unknown as Record<string, string | number | boolean | undefined>,
+      (params ? withAudienceList(params) : params) as unknown as Record<string, string | number | boolean | undefined>,
       options
     )
   }

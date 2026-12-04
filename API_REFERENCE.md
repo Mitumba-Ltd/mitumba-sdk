@@ -516,7 +516,7 @@ These are the home page categories, the second level of the category tree. A lis
 **Errors:** `not_found` (404): no such category, or retired.
 **SDK:** `sdk.listings.getCategory(slug)`
 
-**Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience` (`women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`).
+**Category filters.** `category_id` on `GET /listings/feed` and `GET /search` takes an id or a slug and matches the whole branch: Shoes includes Sneakers. On the Kids category it also matches every piece for a child. An unknown category matches nothing. Both also take `audience`: one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`, `kids`, or several joined by commas (`women,unisex`); any other value is `400 invalid_input`. The SDK accepts a single audience or an array.
 
 **Audience on listings.** A fashion listing has `audience`. When creating or editing, send one of `women`, `men`, `unisex`, `girls`, `boys`, `baby`; without one, a listing gets `women` under Dresses, `kids` under Kids and `unisex` elsewhere. Home textiles have `audience: null`, and sending one is `400 audience_not_applicable`. Creating or editing a listing on Fashion or Home itself is `400 category_too_broad`, and on a retired category `409 retired_category` (a piece on a category retired since must be moved when next edited).
 

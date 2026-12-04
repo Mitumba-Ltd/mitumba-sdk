@@ -107,8 +107,8 @@ export interface ListingsFeedParams {
   min_price?: number
   max_price?: number
   condition?: Condition
-  /** Only pieces for this audience. */
-  audience?: Audience
+  /** Only pieces for this audience, or for any of these (a Women tab: `['women', 'unisex']`). */
+  audience?: Audience | readonly Audience[]
   sort?: 'recency' | 'price_asc' | 'price_desc'
   page?: number
   page_size?: number

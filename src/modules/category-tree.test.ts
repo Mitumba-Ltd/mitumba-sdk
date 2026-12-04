@@ -3,6 +3,7 @@ import { APIClient } from '../client'
 import type { CategoryTreeNode } from '../types'
 import { AdminModule } from './admin'
 import { ListingsModule } from './listings'
+import { SearchModule } from './search'
 import {
   AUDIENCE_LABELS, AUDIENCE_TABS, LISTING_AUDIENCES, audienceTabCount, categoryLeaves, findCategory, flattenCategoryTree,
   searchCategoryLeaves,
@@ -70,6 +71,21 @@ describe('ListingsModule category tree', () => {
     vi.spyOn(client, 'get').mockResolvedValue({ id: 'school shoes' })
     await new ListingsModule(client).getCategory('school shoes')
     expect(client.get).toHaveBeenCalledWith('/listings/categories/school%20shoes', undefined, undefined)
+  })
+})
+
+describe('audience lists in feed and search', () => {
+  it('sends several audiences as one comma-separated value, and one as it is', async () => {
+    const client = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    vi.spyOn(client, 'get').mockResolvedValue({ data: [] })
+    await new ListingsModule(client).getFeed({ category_id: 'shoes', audience: ['women', 'unisex'] })
+    expect(client.get).toHaveBeenLastCalledWith('/listings/feed', { category_id: 'shoes', audience: 'women,unisex' }, undefined)
+    await new ListingsModule(client).getFeed({ audience: 'men' })
+    expect(client.get).toHaveBeenLastCalledWith('/listings/feed', { audience: 'men' }, undefined)
+    await new ListingsModule(client).getFeed({ page: 2 })
+    expect(client.get).toHaveBeenLastCalledWith('/listings/feed', { page: 2 }, undefined)
+    await new SearchModule(client).query({ q: 'air force', audience: ['girls', 'boys'] })
+    expect(client.get).toHaveBeenLastCalledWith('/search', { q: 'air force', audience: 'girls,boys' }, undefined)
   })
 })
 

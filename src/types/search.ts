@@ -7,8 +7,8 @@ export interface SearchParams {
   min_price?: number
   max_price?: number
   condition?: Condition
-  /** Only pieces for this audience. */
-  audience?: Audience
+  /** Only pieces for this audience, or for any of these. */
+  audience?: Audience | readonly Audience[]
   sort?: 'relevance' | 'recency' | 'price_asc' | 'price_desc' | 'sti'
   page?: number
   page_size?: number

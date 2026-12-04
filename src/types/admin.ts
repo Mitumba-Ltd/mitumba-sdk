@@ -362,6 +362,7 @@ export type AdminPermission =
   | 'roles:grant'
   | 'audit:read'
   | 'library:read_all'
+  | 'categories:manage'
 
 export type AdminAuthStrength = 'password' | 'sms' | 'email' | 'totp' | 'passkey'
 
@@ -709,4 +710,50 @@ export interface SendTestNotificationResult {
   recipient: string
   /** Presses in the same minute share this key and produce one test. */
   idempotency_key: string
+}
+
+// ── Category tree (console) ─────────────────────────────────────────────────────────────────────
+
+/** A category as the console's write routes return it. `new_only` is this node's own rule. */
+export interface AdminCategory {
+  id: string
+  name: string
+  slug: string
+  section: 'fashion' | 'home'
+  new_only: boolean
+  parent_id: string | null
+  path: string
+  depth: number
+  position: number
+  status: 'active' | 'retired'
+  /** The curated picture, or null. */
+  image_url: string | null
+}
+
+export interface CreateCategoryInput {
+  parent_id: string
+  /** 1 to 60 characters. */
+  name: string
+  /** Also the id, which never changes. Default: the name in lowercase with hyphens. */
+  slug?: string
+  /** Default: after its last sibling. */
+  position?: number
+  new_only?: boolean
+  /** A picture under `https://cdn.mitumba.stanl.ink/app-assets/images/category-images/`. */
+  image_url?: string
+}
+
+export interface UpdateCategoryInput {
+  name?: string
+  slug?: string
+  position?: number
+  new_only?: boolean
+  /** Null removes the curated picture. */
+  image_url?: string | null
+}
+
+export interface MoveCategoryInput {
+  parent_id: string
+  /** Default: after its new last sibling. */
+  position?: number
 }

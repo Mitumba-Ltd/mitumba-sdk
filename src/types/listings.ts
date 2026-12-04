@@ -1,6 +1,12 @@
 export const CONDITIONS = ['new', 'like_new', 'good', 'fair'] as const
 export type Condition = typeof CONDITIONS[number]
 
+/**
+ * Who a fashion piece is for. `kids` is a child whose sex is not given. Home textiles have none.
+ */
+export const AUDIENCES = ['women', 'men', 'unisex', 'girls', 'boys', 'baby', 'kids'] as const
+export type Audience = typeof AUDIENCES[number]
+
 export const LISTING_STATUSES = ['draft', 'active', 'sold', 'removed'] as const
 export type ListingStatus = typeof LISTING_STATUSES[number]
 
@@ -32,6 +38,8 @@ export interface Listing {
   photo_verified: boolean
   vazi_eligible: boolean
   size: string | null
+  /** Who the piece is for. Null for home textiles. */
+  audience?: Audience | null
   created_at: string
   updated_at: string
   // Seller profile (joined)
@@ -99,6 +107,8 @@ export interface ListingsFeedParams {
   min_price?: number
   max_price?: number
   condition?: Condition
+  /** Only pieces for this audience. */
+  audience?: Audience
   sort?: 'recency' | 'price_asc' | 'price_desc'
   page?: number
   page_size?: number
@@ -115,6 +125,11 @@ interface ListingInputFields {
   city_id: string
   condition: Condition
   size?: string
+  /**
+   * Who a fashion piece is for. Default: `women` under Dresses, `kids` under Kids, otherwise
+   * `unisex`. Sending one for a home textile is `400 audience_not_applicable`.
+   */
+  audience?: Audience
   /** Units for sale, 1 to 999. Default 1. */
   stock_quantity?: number
   vazi_eligible?: boolean
@@ -153,6 +168,8 @@ export interface UpdateListingInput {
   price?: number
   condition?: Condition
   size?: string
+  /** Who a fashion piece is for. Moving a piece to a home textile category clears it. */
+  audience?: Audience
   stock_quantity?: number
   vazi_eligible?: boolean
   package_size?: PackageSize
@@ -164,6 +181,7 @@ export type PackageSource = 'seller' | 'category_default'
 /** Which part of the catalogue a category belongs to. */
 export type CategorySection = 'fashion' | 'home'
 
+/** One of the home page categories, as `getCategories()` returns them. */
 export interface Category {
   id: string
   name: string
@@ -172,6 +190,49 @@ export interface Category {
   section?: CategorySection
   /** Listings in this category must be `new`; creating or editing one as used is `409 new_only_category`. */
   new_only?: boolean
+}
+
+/** A node above another, root first. */
+export interface CategoryCrumb {
+  id: string
+  name: string
+  slug: string
+}
+
+/**
+ * One node of the category tree. `path` lists ids root first with a trailing slash
+ * (`/fashion/shoes/sneakers/`).
+ */
+export interface CategoryNodeSummary {
+  id: string
+  name: string
+  slug: string
+  section: CategorySection
+  /** True when this node or one above it takes new items only. */
+  new_only: boolean
+  parent_id: string | null
+  path: string
+  /** 1 for Fashion and Home, 2 for the home page categories, up to 4. */
+  depth: number
+  position: number
+  status: 'active' | 'retired'
+  /** The node's picture, else a photo from its branch, else its parent's. Null when none exists. */
+  image_url: string | null
+  /** Active pieces in the branch. The Kids node also counts every piece for a child. */
+  listing_count: number
+  /** The same count by audience. Only audiences with pieces appear. */
+  audience_counts: Partial<Record<Audience, number>>
+}
+
+export interface CategoryTreeNode extends CategoryNodeSummary {
+  children: CategoryTreeNode[]
+}
+
+/** A category page: the node, the nodes above it, and its children without their own children. */
+export interface CategoryPage extends CategoryNodeSummary {
+  has_children: boolean
+  breadcrumbs: CategoryCrumb[]
+  children: Array<CategoryNodeSummary & { has_children: boolean }>
 }
 
 export interface City {

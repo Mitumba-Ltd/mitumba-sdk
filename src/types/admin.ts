@@ -757,3 +757,116 @@ export interface MoveCategoryInput {
   /** Default: after its new last sibling. */
   position?: number
 }
+
+// ── Category attributes (console) ──────────────────────────────────────────────────────────────
+
+export interface AdminAttributeValue {
+  id: string
+  attribute_id: string
+  slug: string
+  label: string
+  hex: string | null
+  aliases: string[]
+  parent_value_id: string | null
+  position: number
+  status: 'active' | 'retired'
+}
+
+export interface AdminAttributeLink {
+  category_id: string
+  attribute_id: string
+  requirement: 'required' | 'recommended' | 'optional'
+  reason: string | null
+  position: number
+}
+
+export interface AdminAttribute {
+  id: string
+  label: string
+  type: 'single' | 'multi' | 'text' | 'number'
+  unit: string | null
+  filterable: boolean
+  can_be_option: boolean
+  depends_on: string | null
+  position: number
+  status: 'active' | 'retired'
+  values: AdminAttributeValue[]
+  /** The nodes it is attached to, with how strongly each asks for it. */
+  categories: AdminAttributeLink[]
+}
+
+export interface AdminSizeSystem {
+  id: string
+  label: string
+  short_label: string
+  position: number
+  status: 'active' | 'retired'
+  sizes: string[]
+}
+
+export interface AdminAttributeCatalogue {
+  attributes: AdminAttribute[]
+  size_systems: AdminSizeSystem[]
+}
+
+export interface CreateAttributeInput {
+  /** Lowercase letters, digits and underscores, e.g. `neckline`. Never changes. */
+  id: string
+  label: string
+  type: 'single' | 'multi' | 'text' | 'number'
+  /** Only for a number. */
+  unit?: string
+  filterable?: boolean
+  can_be_option?: boolean
+  depends_on?: string
+}
+
+export interface CreateAttributeValueInput {
+  label: string
+  slug?: string
+  /** `#RRGGBB`, uppercase. */
+  hex?: string
+  /** Other spellings that mean this value. */
+  aliases?: string[]
+  /** Required for an attribute that depends on another (a model's brand value id). */
+  parent_value_id?: string
+  position?: number
+}
+
+/** The new value, and how many typed values were filed under it. */
+export interface CreatedAttributeValue extends Omit<AdminAttributeValue, 'status'> {
+  status: 'active'
+  filed: number
+}
+
+export interface UpdateAttributeValueInput {
+  label?: string
+  hex?: string | null
+  aliases?: string[]
+  position?: number
+  status?: 'active' | 'retired'
+}
+
+export interface TypedAttributeValues {
+  attribute_id: string
+  /** What sellers typed (lowercased) that matches no value, most used first, up to 50. */
+  data: Array<{ value: string; listings: number }>
+}
+
+export interface SetCategoryAttributeInput {
+  requirement: 'required' | 'recommended' | 'optional'
+  reason?: string | null
+  position?: number
+}
+
+export interface AddSizeInput {
+  value: string
+  position?: number
+}
+
+export interface AdminSize {
+  id: string
+  system_id: string
+  value: string
+  position: number
+}

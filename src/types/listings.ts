@@ -40,6 +40,14 @@ export interface Listing {
   size: string | null
   /** Who the piece is for. Null for home textiles. */
   audience?: Audience | null
+  /** The size system `size` is in, when the seller chose one. */
+  size_system_id?: string | null
+  /** Present on `GET /listings/:id`: the "Details" table, one row per attribute, the size first. */
+  details?: ListingDetail[]
+  /** Present on `GET /listings/:id`: the saved attribute values, in the shape the edit routes take. */
+  attributes?: Record<string, AttributeInput>
+  /** Present on `GET /listings/:id`. */
+  size_system?: SizeSystemSummary | null
   created_at: string
   updated_at: string
   // Seller profile (joined)
@@ -109,6 +117,8 @@ export interface ListingsFeedParams {
   condition?: Condition
   /** Only pieces for this audience, or for any of these (a Women tab: `['women', 'unisex']`). */
   audience?: Audience | readonly Audience[]
+  /** Attribute filters by value slug: `{ brand: 'nike', colour: ['black', 'white'] }`. */
+  attributes?: AttributeFilters
   sort?: 'recency' | 'price_asc' | 'price_desc'
   page?: number
   page_size?: number
@@ -130,6 +140,14 @@ interface ListingInputFields {
    * `unisex`. Sending one for a home textile is `400 audience_not_applicable`.
    */
   audience?: Audience
+  /**
+   * The category's attributes by key (`getCategoryAttributes`). A value matching no list value is kept
+   * as typed, except colour: map a custom name with `{ value: 'maroon', label: 'Wine red' }`.
+   * A live piece needs every `required` one (`422 not_ready`).
+   */
+  attributes?: Record<string, AttributeInput>
+  /** A size system the category offers for the audience; `size` must then be one of its values. */
+  size_system_id?: string | null
   /** Units for sale, 1 to 999. Default 1. */
   stock_quantity?: number
   vazi_eligible?: boolean
@@ -170,6 +188,9 @@ export interface UpdateListingInput {
   size?: string
   /** Who a fashion piece is for. Moving a piece to a home textile category clears it. */
   audience?: Audience
+  /** Only the attributes sent change; `null` removes one. */
+  attributes?: Record<string, AttributeInput | null>
+  size_system_id?: string | null
   stock_quantity?: number
   vazi_eligible?: boolean
   package_size?: PackageSize
@@ -191,6 +212,74 @@ export interface Category {
   /** Listings in this category must be `new`; creating or editing one as used is `409 new_only_category`. */
   new_only?: boolean
 }
+
+/** How an attribute takes values. */
+export type AttributeType = 'single' | 'multi' | 'text' | 'number'
+/** How strongly a category asks for an attribute. `required` blocks going live. */
+export type AttributeRequirement = 'required' | 'recommended' | 'optional'
+
+/** One value of a list attribute. A colour has a hex code; a model names its brand's value id. */
+export interface AttributeValueOption {
+  id: string
+  slug: string
+  label: string
+  hex: string | null
+  parent_value_id: string | null
+}
+
+/** An attribute as a category asks for it. */
+export interface CategoryAttribute {
+  key: string
+  label: string
+  type: AttributeType
+  /** For a number, e.g. `cm` or `m`. */
+  unit: string | null
+  /** Buyers can filter by it. */
+  filterable: boolean
+  /** It can become a variant option (Colour). */
+  can_be_option: boolean
+  /** Model depends on Brand: offer only the chosen brand's models. */
+  depends_on: string | null
+  requirement: AttributeRequirement
+  /** Why a recommended attribute is asked for, to show the seller. */
+  reason: string | null
+  values: AttributeValueOption[]
+}
+
+export interface SizeSystemSummary {
+  id: string
+  /** "Shoe size (EU)". */
+  label: string
+  /** "EU". */
+  short_label: string
+}
+
+export interface SizeSystem extends SizeSystemSummary {
+  /** Who it is offered for; null for everyone. */
+  audiences: Audience[] | null
+  values: string[]
+}
+
+/** What a category asks for when listing. */
+export interface CategoryAttributes {
+  category_id: string
+  attributes: CategoryAttribute[]
+  size_systems: SizeSystem[]
+}
+
+/** One value as sent: a list value (slug, label or common spelling) or typed text, a number, or a custom colour name mapped to the palette. */
+export type AttributeInputValue = string | number | { value: string; label?: string }
+export type AttributeInput = AttributeInputValue | AttributeInputValue[]
+
+/** One row of a listing's "Details" table. */
+export interface ListingDetail {
+  key: string
+  label: string
+  value: string
+}
+
+/** Attribute filters by value slug. */
+export type AttributeFilters = Record<string, string | readonly string[]>
 
 /** A node above another, root first. */
 export interface CategoryCrumb {

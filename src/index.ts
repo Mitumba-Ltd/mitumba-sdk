@@ -146,6 +146,10 @@ export { WishlistsModule } from './modules/wishlists'
 export { CartModule } from './modules/cart'
 export { cartLineAvailability, isCartLineBuyable, partitionCart, type CartPartition } from './modules/cart-availability'
 export {
+  firstUnchosenOption, initialSelection, linkSlug, selectionFromParams, selectionToParams, valueState, variantForSelection,
+  type PickableListing, type ValueState, type VariantSelection,
+} from './modules/variant-picker'
+export {
   categoriesBySection, categorySection, isConditionAllowed, isNewOnlyCategory, type CategoriesBySection,
   AUDIENCE_LABELS, AUDIENCE_TABS, LISTING_AUDIENCES, audienceTabCount, categoryLeaves, findCategory, flattenCategoryTree,
   searchCategoryLeaves, type CategoryChoice,

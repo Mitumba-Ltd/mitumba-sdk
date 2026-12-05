@@ -10,6 +10,7 @@ import type {
   RegisteredOAuthClient, OidcSigningKey, LibraryDocument, LibraryListing, LibraryOccurrenceRecorded,
   AdminMessageReportList, AdminMessageReportDetail, MessageReportStatus, ResolveMessageReportInput, ResolveMessageReportResult,
   AdminCategory, CategoryTreeNode, CreateCategoryInput, MoveCategoryInput, UpdateCategoryInput,
+  AdminCollection, CreateCollectionInput, UpdateCollectionInput,
   AdminAttribute, AdminAttributeCatalogue, AdminAttributeLink, AdminAttributeValue, AdminSize, AddSizeInput, CreateAttributeInput,
   CreateAttributeValueInput, CreatedAttributeValue, SetCategoryAttributeInput, TypedAttributeValues, UpdateAttributeValueInput,
   FileResponse, PlatformSetting, PlatformSettingDetail, ChangePlatformSettingInput, ChangePlatformSettingResult, SendTestNotificationResult,
@@ -305,6 +306,38 @@ export class AdminModule {
   /** Needs `categories:manage`. Errors: 404 not_found; 409 size_exists. */
   async addSize(systemId: string, input: AddSizeInput, options?: RequestOptions): Promise<AdminSize> {
     return this.client.post<AdminSize>(`/admin/size-systems/${encodeURIComponent(systemId)}/sizes`, input, options)
+  }
+
+  // -- Collections --
+
+  /** Every collection, retired ones last, each in its order. `admin:read`. */
+  async listCollections(options?: RequestOptions): Promise<AdminCollection[]> {
+    return (await this.client.get<{ data: AdminCollection[] }>('/admin/collections', undefined, options)).data
+  }
+
+  /** Needs `categories:manage`. Errors: 400 invalid_input (bad filters, unknown category); 409 slug_taken. */
+  async createCollection(input: CreateCollectionInput, options?: RequestOptions): Promise<AdminCollection> {
+    return this.client.post<AdminCollection>('/admin/collections', input, options)
+  }
+
+  /** Needs `categories:manage`. Errors: 400 invalid_input; 404 not_found; 409 slug_taken. */
+  async updateCollection(id: string, input: UpdateCollectionInput, options?: RequestOptions): Promise<AdminCollection> {
+    return this.client.patch<AdminCollection>(`/admin/collections/${encodeURIComponent(id)}`, input, options)
+  }
+
+  /** Put collections in this order; those not named follow. Needs `categories:manage`. Errors: 404 not_found. */
+  async orderCollections(ids: string[], options?: RequestOptions): Promise<AdminCollection[]> {
+    return (await this.client.put<{ data: AdminCollection[] }>('/admin/collections/order', { ids }, options)).data
+  }
+
+  /** Take a collection off the home page, categories and search; its page answers 404. Needs `categories:manage`. */
+  async retireCollection(id: string, options?: RequestOptions): Promise<AdminCollection> {
+    return this.client.post<AdminCollection>(`/admin/collections/${encodeURIComponent(id)}/retire`, undefined, options)
+  }
+
+  /** Needs `categories:manage`. */
+  async restoreCollection(id: string, options?: RequestOptions): Promise<AdminCollection> {
+    return this.client.post<AdminCollection>(`/admin/collections/${encodeURIComponent(id)}/restore`, undefined, options)
   }
 
   /**

@@ -70,7 +70,7 @@ export interface Verify2FAInput {
   method_id?: string
 }
 
-export const TWO_FACTOR_METHOD_TYPES = ['totp', 'sms', 'email', 'passkey'] as const
+export const TWO_FACTOR_METHOD_TYPES = ['totp', 'sms', 'email', 'passkey', 'app'] as const
 export type TwoFactorMethodType = typeof TWO_FACTOR_METHOD_TYPES[number]
 
 export interface TwoFactorMethod {
@@ -518,3 +518,78 @@ export interface OAuthConsentRequired {
 export type SilentAuthorizeResult =
   | { ok: true; code: string; state: string }
   | { ok: false; reason: 'login_required' | 'interaction_required' | 'unauthenticated' }
+
+// ── App approval (2FA method `app`) ──
+
+/** A Mitumba app install that can approve sign-ins. */
+export interface ApproverDevice {
+  id: string
+  name: string
+  model: string | null
+  platform: 'android' | 'ios' | null
+  /** Listed first. When it goes, the oldest remaining device becomes primary. */
+  is_primary: boolean
+  created_at: string
+  last_used_at: string | null
+}
+
+export interface ApproverDeviceList {
+  data: ApproverDevice[]
+  /** Whether approving sign-ins from the app is offered right now. */
+  available: boolean
+}
+
+/**
+ * Register this install. `public_key` is an ECDSA P-256 key in SubjectPublicKeyInfo form, base64.
+ * `signature` is the install's signature (SHA-256, raw r||s or DER, base64) over
+ * `approverMessages.register(userId, install_id)`.
+ */
+export interface RegisterApproverInput {
+  install_id: string
+  public_key: string
+  name: string
+  model?: string
+  platform?: 'android' | 'ios'
+  signature: string
+}
+
+/** A fresh second factor: a code or backup code, or the password on an account without one. */
+export interface RemoveApproverInput {
+  code?: string
+  password?: string
+}
+
+export interface ApprovalStart {
+  approval_id: string
+  /** The two-digit number to show on the signing-in screen. */
+  number: number
+  expires_at: string
+}
+
+export type ApprovalWait =
+  | { status: 'pending'; expires_at: string }
+  | ({ status: 'approved' } & AuthTokens)
+  | { status: 'refused'; reason: 'wrong_number' | 'denied' }
+  | { status: 'expired' }
+
+/** A sign-in waiting for this device's answer. */
+export interface PendingApproval {
+  id: string
+  /** Three numbers, one of them the signing-in screen's, in ascending order. */
+  numbers: [number, number, number]
+  /** Signed over with the answer: see `approverMessages.answer`. */
+  nonce: string
+  device: string
+  location: string
+  expires_at: string
+}
+
+export interface AnswerApprovalInput {
+  install_id: string
+  /** The number tapped, or `deny`. */
+  choice: number | 'deny'
+  /** Over `approverMessages.answer(approvalId, String(choice), nonce)`. */
+  signature: string
+}
+
+export type ApprovalAnswer = { status: 'approved' } | { status: 'refused'; reason: 'wrong_number' | 'denied' }

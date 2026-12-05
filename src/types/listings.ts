@@ -72,6 +72,10 @@ export interface Listing {
   seller_type: 'individual' | 'bale'
   // Images (only present on GET /listings/:id, not in feed)
   images?: ListingImage[]
+  /** Present on `GET /listings/feed`: up to 5 colours of the listing's colour option, for its card. */
+  swatches?: Array<{ label: string; hex: string | null; image_url: string | null }>
+  /** Present on `GET /listings/feed`: how many more colours there are beyond `swatches`. */
+  more_swatches?: number
   // First image as full CDN URL (present in feeds/store listings)
   image_url?: string | null
   // All image CDN URLs ordered by position (present in feeds)

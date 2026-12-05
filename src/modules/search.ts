@@ -1,6 +1,6 @@
 import { APIClient } from '../client'
 import { withAudienceList } from './categories'
-import type { SearchParams, SearchResponse, SearchSuggestion, SearchUnderstanding, SearchHistoryItem, SaveSearchInput, TrendingTerm, RequestOptions } from '../types'
+import type { Collection, CollectionPage, CollectionPageParams, SearchParams, SearchResponse, SearchSuggestion, SearchUnderstanding, SearchHistoryItem, SaveSearchInput, TrendingTerm, RequestOptions } from '../types'
 
 export class SearchModule {
   constructor(private readonly client: APIClient) {}
@@ -27,6 +27,26 @@ export class SearchModule {
   /** Suggestions as the buyer types: categories, brands, models and popular searches. Under 2 characters, none. */
   async suggest(q: string, options?: RequestOptions): Promise<SearchSuggestion[]> {
     return (await this.client.get<{ items: SearchSuggestion[] }>('/search/autocomplete', { q }, options)).items
+  }
+
+  /** Active collections, in order: the featured ones (home page), or those of a category's branch (on it, under it or above it). */
+  async collections(params?: { featured?: boolean; category?: string }, options?: RequestOptions): Promise<Collection[]> {
+    const query = params?.category ? { category: params.category } : params?.featured ? { featured: 1 } : undefined
+    return (await this.client.get<{ data: Collection[] }>('/search/collections', query, options)).data
+  }
+
+  /**
+   * A collection and a page of its live results, with its filters as removable chips.
+   *
+   * @throws {APIError} `404 not_found` (no such collection, or retired); `400 invalid_input`.
+   */
+  async collection(slug: string, params?: CollectionPageParams, options?: RequestOptions): Promise<CollectionPage> {
+    const { ignore, ...rest } = params ?? {}
+    return this.client.get<CollectionPage>(
+      `/search/collections/${encodeURIComponent(slug)}`,
+      { ...rest, ...(ignore && ignore.length > 0 ? { ignore: ignore.join(',') } : {}) } as Record<string, string | number | boolean | undefined>,
+      options
+    )
   }
 
   /** Record the result opened from a search, by its `search_id`. Never throws. */

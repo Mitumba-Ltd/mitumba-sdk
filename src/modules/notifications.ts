@@ -2,6 +2,7 @@ import { APIClient } from '../client'
 import { ManagedNotificationStream } from '../realtime/notification-stream'
 import { browserResume, createLiveUnread } from '../realtime/live-unread'
 import type {
+  FlashList, FlashSurface, ResolveFlashInput, ResolveFlashResult,
   LiveUnread, LiveUnreadOptions, MarketingConsentChange, Notification, NotificationPreferences, NotificationStream,
   NotificationStreamOptions, PreferenceCellChange, PreferenceSettingsChange, RequestOptions,
 } from '../types'
@@ -69,6 +70,21 @@ export class NotificationsModule {
   }
 
   /** Create and start a live notification stream. Resolves once connected. */
+  /** Pending pop-up alerts for a surface, in queue order. Empty, with `enabled: false`, while pop-ups are off. */
+  async listFlashes(surface: FlashSurface, options?: RequestOptions): Promise<FlashList> {
+    return this.client.get<FlashList>('/notify/notifications/flash', { surface }, options)
+  }
+
+  /**
+   * Dismiss a pop-up alert, or answer it with one of its `answers` ids. Handled once, everywhere.
+   * Approvals are answered with `appApproval.answer` instead.
+   *
+   * @throws {APIError} `404 not_found`; `409 already_resolved`; `400 answer_required`, `unknown_answer` or `answer_on_device`.
+   */
+  async resolveFlash(id: string, input: ResolveFlashInput, options?: RequestOptions): Promise<ResolveFlashResult> {
+    return this.client.post<ResolveFlashResult>(`/notify/notifications/flash/${encodeURIComponent(id)}/resolve`, input, options)
+  }
+
   async connectStream(options?: NotificationStreamOptions): Promise<NotificationStream> {
     const stream = this.stream(options)
     await stream.start()

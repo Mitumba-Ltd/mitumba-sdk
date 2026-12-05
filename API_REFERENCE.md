@@ -609,8 +609,16 @@ On edit, an empty list or empty string clears the field.
   - `relaxed`: `{ dropped, message }` when nothing matched everything and a part was dropped (`price`, `size`, `colour`, `model`, `condition`, `brand`, then `words`), or null.
   - `facets` (first page): `categories`, `brands`, `colours`, `sizes`, `conditions` and `price_bands`, each with counts.
 - Sold-out listings and listings of shops that take no orders never appear.
-- `GET /search/autocomplete?q=` → `{ suggestions, items }`. `items` are `{ kind: 'category' | 'brand' | 'model' | 'query', label, slug, query }`; `suggestions` holds their labels.
+- `GET /search/autocomplete?q=` → `{ suggestions, items }`. `items` are `{ kind: 'collection' | 'category' | 'brand' | 'model' | 'query', label, slug, query }`; `suggestions` holds their labels.
 - **SDK:** `search.query` (`ignore` as an array, `exact` as a boolean), `search.suggest`, `search.click`, and `understoodChips(understanding)` for removable chips.
+
+**Collections.** A collection is a saved search with its own page: a category branch plus filters. Its results are always live.
+
+- `GET /search/collections?featured=1` → `{ data: Collection[] }`, featured collections in order. `?category=<id or slug>` gives those of the category's branch (on it, under it or above it). With neither, every active collection.
+- `GET /search/collections/:slug` takes `ignore` (filters to leave out: `category`, an attribute key such as `brand`, `colour:<slug>` or `colour`, `size`, `audience`, `condition`, `price`, `words`), `sort`, `page`, `page_size` (up to 50). It answers `{ collection, chips, data, total, page, page_size, has_more, facets }`; `chips` are `{ part, label }`, `part` being what `ignore` takes. A retired or unknown collection is `404 not_found`.
+- `GET /search` adds `collections` (up to 4) on a first page that was relaxed or found fewer than 3. `GET /search/autocomplete` items may have `kind: 'collection'`, listed first; open them by `slug`.
+- **Admin:** `GET /admin/collections` (`admin:read`); `POST /admin/collections`, `PATCH /admin/collections/:id`, `PUT /admin/collections/order` (`{ ids }`), `POST /admin/collections/:id/retire` and `/restore` (`categories:manage`). Filters: `{ attributes, audiences, conditions, min_price, max_price, size, q }`, unknown keys refused. Errors: `400 invalid_input`, `404 not_found`, `409 slug_taken`.
+- **SDK:** `search.collections`, `search.collection`; `admin.listCollections`, `createCollection`, `updateCollection`, `orderCollections`, `retireCollection`, `restoreCollection`.
 
 **Attribute filters.** `GET /listings/feed` and `GET /search` take `attributes=key:slug,...`. Values of one attribute match any of them, and different attributes must all match. The SDK takes `attributes: { brand: 'nike', colour: ['black', 'white'] }`. A malformed value is `400 invalid_input`.
 

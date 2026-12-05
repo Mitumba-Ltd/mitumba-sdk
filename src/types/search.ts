@@ -97,15 +97,68 @@ export interface SearchResponse {
   relaxed: { dropped: string; message: string } | null
   /** On the first page. */
   facets?: SearchFacets
+  /** On a first page that was relaxed or found fewer than 3: up to 4 collections near the query. */
+  collections?: Collection[]
 }
 
-/** A suggestion as the buyer types. */
+/** A suggestion as the buyer types. A `collection` opens the collection by `slug` rather than searching. */
 export interface SearchSuggestion {
-  kind: 'category' | 'brand' | 'model' | 'query'
+  kind: 'collection' | 'category' | 'brand' | 'model' | 'query'
   label: string
   slug: string | null
   /** What to search when it is picked. */
   query: string
+}
+
+/** A saved search with its own page. */
+export interface Collection {
+  slug: string
+  name: string
+  description: string | null
+  /** On a collection page, its first result's photo when it has none of its own. */
+  image_url: string | null
+  category_id: string | null
+  featured: boolean
+}
+
+/** What a collection's results are filtered by. Every key is optional. */
+export interface CollectionFilters {
+  /** Value slugs by attribute: `{ brand: ['nike'], model: ['nike-air-force-1'] }`. */
+  attributes?: Partial<Record<'brand' | 'model' | 'colour' | 'material' | 'pattern' | 'occasion' | 'sleeve_length' | 'fit' | 'heel_height' | 'closure', string[]>>
+  audiences?: Audience[]
+  conditions?: Condition[]
+  min_price?: number
+  max_price?: number
+  size?: string
+  /** Words searched as text. */
+  q?: string
+}
+
+/** A filter of a collection, as a chip the buyer can remove: pass `part` in `ignore`. */
+export interface CollectionChip {
+  part: string
+  label: string
+}
+
+export interface CollectionPageParams {
+  /** Chips the buyer removed: `category`, an attribute key (`brand`), `colour:<slug>` or `colour`, `size`, `audience`, `condition`, `price`, `words`. */
+  ignore?: readonly string[]
+  sort?: SearchParams['sort']
+  page?: number
+  page_size?: number
+}
+
+/** A collection and one page of its live results. */
+export interface CollectionPage {
+  collection: Collection
+  chips: CollectionChip[]
+  data: SearchResult[]
+  total: number
+  page: number
+  page_size: number
+  has_more: boolean
+  /** On the first page. */
+  facets?: SearchFacets
 }
 
 export interface TrendingTerm {

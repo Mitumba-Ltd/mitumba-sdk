@@ -1,4 +1,5 @@
 import type { MessageReportReason } from './messages'
+import type { CollectionFilters } from './search'
 
 export interface BlockedIp {
   ip: string
@@ -870,3 +871,39 @@ export interface AdminSize {
   value: string
   position: number
 }
+
+/** A collection as operators see it, retired ones included. */
+export interface AdminCollection {
+  id: string
+  slug: string
+  name: string
+  description: string | null
+  image_url: string | null
+  category_id: string | null
+  filters: CollectionFilters
+  featured: boolean
+  position: number
+  status: 'active' | 'retired'
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateCollectionInput {
+  /** 2 to 60 characters. */
+  name: string
+  /** The link, `/c/<slug>`: lowercase letters, digits and dashes. Made from the name when left out. */
+  slug?: string
+  /** Up to 300 characters. */
+  description?: string | null
+  /** An https link. */
+  image_url?: string | null
+  /** Its results come from this category's whole branch. */
+  category_id?: string | null
+  filters?: CollectionFilters
+  /** Shown on the home page. */
+  featured?: boolean
+}
+
+/** Only the fields given change; null clears a field. */
+export type UpdateCollectionInput = Partial<CreateCollectionInput>

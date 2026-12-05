@@ -35,6 +35,26 @@ describe('SearchModule', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/search', { category_id: 'sneakers' }, undefined)
     })
 
+    it('lists collections: featured, or by category', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [{ slug: 'air-force-1' }] })
+      await expect(searchModule.collections({ featured: true })).resolves.toEqual([{ slug: 'air-force-1' }])
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/collections', { featured: 1 }, undefined)
+      await searchModule.collections({ category: 'sneakers', featured: true })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/collections', { category: 'sneakers' }, undefined)
+      await searchModule.collections()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/collections', undefined, undefined)
+    })
+
+    it('reads a collection page, with removed chips joined', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ collection: { slug: 'air force' }, data: [] })
+      await searchModule.collection('air force', { ignore: ['model', 'price'], sort: 'price_asc', page: 2 })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/collections/air%20force', { sort: 'price_asc', page: 2, ignore: 'model,price' }, undefined)
+      await searchModule.collection('brand-new', { ignore: [] })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/collections/brand-new', {}, undefined)
+      await searchModule.collection('brand-new')
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/collections/brand-new', {}, undefined)
+    })
+
     it('suggests as the buyer types', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ suggestions: ['Nike'], items: [{ kind: 'brand', label: 'Nike', slug: 'nike', query: 'nike' }] })
       await expect(searchModule.suggest('nik')).resolves.toEqual([{ kind: 'brand', label: 'Nike', slug: 'nike', query: 'nike' }])

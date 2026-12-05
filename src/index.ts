@@ -2,6 +2,7 @@ import { APIClient } from './client'
 import { MitumbaClientConfig } from './types'
 import { AuthModule } from './modules/auth'
 import { AppApprovalModule } from './modules/app-approval'
+import { OpsCompanionModule } from './modules/ops-companion'
 import { OAuthModule } from './modules/oauth'
 import { ListingsModule } from './modules/listings'
 import { SearchModule } from './modules/search'
@@ -32,6 +33,7 @@ export class MitumbaClient {
   public readonly auth: AuthModule
   /** App approval: approve sign-ins by tapping the matching number on a signed-in app install. */
   public readonly appApproval: AppApprovalModule
+  public readonly opsCompanion: OpsCompanionModule
   public readonly oauth: OAuthModule
   public readonly listings: ListingsModule
   public readonly search: SearchModule
@@ -61,6 +63,7 @@ export class MitumbaClient {
     this.api = new APIClient(config)
     this.auth = new AuthModule(this.api)
     this.appApproval = new AppApprovalModule(this.api)
+    this.opsCompanion = new OpsCompanionModule(this.api)
     this.oauth = new OAuthModule(this.api)
     this.listings = new ListingsModule(this.api)
     this.search = new SearchModule(this.api)
@@ -137,6 +140,7 @@ export { MemoryTokenStore, IDBTokenStore, createTokenStore } from './token-store
 export type { TokenStore } from './token-store'
 export { AuthModule } from './modules/auth'
 export { AppApprovalModule, approverMessages } from './modules/app-approval'
+export { OpsCompanionModule, normaliseOpsCode, opsCompanionMessages } from './modules/ops-companion'
 export { OAuthModule, isConsentRequired } from './modules/oauth'
 export { ListingsModule, mustUseVariants, notReadyToPublish } from './modules/listings'
 export { SearchModule, understoodChips, type UnderstoodChip } from './modules/search'

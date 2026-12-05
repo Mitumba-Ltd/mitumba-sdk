@@ -255,3 +255,28 @@ export interface IamSignIn {
 export interface IamSignInsResult {
   signins: IamSignIn[]
 }
+
+/** What a step-up passkey proof is for. */
+export type IamStepUpPurpose = 'ops_link' | 'ops_unlink'
+
+/** Input to start a step-up passkey check. */
+export interface StartIamStepUpInput {
+  purpose: IamStepUpPurpose
+}
+
+/** Passkey assertion options for a step-up check. */
+export interface IamStepUpPasskeyOptions {
+  options: PublicKeyCredentialRequestOptionsJSON
+}
+
+/** Input to finish a step-up passkey check. */
+export interface FinishIamStepUpInput {
+  purpose: IamStepUpPurpose
+  credential: AuthenticationResponseJSON
+}
+
+/** A short-lived proof that the passkey check passed, for the purpose it was requested for. */
+export interface IamStepUpProof {
+  proof: string
+  expires_at: string
+}

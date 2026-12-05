@@ -11,6 +11,7 @@ import type {
   CreateOrganizationInput,
   FinishIamPasskeyEnrollmentInput,
   FinishIamPasskeyLoginInput,
+  FinishIamStepUpInput,
   IamActivation,
   IamMethodsResult,
   IamLoginInput,
@@ -18,6 +19,8 @@ import type {
   IamProfile,
   IamSessionsResult,
   IamSignInsResult,
+  IamStepUpPasskeyOptions,
+  IamStepUpProof,
   IamTokens,
   IamTwoFactorRequired,
   IamUserStatus,
@@ -27,6 +30,7 @@ import type {
   OrganizationSummary,
   RegenerateIamBackupCodesResult,
   RequestOptions,
+  StartIamStepUpInput,
   UpdateOrganizationInput,
   VerifyIamMethodResult,
   VerifyIamTwoFactorInput,
@@ -244,5 +248,24 @@ export class IamModule {
       undefined,
       options,
     )
+  }
+
+  /**
+   * Start a passkey check for a sensitive action (linking or unlinking a device). Sign the returned
+   * `options` with the signed-in user's passkey, then call {@link IamModule.stepUpPasskeyFinish}.
+   *
+   * @throws {APIError} `401 unauthorized`; `400 no_passkey`; `429 rate_limited`.
+   */
+  async stepUpPasskeyStart(input: StartIamStepUpInput, options?: RequestOptions): Promise<IamStepUpPasskeyOptions> {
+    return this.client.post<IamStepUpPasskeyOptions>('/auth/iam/step-up/passkey/start', input, options)
+  }
+
+  /**
+   * Finish the passkey check. The `proof` is short-lived and only good for the `purpose` it was asked for.
+   *
+   * @throws {APIError} `401 unauthorized`; `400 expired` (start again); `401 passkey_unverified`; `429 rate_limited`.
+   */
+  async stepUpPasskeyFinish(input: FinishIamStepUpInput, options?: RequestOptions): Promise<IamStepUpProof> {
+    return this.client.post<IamStepUpProof>('/auth/iam/step-up/passkey/finish', input, options)
   }
 }

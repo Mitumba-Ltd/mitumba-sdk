@@ -365,7 +365,7 @@ export type AdminPermission =
   | 'library:read_all'
   | 'categories:manage'
 
-export type AdminAuthStrength = 'password' | 'sms' | 'email' | 'totp' | 'passkey'
+export type AdminAuthStrength = 'password' | 'sms' | 'email' | 'totp' | 'app_approval' | 'passkey'
 
 export interface AdminRolePreset {
   id: string
@@ -907,3 +907,36 @@ export interface CreateCollectionInput {
 
 /** Only the fields given change; null clears a field. */
 export type UpdateCollectionInput = Partial<CreateCollectionInput>
+
+export type ServiceUpdateAudience = 'everyone' | 'buyers' | 'sellers' | 'county'
+
+export interface ServiceUpdateInput {
+  /** Up to 80 characters. */
+  title: string
+  /** Up to 300 characters. */
+  body: string
+  audience: ServiceUpdateAudience
+  /** With `county`: the county name. */
+  county?: string
+  /** 1 to 168. Defaults to 6. */
+  duration_hours?: number
+}
+
+export interface ServiceUpdate {
+  id: string
+  title: string
+  body: string
+  audience: ServiceUpdateAudience
+  county: string | null
+  duration_hours: number
+  /** An update to everyone waits for a second operator. A live one past `ends_at` reads as ended. */
+  status: 'pending_approval' | 'live' | 'ended' | 'rejected'
+  recipients: number | null
+  created_by: string
+  approved_by: string | null
+  ended_by: string | null
+  created_at: string
+  published_at: string | null
+  ends_at: string | null
+  ended_at: string | null
+}

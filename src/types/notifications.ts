@@ -181,3 +181,28 @@ export interface MarketingConsentChange {
   channel: NotificationChannel
   granted: boolean
 }
+
+/** Where a pop-up alert is shown. */
+export type FlashSurface = 'web' | 'mobile' | 'console'
+
+export interface FlashList {
+  /** Pending alerts for the surface, in queue order: security and approvals first, then oldest. */
+  data: NotificationStreamItem[]
+  /** False while pop-up alerts are switched off; `data` is then empty. */
+  enabled: boolean
+}
+
+export interface ResolveFlashInput {
+  /** One of the alert's `answers` ids. Leave out to dismiss one that needs no answer. */
+  answer?: string
+  surface: FlashSurface
+}
+
+export interface ResolveFlashResult {
+  item: NotificationStreamItem
+  unread: number
+  /** After "No, secure my account": whether the new session was signed out. */
+  signed_out?: boolean
+  /** Where to go next, e.g. `{ route: '/settings/security?focus=password' }`. */
+  next?: { route: string } | null
+}

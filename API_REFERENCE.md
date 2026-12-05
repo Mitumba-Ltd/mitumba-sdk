@@ -612,6 +612,8 @@ On edit, an empty list or empty string clears the field.
 - `GET /search/autocomplete?q=` → `{ suggestions, items }`. `items` are `{ kind: 'collection' | 'category' | 'brand' | 'model' | 'query', label, slug, query }`; `suggestions` holds their labels.
 - **SDK:** `search.query` (`ignore` as an array, `exact` as a boolean), `search.suggest`, `search.click`, and `understoodChips(understanding)` for removable chips.
 
+**Feed swatches.** Each `GET /listings/feed` listing carries `swatches` (up to 5 colours of its colour option: `{ label, hex, image_url }`) and `more_swatches`, as search results do.
+
 **Collections.** A collection is a saved search with its own page: a category branch plus filters. Its results are always live.
 
 - `GET /search/collections?featured=1` → `{ data: Collection[] }`, featured collections in order. `?category=<id or slug>` gives those of the category's branch (on it, under it or above it). With neither, every active collection.

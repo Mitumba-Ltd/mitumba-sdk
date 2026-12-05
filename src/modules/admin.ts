@@ -10,7 +10,7 @@ import type {
   RegisteredOAuthClient, OidcSigningKey, LibraryDocument, LibraryListing, LibraryOccurrenceRecorded,
   AdminMessageReportList, AdminMessageReportDetail, MessageReportStatus, ResolveMessageReportInput, ResolveMessageReportResult,
   AdminCategory, CategoryTreeNode, CreateCategoryInput, MoveCategoryInput, UpdateCategoryInput,
-  AdminCollection, CreateCollectionInput, UpdateCollectionInput,
+  AdminCollection, CreateCollectionInput, UpdateCollectionInput, ServiceUpdate, ServiceUpdateInput,
   AdminAttribute, AdminAttributeCatalogue, AdminAttributeLink, AdminAttributeValue, AdminSize, AddSizeInput, CreateAttributeInput,
   CreateAttributeValueInput, CreatedAttributeValue, SetCategoryAttributeInput, TypedAttributeValues, UpdateAttributeValueInput,
   FileResponse, PlatformSetting, PlatformSettingDetail, ChangePlatformSettingInput, ChangePlatformSettingResult, SendTestNotificationResult,
@@ -306,6 +306,43 @@ export class AdminModule {
   /** Needs `categories:manage`. Errors: 404 not_found; 409 size_exists. */
   async addSize(systemId: string, input: AddSizeInput, options?: RequestOptions): Promise<AdminSize> {
     return this.client.post<AdminSize>(`/admin/size-systems/${encodeURIComponent(systemId)}/sizes`, input, options)
+  }
+
+  // -- Service updates --
+
+  /** The 50 latest. `admin:read`. */
+  async listServiceUpdates(options?: RequestOptions): Promise<ServiceUpdate[]> {
+    return (await this.client.get<{ data: ServiceUpdate[] }>('/admin/service-updates', undefined, options)).data
+  }
+
+  /**
+   * Send a service update as a pop-up on the web, the app and the console. One to everyone waits for
+   * a second operator. Needs `broadcast:send`.
+   *
+   * @throws {APIError} `400 invalid_input`; `413 audience_too_large`; `503 notifications_unavailable`.
+   */
+  async createServiceUpdate(input: ServiceUpdateInput, options?: RequestOptions): Promise<ServiceUpdate> {
+    return this.client.post<ServiceUpdate>('/admin/service-updates', input, options)
+  }
+
+  /** Send it to yourself only. Needs `broadcast:send`. */
+  async testServiceUpdate(input: ServiceUpdateInput, options?: RequestOptions): Promise<{ ok: true; sent_to: string; at: string }> {
+    return this.client.post<{ ok: true; sent_to: string; at: string }>('/admin/service-updates/test', input, options)
+  }
+
+  /** @throws {APIError} `403 second_approver_required` (your own); `409 not_pending`; `404 not_found`. */
+  async approveServiceUpdate(id: string, options?: RequestOptions): Promise<ServiceUpdate> {
+    return this.client.post<ServiceUpdate>(`/admin/service-updates/${encodeURIComponent(id)}/approve`, undefined, options)
+  }
+
+  /** @throws {APIError} `409 not_pending`; `404 not_found`. */
+  async rejectServiceUpdate(id: string, options?: RequestOptions): Promise<ServiceUpdate> {
+    return this.client.post<ServiceUpdate>(`/admin/service-updates/${encodeURIComponent(id)}/reject`, undefined, options)
+  }
+
+  /** End a live update early; its pop-up comes down everywhere. @throws {APIError} `409 not_live`. */
+  async endServiceUpdate(id: string, options?: RequestOptions): Promise<ServiceUpdate> {
+    return this.client.post<ServiceUpdate>(`/admin/service-updates/${encodeURIComponent(id)}/end`, undefined, options)
   }
 
   // -- Collections --

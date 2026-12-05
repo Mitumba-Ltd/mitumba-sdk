@@ -80,6 +80,7 @@ export * from './types/disputes'
 export * from './types/documents'
 export * from './types/wholesale'
 export * from './types/iam'
+export * from './types/ops-companion'
 
 /** A successful response whose body is a file rather than JSON. */
 export interface FileResponse {

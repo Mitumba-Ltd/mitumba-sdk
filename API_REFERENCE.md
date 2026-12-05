@@ -1890,6 +1890,39 @@ The activation code is returned once.
 
 **Auth:** Root/global operator with organization-management permission. Disabling a user or revoking a permission immediately ends that principal's sessions.
 
+### Passkey step-up
+
+- `POST /auth/iam/step-up/passkey/start` body `{ purpose: 'ops_link' | 'ops_unlink' }` → `{ options }` (`iam.stepUpPasskeyStart`)
+- `POST /auth/iam/step-up/passkey/finish` body `{ purpose, credential }` → `{ proof, expires_at }` (`iam.stepUpPasskeyFinish`)
+
+**Auth:** IAM session. The proof is short-lived, single use, and only good for its purpose and session.  
+**Errors:** `unauthorized` (401), `no_passkey` (400), `expired` (400), `passkey_unverified` (401), `rate_limited` (429)
+
+## Ops companion (`/auth/iam/ops-companion`, `/auth/ops-companion`)
+
+Linking a device to an operator account (`client.opsCompanion`). Devices sign with an ECDSA P-256 key; `opsCompanionMessages` gives the strings, `normaliseOpsCode` normalises a typed code.
+
+Operator (IAM session):
+
+- `POST /auth/iam/ops-companion/link/start` body `{ proof }` → `{ link_attempt_id, code_expires_at }` (`startLink`)
+- `POST /auth/iam/ops-companion/link/:id/verify-email` body `{ code }` → `{ qr, token, fallback_code, expires_at }` (`verifyLinkEmail`)
+- `POST /auth/iam/ops-companion/link/:id/renew` → same (`renewLink`)
+- `GET /auth/iam/ops-companion/link/:id` → `{ status: 'pending' | 'code_expired' | 'expired' | 'cancelled' } | { status: 'linked', device }`, about 20 s per call (`waitForLink`)
+- `DELETE /auth/iam/ops-companion/link/:id` (`cancelLink`)
+- `GET /auth/iam/ops-companion/devices` → `{ data: OpsDevice[], limit }` (`listDevices`)
+- `DELETE /auth/iam/ops-companion/devices/:id` body `{ proof }` (`unlinkDevice`)
+
+Device:
+
+- `POST /auth/ops-companion/devices` (no session) body `OpsLinkDeviceInput` → `{ device_id, access_token, refresh_token, expires_in, refresh_expires_at, account }` (`linkDevice`)
+- `POST /auth/ops-companion/session/nonce` (no session) body `{ device_id, refresh_token }` → `{ nonce, expires_in }` (`refreshNonce`)
+- `POST /auth/ops-companion/session/refresh` (no session) body `{ device_id, refresh_token, nonce, signature }` → `OpsDeviceSession` (`refresh`)
+- `GET /auth/ops-companion/me` → `{ account, device }` (`me`)
+- `PATCH /auth/ops-companion/devices/me` body `{ name?, remember? }` → `{ device }` (`updateDevice`)
+- `DELETE /auth/ops-companion/devices/me` (`signOut`)
+
+**Errors:** `unauthorized` (401), `device_revoked` (401), `invalid_signature` (400, 401), `linking_unavailable` (403), `step_up_required` (403), `not_found` (404), `device_limit` (409), `code_invalid` (400, with `tries_left`), `code_expired` (410), `link_expired` (410), `too_many_tries` (429), `rate_limited` (429)
+
 ## Identity provider (`/admin/clients`, `/auth/oidc/keys`)
 
 These are operator endpoints for the OIDC provider. Relying parties discover the endpoints at `GET /auth/oauth/openid-configuration` and verify tokens against `GET /auth/oauth/jwks.json`. The issuer is `https://api.mitumba.africa`.

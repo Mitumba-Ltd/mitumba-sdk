@@ -1,5 +1,12 @@
 # @mitumba/sdk
 
+## 5.56.0
+
+### Minor Changes
+
+- 3f47273: - Bale orders say until when they can be paid: `CreatedBaleOrder.pay_by`, `BaleOrder.pay_by` and `BaleOrder.hold_ended`.
+  - `PlatformSettingGroup` gains `Wholesale`.
+
 ## 5.55.0
 
 ### Minor Changes

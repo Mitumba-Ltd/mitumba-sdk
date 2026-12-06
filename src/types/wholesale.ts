@@ -413,6 +413,46 @@ export interface CreateBaleOrderInput {
   fulfillment: BaleFulfillment
 }
 
+/** Which bale placements are on: each can be switched off by an operator. */
+export interface WholesalePlacements {
+  /** Show the "Buy in bulk" entry on Home and in the menu. */
+  home_entry: boolean
+  /** Bulk searches answer bales first. */
+  search_bulk: boolean
+  /** Shops see a Restock list. */
+  seller_restock: boolean
+}
+
+/** The light profile of someone who buys bales. It is not a seller account. */
+export interface BusinessBuyerProfile {
+  business_name: string
+  county: string | null
+  /** Where they sell: a market or their shop. */
+  sells_at: string | null
+  updated_at: string
+}
+
+export interface SaveBusinessBuyerInput {
+  business_name: string
+  county?: string | null
+  sells_at?: string | null
+}
+
+/** Bale orders of this much or more (whole KES) need a business buyer profile. */
+export const BALE_BUYER_PROFILE_FROM_KES = 100_000
+
+/** The bales offered to a shop to restock what it sells. */
+export interface RestockList {
+  /** False when the placement is off; the list is then empty. */
+  enabled: boolean
+  /** `what_you_sell` from the shop's live and sold pieces; `new_shop` when it has none: the newest bales. */
+  reason: 'what_you_sell' | 'new_shop' | null
+  /** The bale categories it restocks from, best first. */
+  categories: Array<{ id: string; name: string }>
+  /** Up to 24. */
+  data: BaleFeedItem[]
+}
+
 /** A photo of an option value's sample pieces. */
 export interface BaleOptionValueImageResult {
   r2_key: string

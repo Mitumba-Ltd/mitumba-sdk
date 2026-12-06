@@ -1,7 +1,8 @@
 import { APIClient } from '../client'
 import type {
-  WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem,
-  CreateBaleInput, SaveWholesaleStoreInput, AddDepotInput, WholesaleFeedParams,
+  WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem, BaleStatus,
+  CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
+  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, AddDepotInput, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
@@ -46,18 +47,80 @@ export class WholesaleModule {
 
   // ── Bales ──
 
-  /** Create a bale listing (requires verified wholesale store). */
-  async createBale(input: CreateBaleInput, options?: RequestOptions): Promise<{ id: string }> {
-    return this.client.post<{ id: string }>('/listings/bales', input, options)
+  // ── Bale catalogue ──
+
+  /** The bale category tree, with active bale counts (public). A bale goes on a leaf. */
+  async baleCategories(options?: RequestOptions): Promise<{ data: CategoryTreeNode[] }> {
+    return this.client.get<{ data: CategoryTreeNode[] }>('/listings/wholesale/categories', undefined, options)
   }
 
-  /** Get a bale by ID (public). */
+  /**
+   * What a bale category asks for: its attributes with their values and requirements, and the
+   * weight system (public).
+   *
+   * Errors: 404 not_found (not a bale category).
+   */
+  async baleCategoryAttributes(categoryId: string, options?: RequestOptions): Promise<CategoryAttributes> {
+    return this.client.get<CategoryAttributes>(`/listings/wholesale/categories/${encodeURIComponent(categoryId)}/attributes`, undefined, options)
+  }
+
+  /**
+   * Create a bale with its details, attributes, options and variants (requires a verified wholesale
+   * store and `store:listings.manage`). A draft unless `status` says otherwise. Publishing needs the
+   * category's required attributes (a grade option counts), a variant on sale, and on a mixed
+   * category the contents.
+   *
+   * Errors: 400 invalid_input, invalid_category, category_too_broad, invalid_depot, invalid_attributes,
+   * invalid_variants; 403 not_verified, store_forbidden; 409 retired_category; 422 not_ready.
+   */
+  async createBale(input: CreateBaleInput, options?: RequestOptions): Promise<{ id: string; status: BaleStatus }> {
+    return this.client.post<{ id: string; status: BaleStatus }>('/listings/bales', input, options)
+  }
+
+  /**
+   * Set a bale's options and variants as a whole. An option at the same position with the same name,
+   * a value, and a combination keep their ids; a combination that went is archived. Returns the bale.
+   *
+   * Errors: 400 invalid_input, invalid_variants; 404 not_found; 422 not_ready (a live bale needs a
+   * variant on sale).
+   */
+  async setBaleVariants(baleId: string, input: SetBaleVariantsInput, options?: RequestOptions): Promise<BaleDetail> {
+    return this.client.put<BaleDetail>(`/listings/bales/${encodeURIComponent(baleId)}/variants`, input, options)
+  }
+
+  /** Change some variants' price, stock, minimum, lot, weight or pieces at once. Errors as `setBaleVariants`. */
+  async updateBaleVariants(baleId: string, input: UpdateBaleVariantsInput, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.patch<{ ok: true }>(`/listings/bales/${encodeURIComponent(baleId)}/variants`, input, options)
+  }
+
+  /**
+   * Upload a photo of an option value's sample pieces ("Grade A laid out"). Uses multipart/form-data.
+   *
+   * Errors: 400 invalid_image; 404 not_found.
+   */
+  async uploadBaleOptionValueImage(baleId: string, valueId: string, file: Blob, options?: RequestOptions): Promise<BaleOptionValueImageResult> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.client.post<BaleOptionValueImageResult>(`/listings/bales/${encodeURIComponent(baleId)}/option-values/${encodeURIComponent(valueId)}/image`, formData, options)
+  }
+
+  /** Remove an option value's photo. Errors: 404 not_found. */
+  async removeBaleOptionValueImage(baleId: string, valueId: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`/listings/bales/${encodeURIComponent(baleId)}/option-values/${encodeURIComponent(valueId)}/image`, undefined, options)
+  }
+
+  /** Get a bale by ID (public): its options, variants with what is left, details and photos. */
   async getBale(id: string, options?: RequestOptions): Promise<BaleDetail> {
     return this.client.get<BaleDetail>(`/listings/bales/${id}`, undefined, options)
   }
 
-  /** Update a bale. */
-  async updateBale(id: string, input: Partial<CreateBaleInput>, options?: RequestOptions): Promise<{ ok: true }> {
+  /**
+   * Update a bale's details. Only what is sent changes. Publishing checks the bale is ready, as
+   * `createBale` does; a refused request changes nothing.
+   *
+   * Errors: as `createBale`, and 404 not_found.
+   */
+  async updateBale(id: string, input: UpdateBaleInput, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.patch<{ ok: true }>(`/listings/bales/${id}`, input, options)
   }
 
@@ -126,7 +189,14 @@ export class WholesaleModule {
 
   // ── Bale Orders ──
 
-  /** Create a bale order (buyer). */
+  /**
+   * Create a bale order (buyer) for a variant, at its price. The quantity is at least the variant's
+   * minimum (its minimum when omitted) and at most what is left. Unpaid orders hold their bales for
+   * 30 minutes.
+   *
+   * Errors: 400 invalid_input, bale_unavailable, own_bale, variant_required, variant_unavailable,
+   * below_minimum; 409 not_enough_stock (with `available`).
+   */
   async createBaleOrder(input: CreateBaleOrderInput, options?: RequestOptions): Promise<CreatedBaleOrder> {
     return this.client.post<CreatedBaleOrder>('/listings/bale-orders', input, options)
   }

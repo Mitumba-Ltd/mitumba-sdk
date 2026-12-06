@@ -2,7 +2,7 @@ import { APIClient } from '../client'
 import type {
   WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
-  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, AddDepotInput, WholesaleFeedParams,
+  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
@@ -46,6 +46,37 @@ export class WholesaleModule {
   }
 
   // ── Bales ──
+
+  // ── Where bales are found ──
+
+  /** Which bale placements are on (public), to decide whether to show their entry points. */
+  async placements(options?: RequestOptions): Promise<WholesalePlacements> {
+    return this.client.get<WholesalePlacements>('/listings/wholesale/placements', undefined, options)
+  }
+
+  /** The caller's business buyer profile, or null. */
+  async buyerProfile(options?: RequestOptions): Promise<{ profile: BusinessBuyerProfile | null }> {
+    return this.client.get<{ profile: BusinessBuyerProfile | null }>('/listings/wholesale/buyer-profile', undefined, options)
+  }
+
+  /**
+   * Save the caller's business buyer profile. It is not a seller account and changes no role. A bale
+   * order of `BALE_BUYER_PROFILE_FROM_KES` or more needs one.
+   *
+   * Errors: 400 invalid_input; 401 unauthorized.
+   */
+  async saveBuyerProfile(input: SaveBusinessBuyerInput, options?: RequestOptions): Promise<{ profile: BusinessBuyerProfile }> {
+    return this.client.put<{ profile: BusinessBuyerProfile }>('/listings/wholesale/buyer-profile', input, options)
+  }
+
+  /**
+   * The bales offered to a retail shop to restock what it sells (`store:listings.read`).
+   *
+   * Errors: 403 store_forbidden; 404 not_found.
+   */
+  async restock(storeId: string, options?: RequestOptions): Promise<RestockList> {
+    return this.client.get<RestockList>(`/listings/stores/${encodeURIComponent(storeId)}/restock`, undefined, options)
+  }
 
   // ── Bale catalogue ──
 
@@ -195,7 +226,8 @@ export class WholesaleModule {
    * 30 minutes.
    *
    * Errors: 400 invalid_input, bale_unavailable, own_bale, variant_required, variant_unavailable,
-   * below_minimum; 409 not_enough_stock (with `available`).
+   * below_minimum; 409 not_enough_stock (with `available`), buyer_profile_required (an order of
+   * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_kes`).
    */
   async createBaleOrder(input: CreateBaleOrderInput, options?: RequestOptions): Promise<CreatedBaleOrder> {
     return this.client.post<CreatedBaleOrder>('/listings/bale-orders', input, options)

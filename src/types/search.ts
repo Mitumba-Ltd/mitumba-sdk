@@ -99,6 +99,35 @@ export interface SearchResponse {
   facets?: SearchFacets
   /** On a first page that was relaxed or found fewer than 3: up to 4 collections near the query. */
   collections?: Collection[]
+  /**
+   * Bales, when the query has bulk words (bale, gunia, jumla, wholesale, bulk, a weight such as
+   * 45kg). Show them before the pieces. Null otherwise, or when the placement is off. A query of
+   * bulk words alone answers no pieces.
+   */
+  wholesale?: SearchWholesaleBlock | null
+}
+
+/** A bale as a bulk search lists it. Open it with `wholesale.getBale`. */
+export interface SearchWholesaleHit {
+  id: string
+  title: string
+  category_id: string
+  /** The lowest price of a variant on sale, per bale, in whole KES. */
+  price_kes: number
+  moq: number
+  /** The cheapest variant on sale's weight and price per kg. */
+  weight_kg: number | null
+  price_per_kg: number | null
+  image_url: string | null
+  store: { name: string; verified: boolean }
+}
+
+export interface SearchWholesaleBlock {
+  reason: 'bulk_words'
+  /** The bale categories that restock what was asked for; empty when the query named none. */
+  category_ids: string[]
+  /** Up to 8, newest first. */
+  data: SearchWholesaleHit[]
 }
 
 /** A suggestion as the buyer types. A `collection` opens the collection by `slug` rather than searching. */

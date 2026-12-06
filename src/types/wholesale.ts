@@ -1,6 +1,18 @@
 import type { StorePermission, StoreRole } from './teams'
+import type { AttributeInput, ListingDetail } from './listings'
+
+/** A grade as the first bales API wrote it. Grades are now attribute values (`grade:cream` ... `grade:mixed`). */
 export type BaleGrade = 'Cream' | 'A' | 'B' | 'C'
+/** A bale type as the first bales API wrote it. Bale types are now attribute values (`bale_type:original` ...). */
 export type BaleType = 'original' | 'sorted'
+export type BaleStatus = 'draft' | 'active' | 'sold_out'
+export type BaleVariantStatus = 'on_sale' | 'not_offered'
+
+/** One row of what a mixed bale holds. Shares add up to 100. */
+export interface BaleContentsRow {
+  label: string
+  share: number
+}
 
 export interface WholesaleStore {
   id: string
@@ -26,27 +38,185 @@ export interface Bale {
   store_id: string
   seller_id: string
   title: string
-  category: string
-  grade: BaleGrade
-  bale_type: BaleType
-  weight_kg: number
-  origin: string | null
-  est_pieces: number | null
-  price_kes: number
-  moq: number
-  mix: string | null
   description: string | null
+  /** A leaf of the bale category tree (`wholesale.baleCategories`). */
+  category_id: string
+  /** The category's names from the root: `['Bales', 'Ladies', 'Tops & blouses']`. */
+  category_path: string[]
+  /** What a mixed bale holds; null when not given. */
+  contents: BaleContentsRow[] | null
+  flaws: string | null
+  /** The photo slot (0 to 9) that shows the flaws. */
+  flaw_photo_position: number | null
+  /** What comes with it. */
+  includes: string[] | null
+  /** When the consignment arrived, YYYY-MM-DD. */
+  arrived_on: string | null
+  depot_id: string | null
   city_id: string | null
-  status: 'draft' | 'active' | 'sold_out'
+  /** The lowest price of a variant on sale, in whole KES. */
+  price_kes: number
+  /** Bales on sale, across variants. */
+  stock_quantity: number
+  /** The lowest minimum order of a variant on sale. */
+  moq: number
+  /** Bales on sale less those held by unpaid orders and those bought. */
+  available: number
+  variant_count: number
+  /** The cheapest variant's price per kg, in whole KES. */
+  price_per_kg: number | null
+  /** The bale's grade value, or the cheapest variant's: `grade:a`. */
+  grade_value_id: string | null
+  status: BaleStatus
   created_at: string
+  updated_at: string
+  /** @deprecated The category's name; use `category_id` and `category_path`. */
+  category: string
+  /** @deprecated Read `grade_value_id`. Null for Mixed grades. */
+  grade: BaleGrade | null
+  /** @deprecated Read the `bale_type` attribute. */
+  bale_type: BaleType
+  /** @deprecated The cheapest variant's weight; read each variant's `weight_kg`. */
+  weight_kg: number | null
+  /** @deprecated Read the `origin` attribute. */
+  origin: string | null
+  /** @deprecated Read each variant's `est_pieces_min` and `est_pieces_max`. */
+  est_pieces: number | null
+  /** @deprecated Always null; read `contents`. */
+  mix: null
+}
+
+/** A value of a bale option, with its sample photo. */
+export interface BaleOptionValue {
+  id: string
+  label: string
+  /** The attribute value it is (`grade:a`), for an attribute option. */
+  value_id: string | null
+  image_url: string | null
+  /** What the grade means, for a grade value. */
+  line: string | null
+}
+
+export interface BaleOption {
+  id: string
+  position: number
+  label: string
+  attribute_id: string | null
+  size_system_id: string | null
+  values: BaleOptionValue[]
+}
+
+export interface BaleVariant {
+  id: string
+  /** One value label per option, in option order. */
+  values: string[]
+  value_ids: string[]
+  /** "Grade A · 45 kg". */
+  label: string
+  price: number
+  stock_quantity: number
+  /** Stock less bales held by unpaid orders and bales bought. */
+  available?: number
+  min_order: number
+  /** The importer's lot or container reference. */
+  sku: string | null
+  weight_kg: number
+  est_pieces_min: number | null
+  est_pieces_max: number | null
+  price_per_kg: number | null
+  price_per_piece: number | null
+  status: BaleVariantStatus
+}
+
+/** A row of a bale's details table; a grade row carries what the grade means. */
+export interface BaleDetailRow extends ListingDetail {
+  line: string | null
 }
 
 export interface BaleDetail extends Bale {
+  options: BaleOption[]
+  variants: BaleVariant[]
+  details: BaleDetailRow[]
+  /** The saved attribute values, in the shape the edit routes take. */
+  attributes: Record<string, AttributeInput>
   images: string[]
-  store: { name: string; slug: string; verified: boolean; sti: number | null }
+  store: { name: string; slug: string; verified: boolean; sti: number | null } | null
 }
 
-export interface CreateBaleInput {
+/** A bale option as sent. An attribute value is matched from its label when `value_id` is omitted. */
+export interface BaleOptionInput {
+  label: string
+  attribute_id?: string | null
+  /** `bale-kg` for a weight option. */
+  size_system_id?: string | null
+  values: Array<{ label: string; value_id?: string | null }>
+}
+
+export interface BaleVariantInput {
+  /** One value label per option, in option order. */
+  values: string[]
+  price: number
+  stock_quantity: number
+  min_order?: number
+  sku?: string | null
+  /** In kg; taken from a Weight option's value ("45 kg") when omitted. */
+  weight_kg?: number
+  est_pieces_min?: number | null
+  est_pieces_max?: number | null
+  status?: BaleVariantStatus
+}
+
+/** A bale's options and variants as a whole: up to 3 options, 30 values each, 100 variants. */
+export interface SetBaleVariantsInput {
+  options: BaleOptionInput[]
+  variants: BaleVariantInput[]
+}
+
+export interface UpdateBaleVariantsInput {
+  variants: Array<{
+    id: string
+    price?: number
+    stock_quantity?: number
+    min_order?: number
+    sku?: string | null
+    weight_kg?: number
+    est_pieces_min?: number | null
+    est_pieces_max?: number | null
+    status?: BaleVariantStatus
+  }>
+}
+
+/** A bale's own details. On an edit, only what is sent changes; `null` removes an attribute. */
+export interface BaleDetailsInput {
+  title?: string
+  description?: string | null
+  category_id?: string
+  attributes?: Record<string, AttributeInput | null>
+  contents?: BaleContentsRow[] | null
+  flaws?: string | null
+  flaw_photo_position?: number | null
+  includes?: string[] | null
+  /** YYYY-MM-DD. */
+  arrived_on?: string | null
+  /** One of the store's depots; a bale without a city takes the depot's. */
+  depot_id?: string | null
+  city_id?: string | null
+  status?: BaleStatus
+}
+
+/** A new bale: its details, attributes, options and variants. A draft unless `status` says otherwise. */
+export interface NewBaleInput extends BaleDetailsInput {
+  title: string
+  category_id: string
+  options?: BaleOptionInput[]
+  variants?: BaleVariantInput[]
+}
+
+/**
+ * @deprecated The first bales API's shape: a bale with one variant, its grade and weight as options.
+ * Published at once unless `status` says otherwise. Use `NewBaleInput`.
+ */
+export interface LegacyCreateBaleInput {
   title: string
   category: string
   grade: BaleGrade
@@ -59,15 +229,38 @@ export interface CreateBaleInput {
   mix?: string
   description?: string
   city_id?: string
-  status?: 'draft' | 'active' | 'sold_out'
+  status?: BaleStatus
 }
 
+export type CreateBaleInput = NewBaleInput | LegacyCreateBaleInput
+
+/** An edit. `price_kes` and `moq` set those of a bale with one variant. */
+export interface UpdateBaleInput extends BaleDetailsInput {
+  price_kes?: number
+  moq?: number
+}
+
+/**
+ * Feed filters. Attribute filters take values by slug, label or common spelling, several joined by
+ * commas (`grade: 'a,b'`); `grade` also takes Cream, A, B and C.
+ */
 export interface WholesaleFeedParams {
   q?: string
+  /** A node of the bale category tree, by id or slug: its whole branch. */
   category?: string
-  grade?: BaleGrade
+  grade?: string
   origin?: string
+  bale_type?: string
+  season?: string
+  size_spread?: string
+  labels?: string
   city_id?: string
+  min_price?: number
+  max_price?: number
+  min_weight?: number
+  max_weight?: number
+  sort?: 'newest' | 'price_asc' | 'price_desc'
+  /** Up to 48. */
   limit?: number
   offset?: number
 }
@@ -110,8 +303,14 @@ export interface BaleOrder {
   buyer_id: string
   seller_id: string
   store_id: string
+  /** The variant bought; null for an order placed before variants. */
+  variant_id: string | null
+  /** What was bought, as it was then. */
+  variant: BaleOrderVariant | null
   title: string
-  grade: string
+  /** @deprecated Read `variant`. */
+  grade: BaleGrade | null
+  /** @deprecated Read `variant`. */
   origin: string | null
   image_url: string | null
   qty: number
@@ -194,10 +393,30 @@ export interface BaleOrderEvent {
   created_at: string
 }
 
+/** What a bale order froze of its variant. */
+export interface BaleOrderVariant {
+  label: string
+  options: Array<{ label: string; value: string }>
+  weight_kg: number | null
+  est_pieces_min?: number | null
+  est_pieces_max?: number | null
+  sku?: string | null
+  price?: number
+}
+
 export interface CreateBaleOrderInput {
   bale_id: string
+  /** Needed when the bale has more than one variant on sale. */
+  variant_id?: string
+  /** The variant's minimum order when omitted. */
   qty?: number
   fulfillment: BaleFulfillment
+}
+
+/** A photo of an option value's sample pieces. */
+export interface BaleOptionValueImageResult {
+  r2_key: string
+  url: string
 }
 
 // ── Bale Images ──
@@ -228,6 +447,8 @@ export interface WholesaleAnalytics {
 /** The bale order just placed: its price, the BPF and what the buyer pays, in whole KES. */
 export interface CreatedBaleOrder {
   id: string
+  variant_id: string
+  qty: number
   total_kes: number
   bpf_kes: number
   amount_due_kes: number

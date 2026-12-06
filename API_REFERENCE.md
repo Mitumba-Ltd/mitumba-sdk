@@ -711,8 +711,9 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - `limit` (up to 48) and `offset`.
 - **Orders.**
   - `POST /listings/bale-orders` takes `{ bale_id, variant_id?, qty?, fulfillment }`. `variant_id` is needed when the bale has more than one variant on sale. The quantity defaults to the variant's minimum.
-  - It answers `201 { id, variant_id, qty, total_kes, bpf_kes, amount_due_kes }`.
-  - Unpaid orders hold their bales for 30 minutes.
+  - It answers `201 { id, variant_id, qty, total_kes, bpf_kes, amount_due_kes, pay_by }`.
+  - Unpaid orders hold their bales for 30 minutes. `pay_by` is when the hold ends: pay before it with a Mitumba Pay session for the order (`source: { type: 'order', id }`). After it every payment route refuses the order (`order_not_payable`), and the buyer orders again.
+  - A bale order also carries `pay_by` (null unless it awaits payment) and `hold_ended`.
   - Errors: `400 variant_required`, `variant_unavailable`, `below_minimum`; `409 not_enough_stock` (with `available`).
   - Orders carry `variant_id` and `variant`: `{ label, options: [{ label, value }], weight_kg, est_pieces_min, est_pieces_max, sku, price }`.
 - **SDK:** `wholesale.baleCategories`, `baleCategoryAttributes`, `createBale`, `updateBale`, `setBaleVariants`, `updateBaleVariants`, `uploadBaleOptionValueImage`, `removeBaleOptionValueImage`, `wholesaleFeed`, `createBaleOrder`.

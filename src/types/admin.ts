@@ -640,7 +640,7 @@ export interface LibraryListing {
 // ── Platform settings ──
 
 export type PlatformSettingKind = 'boolean' | 'domains' | 'text' | 'choice' | 'number' | 'recipients'
-export type PlatformSettingGroup = 'Sign-in' | 'Operator access' | 'Notifications' | 'Messaging' | 'Payments' | 'Other'
+export type PlatformSettingGroup = 'Sign-in' | 'Operator access' | 'Notifications' | 'Messaging' | 'Payments' | 'Wholesale' | 'Other'
 
 /** One platform setting with its current value, from `admin.listSettings()`. */
 export interface PlatformSetting {

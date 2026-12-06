@@ -324,6 +324,13 @@ export interface BaleOrder {
   fulfillment: BaleFulfillment
   freight_kes: number | null
   status: BaleOrderStatus
+  /**
+   * For an order awaiting payment, until when it can be paid: the end of its hold. After it the bales
+   * are free for other buyers and a payment is refused; the buyer orders again. Null otherwise.
+   */
+  pay_by: string | null
+  /** An order awaiting payment whose hold has ended: show it as expired. */
+  hold_ended: boolean
   city_id: string | null
   buyer_name: string | null
   store_name: string | null
@@ -489,6 +496,8 @@ export interface CreatedBaleOrder {
   id: string
   variant_id: string
   qty: number
+  /** Pay before this, through Mitumba Pay (a session for the order): the end of its hold. */
+  pay_by: string
   total_kes: number
   bpf_kes: number
   amount_due_kes: number

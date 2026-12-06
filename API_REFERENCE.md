@@ -679,6 +679,46 @@ On edit, an empty list or empty string clears the field.
 
 ---
 
+### Bales on the category catalogue
+
+A bale sits on a leaf of the bale category tree and has attributes, options and variants.
+
+- **Categories.**
+  - `GET /listings/wholesale/categories` returns `{ data: CategoryTreeNode[] }`: the bale tree, with `listing_count` counting active bales.
+  - `GET /listings/wholesale/categories/:id/attributes` returns `CategoryAttributes`: the node's attributes (`grade`, `bale_type`, `origin`, `season`, `size_spread`, `labels`, `defect_rate`, `packaging`, `brand`, `material`, `pattern`) with requirements and values, and the `bale-kg` weights. A node outside the bale tree is `404 not_found`.
+- **Creating.** `POST /listings/bales` takes:
+  - `{ title, category_id, description?, attributes?, contents?, flaws?, flaw_photo_position?, includes?, arrived_on?, depot_id?, city_id?, status?, options?, variants? }`.
+  - `contents` is `[{ label, share }]`, with shares adding up to 100.
+  - Options are `{ label, attribute_id?, size_system_id?, values: [{ label, value_id? }] }`. An attribute value is matched from its label when `value_id` is omitted.
+  - Variants are `{ values, price, stock_quantity, min_order?, sku?, weight_kg?, est_pieces_min?, est_pieces_max?, status? }`. The weight comes from a Weight option's value ("45 kg") when omitted.
+  - It answers `201 { id, status }`. A bale is a `draft` unless `status` says otherwise.
+  - To publish, a bale needs the required attributes (a `grade` option counts), a variant on sale, and `contents` on a mixed leaf (`*-mixed`, `bale-mixed-*`). Otherwise the answer is `422 not_ready`.
+  - The earlier body `{ title, category, grade, weight_kg, price_kes, ... }` still creates a published bale with one variant.
+- **Editing.**
+  - `PATCH /listings/bales/:id` takes the same details. Only what is sent changes, and `null` removes an attribute. `price_kes` and `moq` set those of a bale with one variant. A refused request changes nothing.
+  - `PUT /listings/bales/:id/variants` takes `{ options, variants }`: up to 3 options, 30 values each and 100 variants. What still exists keeps its id, and a combination that went is archived. It answers the bale.
+  - `PATCH /listings/bales/:id/variants` takes `{ variants: [{ id, price?, stock_quantity?, min_order?, sku?, weight_kg?, est_pieces_min?, est_pieces_max?, status? }] }`.
+  - `POST` and `DELETE /listings/bales/:id/option-values/:valueId/image` add or remove an option value's photo (multipart `file`).
+- **Reading.**
+  - `GET /listings/bales/:id` returns the bale's fields, `category_path`, `available`, `price_per_kg`, `options` (values with `image_url` and a grade's `line`), `variants` (with `available`, `price_per_kg` and `price_per_piece`), `details` (rows with a grade's `line`), `attributes`, `images` and `store`.
+  - Lists carry the same fields without options, variants and details.
+  - The earlier fields (`category` name, `grade`, `bale_type`, `weight_kg`, `origin`, `est_pieces`) are still returned, taken from the cheapest variant on sale.
+- **Feed.** `GET /listings/wholesale/feed` takes:
+  - `category`: an id or slug, matching its whole branch.
+  - Attribute filters: `grade`, `origin`, `bale_type`, `season`, `size_spread`, `labels`. Each takes slugs, labels or common spellings joined by commas. `grade` also takes `Cream`, `A`, `B` and `C`. A value that matches nothing matches no bale.
+  - `min_price`, `max_price`, `min_weight`, `max_weight`, `city_id`, `q`.
+  - `sort`: `newest`, `price_asc` or `price_desc`.
+  - `limit` (up to 48) and `offset`.
+- **Orders.**
+  - `POST /listings/bale-orders` takes `{ bale_id, variant_id?, qty?, fulfillment }`. `variant_id` is needed when the bale has more than one variant on sale. The quantity defaults to the variant's minimum.
+  - It answers `201 { id, variant_id, qty, total_kes, bpf_kes, amount_due_kes }`.
+  - Unpaid orders hold their bales for 30 minutes.
+  - Errors: `400 variant_required`, `variant_unavailable`, `below_minimum`; `409 not_enough_stock` (with `available`).
+  - Orders carry `variant_id` and `variant`: `{ label, options: [{ label, value }], weight_kg, est_pieces_min, est_pieces_max, sku, price }`.
+- **SDK:** `wholesale.baleCategories`, `baleCategoryAttributes`, `createBale`, `updateBale`, `setBaleVariants`, `updateBaleVariants`, `uploadBaleOptionValueImage`, `removeBaleOptionValueImage`, `wholesaleFeed`, `createBaleOrder`.
+
+---
+
 ### `GET /listings/:id/similar` — Get similar listings
 
 **Auth:** Public  

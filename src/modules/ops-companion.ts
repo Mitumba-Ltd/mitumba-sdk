@@ -1,5 +1,7 @@
 import { APIClient } from '../client'
 import type {
+  ListOpsAlertHistoryQuery, ListOpsAlertsQuery, MarkOpsAlertSeenInput, OpsAlertDetail, OpsAlertHistoryPage, OpsAlertPage,
+  OpsAlertPreferencesResult, OpsAlertSeenResult, UpdateOpsAlertPreferencesInput,
   OpsDeviceList, OpsDeviceSession, OpsLinkDeviceInput, OpsLinkedDevice, OpsLinkSecrets, OpsLinkStart, OpsLinkWait, OpsMe,
   OpsProofInput, OpsRefreshInput, OpsRefreshNonce, OpsRefreshNonceInput, RequestOptions, UpdateOpsDeviceInput,
   VerifyOpsLinkEmailInput, OpsDevice,
@@ -124,5 +126,58 @@ export class OpsCompanionModule {
   /** Sign out of this device; it is unlinked. @throws {APIError} `401 device_revoked`. */
   async signOut(options?: RequestOptions): Promise<void> {
     await this.client.delete<void>('/auth/ops-companion/devices/me', undefined, options)
+  }
+
+  // ── Alerts, on the device (device access token) ──
+
+  /** The device's alert timeline: the last 30 days, newest first. @throws {APIError} `401 device_revoked`; `400 invalid_input`. */
+  async listAlerts(query: ListOpsAlertsQuery = {}, options?: RequestOptions): Promise<OpsAlertPage> {
+    return this.client.get<OpsAlertPage>('/notify/ops/alerts', { cursor: query.cursor, kind: query.kind, unseen: query.unseen ? '1' : undefined }, options)
+  }
+
+  /** One alert, with who else has seen it and its history. @throws {APIError} `401 device_revoked`; `404 not_found`. */
+  async getAlert(alertId: string, options?: RequestOptions): Promise<{ alert: OpsAlertDetail }> {
+    return this.client.get<{ alert: OpsAlertDetail }>(`/notify/ops/alerts/${id(alertId)}`, undefined, options)
+  }
+
+  /** Mark an alert as seen, which stops its reminders. @throws {APIError} `401 device_revoked`; `404 not_found`. */
+  async markAlertSeen(alertId: string, input: MarkOpsAlertSeenInput = {}, options?: RequestOptions): Promise<OpsAlertSeenResult> {
+    return this.client.post<OpsAlertSeenResult>(`/notify/ops/alerts/${id(alertId)}/seen`, input, options)
+  }
+
+  /** Alert kinds and quiet hours. @throws {APIError} `401 device_revoked`. */
+  async getAlertPreferences(options?: RequestOptions): Promise<OpsAlertPreferencesResult> {
+    return this.client.get<OpsAlertPreferencesResult>('/notify/ops/preferences', undefined, options)
+  }
+
+  /** Change alert kinds or quiet hours. @throws {APIError} `401 device_revoked`; `400 invalid_input`; `409 kind_locked`. */
+  async updateAlertPreferences(input: UpdateOpsAlertPreferencesInput, options?: RequestOptions): Promise<OpsAlertPreferencesResult> {
+    return this.client.patch<OpsAlertPreferencesResult>('/notify/ops/preferences', input, options)
+  }
+
+  // ── Alerts, in the console (operator session) ──
+
+  /**
+   * Alerts with their events, deliveries and history. Another operator's need `roles:grant`.
+   *
+   * @throws {APIError} `401 unauthorized`; `403 forbidden`; `400 invalid_input`.
+   */
+  async listAlertHistory(query: ListOpsAlertHistoryQuery = {}, options?: RequestOptions): Promise<OpsAlertHistoryPage> {
+    return this.client.get<OpsAlertHistoryPage>('/notify/ops/console/alerts', { recipient: query.recipient, event_id: query.event_id, cursor: query.cursor }, options)
+  }
+
+  /** Mark one of the operator's own alerts as seen from the console. @throws {APIError} `401 unauthorized`; `404 not_found`. */
+  async markAlertSeenInConsole(alertId: string, options?: RequestOptions): Promise<OpsAlertSeenResult> {
+    return this.client.post<OpsAlertSeenResult>(`/notify/ops/console/alerts/${id(alertId)}/seen`, {}, options)
+  }
+
+  /** The operator's alert preferences, from the console. @throws {APIError} `401 unauthorized`. */
+  async getConsoleAlertPreferences(options?: RequestOptions): Promise<OpsAlertPreferencesResult> {
+    return this.client.get<OpsAlertPreferencesResult>('/notify/ops/console/preferences', undefined, options)
+  }
+
+  /** Change alert preferences from the console. @throws {APIError} `401 unauthorized`; `400 invalid_input`; `409 kind_locked`. */
+  async updateConsoleAlertPreferences(input: UpdateOpsAlertPreferencesInput, options?: RequestOptions): Promise<OpsAlertPreferencesResult> {
+    return this.client.patch<OpsAlertPreferencesResult>('/notify/ops/console/preferences', input, options)
   }
 }

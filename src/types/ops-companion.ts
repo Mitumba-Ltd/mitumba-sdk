@@ -80,6 +80,8 @@ export interface OpsLinkDeviceInput {
   app_version?: string
   remember: boolean
   attestation?: { kind: 'play_integrity' | 'app_attest'; payload: string }
+  /** The device's push token (`ExponentPushToken[...]`), so alerts reach it. */
+  push_token?: string
 }
 
 /** Input to ask for a refresh nonce. */

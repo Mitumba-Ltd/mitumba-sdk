@@ -67,6 +67,53 @@ describe('OpsCompanionModule', () => {
     await expect(ops.linkDevice({ code: 'X', public_key: 'k', signature: 's', name: 'n', remember: false })).rejects.toMatchObject({ status: 410 })
   })
 
+  it('reads the device timeline, one alert, and marks it seen', async () => {
+    const get = vi.spyOn(client, 'get').mockResolvedValue({ data: [], next_cursor: null, limit: 200 })
+    await ops.listAlerts()
+    expect(get).toHaveBeenLastCalledWith('/notify/ops/alerts', { cursor: undefined, kind: undefined, unseen: undefined }, undefined)
+    await ops.listAlerts({ cursor: 'c|1', unseen: true, kind: 'payout_approval' })
+    expect(get).toHaveBeenLastCalledWith('/notify/ops/alerts', { cursor: 'c|1', kind: 'payout_approval', unseen: '1' }, undefined)
+    await ops.getAlert('a/1')
+    expect(get).toHaveBeenLastCalledWith('/notify/ops/alerts/a%2F1', undefined, undefined)
+    const post = vi.spyOn(client, 'post').mockResolvedValue({ already_seen: false })
+    await expect(ops.markAlertSeen('a1', { via: 'push_tap' })).resolves.toEqual({ already_seen: false })
+    expect(post).toHaveBeenLastCalledWith('/notify/ops/alerts/a1/seen', { via: 'push_tap' }, undefined)
+    await ops.markAlertSeen('a 2')
+    expect(post).toHaveBeenLastCalledWith('/notify/ops/alerts/a%202/seen', {}, undefined)
+  })
+
+  it('reads and changes alert preferences on the device and in the console', async () => {
+    const get = vi.spyOn(client, 'get').mockResolvedValue({ preferences: {} })
+    const patch = vi.spyOn(client, 'patch').mockResolvedValue({ preferences: {} })
+    const input = { kinds: { library_routine: true }, quiet_hours: { enabled: true, start: '22:00', end: '07:00', time_zone: 'Africa/Nairobi' } }
+    await ops.getAlertPreferences()
+    expect(get).toHaveBeenLastCalledWith('/notify/ops/preferences', undefined, undefined)
+    await ops.updateAlertPreferences(input)
+    expect(patch).toHaveBeenLastCalledWith('/notify/ops/preferences', input, undefined)
+    await ops.getConsoleAlertPreferences()
+    expect(get).toHaveBeenLastCalledWith('/notify/ops/console/preferences', undefined, undefined)
+    await ops.updateConsoleAlertPreferences({ kinds: { test: true } })
+    expect(patch).toHaveBeenLastCalledWith('/notify/ops/console/preferences', { kinds: { test: true } }, undefined)
+  })
+
+  it('reads alert history and marks an alert seen in the console', async () => {
+    const get = vi.spyOn(client, 'get').mockResolvedValue({ data: [], next_cursor: null })
+    await ops.listAlertHistory()
+    expect(get).toHaveBeenLastCalledWith('/notify/ops/console/alerts', { recipient: undefined, event_id: undefined, cursor: undefined }, undefined)
+    await ops.listAlertHistory({ recipient: 'iam:abc', event_id: 'e1', cursor: 'c' })
+    expect(get).toHaveBeenLastCalledWith('/notify/ops/console/alerts', { recipient: 'iam:abc', event_id: 'e1', cursor: 'c' }, undefined)
+    const post = vi.spyOn(client, 'post').mockResolvedValue({ already_seen: true })
+    await ops.markAlertSeenInConsole('a/1')
+    expect(post).toHaveBeenLastCalledWith('/notify/ops/console/alerts/a%2F1/seen', {}, undefined)
+  })
+
+  it('passes alert errors through', async () => {
+    vi.spyOn(client, 'patch').mockRejectedValue(new APIError(409, { error: 'kind_locked', message: 'Locked.' }))
+    await expect(ops.updateAlertPreferences({ kinds: { payout_approval: false } })).rejects.toMatchObject({ status: 409 })
+    vi.spyOn(client, 'get').mockRejectedValue(new APIError(401, { error: 'device_revoked', message: 'Gone.' }))
+    await expect(ops.listAlerts()).rejects.toMatchObject({ status: 401 })
+  })
+
   it('is on the client', () => {
     expect(new MitumbaClient({ baseUrl: 'https://api.mitumba.test' }).opsCompanion).toBeInstanceOf(OpsCompanionModule)
   })

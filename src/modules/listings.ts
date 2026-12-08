@@ -3,6 +3,7 @@ import { withAudienceList } from './categories'
 import type {
   Audience,
   Category,
+  CategorySuggestion,
   CategoryAttributes,
   CategoryPage,
   CategoryTreeNode,
@@ -18,6 +19,7 @@ import type {
   PresignImageResponse,
   SellerStorefront,
   SetVariantsInput,
+  SuggestCategoryInput,
   SizeChart,
   SimilarListing,
   Store,
@@ -29,6 +31,26 @@ import type {
 export class ListingsModule {
   constructor(private readonly client: APIClient) {}
 
+  /**
+   * Shop: ask for a category the tree lacks. The caller must be a member of the shop who may manage
+   * its listings (`store:listings.manage`). A decision comes back as a notification and on
+   * `categorySuggestions`.
+   *
+   * Errors: 400 invalid_input; 403 store_forbidden; 404 parent_not_found, listing_not_found;
+   * 409 already_suggested (an open suggestion has the same name), too_many_pending (10 open per shop).
+   */
+  async suggestCategory(input: SuggestCategoryInput, options?: RequestOptions): Promise<CategorySuggestion> {
+    return this.client.post<CategorySuggestion>('/listings/category-suggestions', input, options)
+  }
+
+  /**
+   * Shop: the shop's category suggestions, newest first, up to 50. Any member of the shop.
+   *
+   * Errors: 403 store_forbidden.
+   */
+  async categorySuggestions(storeId: string, options?: RequestOptions): Promise<CategorySuggestion[]> {
+    return (await this.client.get<{ data: CategorySuggestion[] }>('/listings/category-suggestions', { store_id: storeId }, options)).data
+  }
   /**
    * Browse the marketplace feed with optional filters.
    */

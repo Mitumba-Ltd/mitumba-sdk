@@ -537,3 +537,35 @@ export interface SimilarListing {
   image_keys: string | null
   created_at: string
 }
+
+// -- Category suggestions (a shop asks for a category the tree lacks) --
+
+export type CategorySuggestionStatus = 'pending' | 'added' | 'existing' | 'declined'
+
+export interface CategorySuggestion {
+  id: string
+  store_id: string
+  name: string
+  parent_id: string | null
+  parent_name: string | null
+  note: string | null
+  listing_id: string | null
+  status: CategorySuggestionStatus
+  /** The category the shop should use, once decided `added` or `existing`. */
+  category_id: string | null
+  category_name: string | null
+  decision_note: string | null
+  created_at: string
+  decided_at: string | null
+}
+
+export interface SuggestCategoryInput {
+  store_id: string
+  /** 2 to 60 characters, trimmed. */
+  name: string
+  parent_id?: string | null
+  /** Up to 280 characters. */
+  note?: string | null
+  /** A listing of the shop that wants the category. */
+  listing_id?: string | null
+}

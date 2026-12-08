@@ -1976,10 +1976,26 @@ Device:
 - `POST /auth/ops-companion/session/nonce` (no session) body `{ device_id, refresh_token }` → `{ nonce, expires_in }` (`refreshNonce`)
 - `POST /auth/ops-companion/session/refresh` (no session) body `{ device_id, refresh_token, nonce, signature }` → `OpsDeviceSession` (`refresh`)
 - `GET /auth/ops-companion/me` → `{ account, device }` (`me`)
-- `PATCH /auth/ops-companion/devices/me` body `{ name?, remember? }` → `{ device }` (`updateDevice`)
+- `PATCH /auth/ops-companion/devices/me` body `{ name?, remember?, push_token? }` → `{ device }` (`updateDevice`). `push_token` (`ExponentPushToken[...]`, or null) is also accepted by `linkDevice`.
 - `DELETE /auth/ops-companion/devices/me` (`signOut`)
 
-**Errors:** `unauthorized` (401), `device_revoked` (401), `invalid_signature` (400, 401), `linking_unavailable` (403), `step_up_required` (403), `not_found` (404), `device_limit` (409), `code_invalid` (400, with `tries_left`), `code_expired` (410), `link_expired` (410), `too_many_tries` (429), `rate_limited` (429)
+Alerts on the device (device access token):
+
+- `GET /notify/ops/alerts` query `cursor?, unseen?=1, kind?` → `{ data: OpsAlert[], next_cursor, limit }`, last 30 days, newest first (`listAlerts`)
+- `GET /notify/ops/alerts/:id` → `{ alert: OpsAlertDetail }` with `seen_by` and `history` (`getAlert`)
+- `POST /notify/ops/alerts/:id/seen` body `{ via?: 'app' | 'push_tap' }` → `{ already_seen }` (`markAlertSeen`)
+- `GET /notify/ops/preferences` → `{ preferences: OpsAlertPreferences }` (`getAlertPreferences`)
+- `PATCH /notify/ops/preferences` body `{ kinds?, quiet_hours? }` → `{ preferences }` (`updateAlertPreferences`)
+
+Alerts in the console (IAM session):
+
+- `GET /notify/ops/console/alerts` query `recipient?, event_id?, cursor?` → `{ data: OpsAlertHistoryItem[], next_cursor }`; another operator's need `roles:grant` (`listAlertHistory`)
+- `POST /notify/ops/console/alerts/:id/seen` → `{ already_seen }` (`markAlertSeenInConsole`)
+- `GET` / `PATCH /notify/ops/console/preferences` as on the device (`getConsoleAlertPreferences`, `updateConsoleAlertPreferences`)
+
+A push's `data` is `{ alertId, kind, priority, path }`; open the alert by `alertId` and call `markAlertSeen(alertId, { via: 'push_tap' })` when its notification is tapped.
+
+**Errors:** `unauthorized` (401), `device_revoked` (401), `invalid_signature` (400, 401), `invalid_input` (400), `linking_unavailable` (403), `step_up_required` (403), `forbidden` (403), `not_found` (404), `device_limit` (409), `kind_locked` (409), `code_invalid` (400, with `tries_left`), `code_expired` (410), `link_expired` (410), `too_many_tries` (429), `rate_limited` (429)
 
 ## Identity provider (`/admin/clients`, `/auth/oidc/keys`)
 

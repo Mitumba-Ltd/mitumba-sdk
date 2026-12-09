@@ -163,6 +163,8 @@ export interface ShopSettlement {
 
 /** One line of an order, in full, on the shop's view of the order. */
 export interface OrderItem {
+  /** The order line's id, for `recordSent`. Only on the shop's view. */
+  id?: string
   listing_id: string
   title: string | null
   image_url: string | null
@@ -177,6 +179,10 @@ export interface OrderItem {
   variant_label?: string
   /** The shop's own code for the variant. Only on the shop's view. */
   sku?: string | null
+  /** Whether the variant's first option value is the shop's choice. Only on the shop's view. */
+  sellers_choice?: boolean
+  /** What the shop recorded as sent for a seller's choice, or `null`. */
+  sent_note: string | null
 }
 
 /** The fields the shop's view of an order adds (`GET /orders/:id` for the seller or a team member). */
@@ -216,4 +222,10 @@ export interface OrderDocument {
   filename: string
   /** The PDF (application/pdf). */
   blob: Blob
+}
+
+/** What `PUT /orders/:id/items/:itemId/sent` answers. */
+export interface RecordSentResult {
+  item_id: string
+  sent_note: string | null
 }

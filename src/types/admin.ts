@@ -1,5 +1,6 @@
 import type { MessageReportReason } from './messages'
 import type { CollectionFilters } from './search'
+import type { CategorySuggestion } from './listings'
 
 export interface BlockedIp {
   ip: string
@@ -939,4 +940,86 @@ export interface ServiceUpdate {
   published_at: string | null
   ends_at: string | null
   ended_at: string | null
+}
+
+// -- Category suggestions (console) --
+
+export interface AdminCategorySuggestion extends CategorySuggestion {
+  store_name: string | null
+  seller_id: string
+  /** The parent's place in the tree, root first, e.g. `["Fashion", "Shoes"]`. Empty when there is no parent. */
+  parent_path: string[]
+}
+
+export type DecideCategorySuggestionInput =
+  | { outcome: 'added'; category: CreateCategoryInput; note?: string | null }
+  | { outcome: 'existing'; category_id: string; note?: string | null }
+  | { outcome: 'declined'; note?: string | null }
+
+// -- Moderation: a listing with its options and variants --
+
+export interface ModerationListing {
+  id: string
+  title: string
+  description: string | null
+  status: string
+  price: number
+  condition: string | null
+  category_id: string | null
+  category_name: string | null
+  store_id: string | null
+  store_name: string | null
+  seller_id: string
+  created_at: string
+  images: Array<{ position: number; url: string }>
+  options: Array<{
+    id: string
+    name: string
+    position: number
+    values: Array<{ id: string; label: string; hex: string | null; image_url: string | null; sellers_choice: boolean }>
+  }>
+  variants: Array<{ id: string; label: string; sku: string | null; price: number; stock: number; status: string }>
+}
+
+// -- Search console --
+
+export interface SearchSynonym {
+  term: string
+  canonical: string
+  created_at: string
+}
+
+/** Each weight is 0 to 10. */
+export interface SearchRankingWeights {
+  relevance: number
+  trust: number
+  freshness: number
+  stock: number
+  photos: number
+  conversion: number
+}
+
+/** The saved weights, or `null` weights while none are saved (search then uses its defaults). */
+export interface SearchRanking {
+  weights: SearchRankingWeights | null
+  updated_at: string | null
+}
+
+export interface SearchReportQuery {
+  query: string
+  searches: number
+}
+
+export interface SearchReport {
+  /** The start of the window (ISO 8601). */
+  since: string
+  searches: number
+  zero_results: number
+  clicked: number
+  corrected: number
+  relaxed: number
+  /** Queries that found nothing, most searched first, up to 50. */
+  zero_result_queries: SearchReportQuery[]
+  /** Queries with results that were rarely clicked (searched 5+ times, under 10% clicked), up to 50. */
+  low_click_queries: Array<SearchReportQuery & { clicks: number }>
 }

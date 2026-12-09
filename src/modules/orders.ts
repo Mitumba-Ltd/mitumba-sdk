@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { CancelOrderInput, CancelOrderResult, CreateOrderInput, Order, OrderDocument, OrderEvent, OrderHistoryEntry, OrderHistoryParams, OrderStatus, ShopOrderFields, TransitionOrderInput, RequestOptions } from '../types'
+import type { CancelOrderInput, CancelOrderResult, CreateOrderInput, Order, OrderDocument, OrderEvent, OrderHistoryEntry, OrderHistoryParams, OrderStatus, RecordSentResult, ShopOrderFields, TransitionOrderInput, RequestOptions } from '../types'
 
 /** The file name in a Content-Disposition header: the RFC 5987 filename* form first, then filename. */
 function dispositionFilename(header: string | null): string | null {
@@ -45,6 +45,17 @@ export class OrdersModule {
     return this.client.post<CancelOrderResult>(`/orders/${encodeURIComponent(id)}/cancel`, input, options)
   }
 
+  /**
+   * Shop: record what was sent for a line the buyer left to the shop's choice. `null` clears the note.
+   * Only for a line whose variant's first option value is seller's choice, and only before the parcel
+   * leaves the shop's hands. Needs the permission to act on orders (the owner or a team member).
+   *
+   * Errors: 400 invalid_input (note is 1 to 120 characters, trimmed); 403 store_forbidden; 404 not_found;
+   * 409 not_sellers_choice, order_moved_on.
+   */
+  async recordSent(orderId: string, itemId: string, note: string | null, options?: RequestOptions): Promise<RecordSentResult> {
+    return this.client.put<RecordSentResult>(`/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(itemId)}/sent`, { note }, options)
+  }
   /**
    * Transition the status of an order.
    */

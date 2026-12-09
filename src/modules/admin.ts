@@ -13,6 +13,8 @@ import type {
   AdminCollection, CreateCollectionInput, UpdateCollectionInput, ServiceUpdate, ServiceUpdateInput,
   AdminAttribute, AdminAttributeCatalogue, AdminAttributeLink, AdminAttributeValue, AdminSize, AddSizeInput, CreateAttributeInput,
   CreateAttributeValueInput, CreatedAttributeValue, SetCategoryAttributeInput, TypedAttributeValues, UpdateAttributeValueInput,
+  AdminCategorySuggestion, DecideCategorySuggestionInput, ModerationListing,
+  SearchSynonym, SearchRanking, SearchRankingWeights, SearchReport,
   FileResponse, PlatformSetting, PlatformSettingDetail, ChangePlatformSettingInput, ChangePlatformSettingResult, SendTestNotificationResult,
 } from '../types'
 
@@ -345,6 +347,90 @@ export class AdminModule {
     return this.client.post<ServiceUpdate>(`/admin/service-updates/${encodeURIComponent(id)}/end`, undefined, options)
   }
 
+  // -- Category suggestions --
+
+  /**
+   * Shops' category suggestions: pending oldest first (the default), decided latest first, up to 200.
+   * `admin:read`.
+   */
+  async listCategorySuggestions(status?: 'pending' | 'decided' | 'all', options?: RequestOptions): Promise<AdminCategorySuggestion[]> {
+    return (await this.client.get<{ data: AdminCategorySuggestion[] }>('/admin/category-suggestions', status ? { status } : undefined, options)).data
+  }
+
+  /**
+   * Decide a suggestion: add the category (created like `createCategory`), point to an existing one, or
+   * decline. The shop is told. Needs `categories:manage`.
+   *
+   * Errors: 400 invalid_input (and the errors of `createCategory` for `added`); 404 not_found,
+   * category_not_found; 409 already_decided, retired_category.
+   */
+  async decideCategorySuggestion(id: string, input: DecideCategorySuggestionInput, options?: RequestOptions): Promise<AdminCategorySuggestion> {
+    return this.client.post<AdminCategorySuggestion>(`/admin/category-suggestions/${encodeURIComponent(id)}/decide`, input, options)
+  }
+
+  // -- Moderation: variants --
+
+  /**
+   * A listing as moderation sees it: its photos, options with their values, and variants, in one request.
+   * `admin:read`. Errors: 404 not_found.
+   */
+  async getModerationListing(id: string, options?: RequestOptions): Promise<ModerationListing> {
+    return this.client.get<ModerationListing>(`/admin/listings/${encodeURIComponent(id)}`, undefined, options)
+  }
+
+  /**
+   * Unlink the photo of one option value (the file is kept) and tell the seller. `listings:moderate`.
+   *
+   * Errors: 400 invalid_input (reason is 3 to 280 characters); 404 not_found (the value is not on that
+   * listing, or has no photo).
+   */
+  async removeOptionValuePhoto(listingId: string, valueId: string, reason: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.post<{ ok: true }>(`/admin/listings/${encodeURIComponent(listingId)}/option-values/${encodeURIComponent(valueId)}/remove-photo`, { reason }, options)
+  }
+
+  // -- Search console --
+
+  /** Every synonym, by canonical word then term. `admin:read`. */
+  async listSearchSynonyms(options?: RequestOptions): Promise<SearchSynonym[]> {
+    return (await this.client.get<{ data: SearchSynonym[] }>('/admin/search/synonyms', undefined, options)).data
+  }
+
+  /**
+   * Add a synonym, or change what a term means. Words are lowercased, 2 to 40 characters of letters,
+   * digits, spaces, hyphens and apostrophes. Search reads the change at once. Needs `categories:manage`.
+   *
+   * Errors: 400 invalid_input (including a term that means itself).
+   */
+  async saveSearchSynonym(input: { term: string; canonical: string }, options?: RequestOptions): Promise<{ term: string; canonical: string }> {
+    return this.client.post<{ term: string; canonical: string }>('/admin/search/synonyms', input, options)
+  }
+
+  /** Remove a synonym. Needs `categories:manage`. Errors: 404 not_found. */
+  async deleteSearchSynonym(term: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`/admin/search/synonyms/${encodeURIComponent(term)}`, undefined, options)
+  }
+
+  /** The saved ranking weights; `weights` is `null` while none are saved. `admin:read`. */
+  async getSearchRanking(options?: RequestOptions): Promise<SearchRanking> {
+    return this.client.get<SearchRanking>('/admin/search/ranking', undefined, options)
+  }
+
+  /**
+   * Save the ranking weights. All six are required, each 0 to 10. Needs `categories:manage`.
+   *
+   * Errors: 400 invalid_input.
+   */
+  async saveSearchRanking(weights: SearchRankingWeights, options?: RequestOptions): Promise<{ weights: SearchRankingWeights; updated_at: string }> {
+    return this.client.put<{ weights: SearchRankingWeights; updated_at: string }>('/admin/search/ranking', weights, options)
+  }
+
+  /**
+   * Searches that found nothing or were rarely clicked over the last `days` (default 7, from 1 to 90).
+   * `admin:read`.
+   */
+  async getSearchReport(days?: number, options?: RequestOptions): Promise<SearchReport> {
+    return this.client.get<SearchReport>('/admin/search/report', days === undefined ? undefined : { days }, options)
+  }
   // -- Collections --
 
   /** Every collection, retired ones last, each in its order. `admin:read`. */

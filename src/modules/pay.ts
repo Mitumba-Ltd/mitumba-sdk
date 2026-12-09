@@ -17,6 +17,11 @@ export class PayModule {
 
   /**
    * Initiate an M-Pesa STK Push payment for an order.
+   *
+   * @deprecated Open a Mitumba Pay session for the order instead: `MitumbaPay.createCheckoutSession`
+   * (`@mitumba/pay`) with `source: { type: 'order', id }`, then `openMitumbaPay` (`@mitumba/pay-react`).
+   * The session offers every payment method of the buyer's market. This method keeps its current route and
+   * response for compatibility.
    */
   async initiateStk(input: StkPushInput, options?: RequestOptions): Promise<StkPushResponse> {
     return this.client.post<StkPushResponse>('/pay/stk', input, options)
@@ -24,6 +29,11 @@ export class PayModule {
 
   /**
    * Initiate M-Pesa STK Push (alias for initiateStk).
+   *
+   * @deprecated Open a Mitumba Pay session for the order instead: `MitumbaPay.createCheckoutSession`
+   * (`@mitumba/pay`) with `source: { type: 'order', id }`, then `openMitumbaPay` (`@mitumba/pay-react`).
+   * The session offers every payment method of the buyer's market. This method keeps its current route and
+   * response for compatibility.
    */
   async initMpesa(input: MpesaInput, options?: RequestOptions): Promise<StkPushResponse> {
     return this.client.post<StkPushResponse>('/pay/stk', input, options)
@@ -31,6 +41,11 @@ export class PayModule {
 
   /**
    * Initiate a Paystack payment — returns access_code for inline popup.
+   *
+   * @deprecated Open a Mitumba Pay session for the order instead: `MitumbaPay.createCheckoutSession`
+   * (`@mitumba/pay`) with `source: { type: 'order', id }`, then `openMitumbaPay` (`@mitumba/pay-react`).
+   * The session offers every payment method of the buyer's market. This method keeps its current route and
+   * response for compatibility.
    */
   async initPaystack(input: PaystackInput, options?: RequestOptions): Promise<PaystackInitResponse> {
     return this.client.post<PaystackInitResponse>('/pay/paystack/init', input, options)

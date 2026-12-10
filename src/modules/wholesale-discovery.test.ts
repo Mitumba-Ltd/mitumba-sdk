@@ -14,9 +14,21 @@ describe('WholesaleModule: where bales are found', () => {
   })
 
   it('reads the placements', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ home_entry: true, search_bulk: true, search_category: true, seller_restock: false })
-    expect(await wholesale.placements()).toEqual({ home_entry: true, search_bulk: true, search_category: true, seller_restock: false })
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ home_entry: true, search_bulk: true, search_category: true, home_intent: true, seller_restock: false })
+    expect(await wholesale.placements()).toEqual({ home_entry: true, search_bulk: true, search_category: true, home_intent: true, seller_restock: false })
     expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/placements', undefined, undefined)
+  })
+
+  it('reads the Home strip for the caller', async () => {
+    const strip = { show: true, reasons: ['seller'], bales: [] }
+    vi.spyOn(apiClient, 'get').mockResolvedValue(strip)
+    expect(await wholesale.forYou()).toEqual(strip)
+    expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/for-you', undefined, undefined)
+  })
+
+  it('passes a signed-out read through as an APIError', async () => {
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new APIError(401, { error: 'unauthorized', message: 'Missing user context.' }))
+    await expect(wholesale.forYou()).rejects.toMatchObject({ status: 401, code: 'unauthorized' })
   })
 
   it('reads and saves the business buyer profile', async () => {

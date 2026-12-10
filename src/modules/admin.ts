@@ -242,6 +242,20 @@ export class AdminModule {
   }
 
   /**
+   * Upload a category's picture as multipart/form-data (field `file`): a WebP, JPEG or PNG of at most
+   * 2 MB, type read from the file's bytes. It is stored under a versioned key in the curated folder and
+   * the category's `image_url` is set to it; the previous file is kept. Returns the updated category.
+   * Needs `categories:manage`.
+   *
+   * Errors: 400 file_required, empty_file, invalid_image, image_too_large; 404 not_found (unknown or
+   * retired category); 503 storage_unavailable.
+   */
+  async uploadCategoryPicture(categoryId: string, file: Blob, options?: RequestOptions): Promise<AdminCategory> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.client.post<AdminCategory>(`/admin/categories/${encodeURIComponent(categoryId)}/picture`, formData, options)
+  }
+  /**
    * Move a category, with its whole branch, under another. Needs `categories:manage`.
    * Errors: 400 cannot_move_section, move_into_own_branch, too_deep; 404 not_found; 409 parent_retired.
    */
@@ -463,6 +477,20 @@ export class AdminModule {
     return this.client.post<AdminCollection>(`/admin/collections/${encodeURIComponent(id)}/restore`, undefined, options)
   }
 
+  /**
+   * Upload a collection's picture as multipart/form-data (field `file`): a WebP, JPEG or PNG of at most
+   * 2 MB, type read from the file's bytes. It is stored under a versioned key in the curated folder and
+   * the collection's `image_url` is set to it; the previous file is kept. Returns the updated collection.
+   * Needs `categories:manage`.
+   *
+   * Errors: 400 file_required, empty_file, invalid_image, image_too_large; 404 not_found (unknown or
+   * retired collection); 503 storage_unavailable.
+   */
+  async uploadCollectionPicture(id: string, file: Blob, options?: RequestOptions): Promise<AdminCollection> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.client.post<AdminCollection>(`/admin/collections/${encodeURIComponent(id)}/picture`, formData, options)
+  }
   /**
    * Requests for a higher shop limit, 25 per page: pending oldest first, decided latest first.
    * `admin:read`.

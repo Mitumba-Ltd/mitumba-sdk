@@ -1,4 +1,4 @@
-import type { BaleOrder, CreatedBaleOrder, PlatformSettingGroup } from '../index'
+import type { BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -15,3 +15,9 @@ export type OrderHoldEnded = Assert<Equal<BaleOrder['hold_ended'], boolean>>
 
 // The bale placement switches have a group of their own on the console's settings page.
 export type WholesaleGroup = Assert<'Wholesale' extends PlatformSettingGroup ? true : false>
+
+// A category search's strip holds the same bale cards as a bulk search, and may be absent or null.
+export type StripCards = Assert<Equal<SearchWholesaleStrip['bales'], SearchWholesaleHit[]>>
+export type StripPlacement = Assert<Equal<SearchWholesaleStrip['placement'], 'search_category'>>
+export type StripOnResponse = Assert<Equal<SearchResponse['wholesale_strip'], SearchWholesaleStrip | null | undefined>>
+export type CategoryPlacement = Assert<Equal<WholesalePlacements['search_category'], boolean>>

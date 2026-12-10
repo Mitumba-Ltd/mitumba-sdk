@@ -734,12 +734,15 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
 
 ### Finding bales
 
-- **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, search_bulk, seller_restock }` booleans (public). An operator can switch each one off.
+- **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, search_bulk, search_category, seller_restock }` booleans (public). An operator can switch each one off.
 - **Search.** `GET /search` adds `wholesale` when the query has bulk words: `bale`, `bales`, `gunia`, `magunia`, `jumla`, `wholesale`, `bulk`, `robota`, or a weight such as `45kg`.
   - `wholesale` is `{ reason: 'bulk_words', category_ids, data }`. `data` holds up to 8 bales: `{ id, title, category_id, price_kes, moq, weight_kg, price_per_kg, image_url, store: { name, verified } }`.
   - The bales are on the bale categories that restock what the query names, or any category when it names none. With bulk words, `cream` or `grade a` filters them by grade, and a weight keeps those within 5% of it.
   - The pieces are searched with the other words. A query of bulk words alone answers no pieces.
   - `wholesale` is null for other queries, after the first page, or when `search_bulk` is off.
+- **Category strip.** `GET /search` adds `wholesale_strip` to a query with no bulk words that is understood as a retail category (`understood.category`), such as `ladies tops` or `men's jeans`.
+  - `wholesale_strip` is `{ category_id, bales, placement: 'search_category' }`. `bales` holds up to 8 cards of the same shape as `wholesale.data`, on the bale categories that restock the category. They are ranked by fit to the category, then wholesaler trust, newest first, and bales with nothing on sale last.
+  - It is null for other queries, queries with bulk words, after the first page, when no bale is live on those categories, or when `search_category` is off. It is never part of `data`.
 - **Business buyers.** `GET /listings/wholesale/buyer-profile` returns `{ profile }`, null when none. `PUT` takes `{ business_name, county?, sells_at? }`.
   - The profile is not a seller account.
   - A bale order of KES 100,000 or more needs one: `409 buyer_profile_required` with `from_kes`.
@@ -747,7 +750,7 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - `data` holds up to 24 bale summaries with `image_url` and `store`, on the bale categories that restock what the shop sells. Sold pieces count most.
   - `reason` is `what_you_sell`, or `new_shop` for a shop with no pieces yet, which gets the newest bales.
   - `enabled` is false, with an empty list, when `seller_restock` is off.
-- **SDK:** `wholesale.placements`, `buyerProfile`, `saveBuyerProfile`, `restock`; `SearchResponse.wholesale`; `BALE_BUYER_PROFILE_FROM_KES`.
+- **SDK:** `wholesale.placements`, `buyerProfile`, `saveBuyerProfile`, `restock`; `SearchResponse.wholesale`, `SearchResponse.wholesale_strip`; `BALE_BUYER_PROFILE_FROM_KES`.
 
 ---
 

@@ -105,6 +105,13 @@ export interface SearchResponse {
    * bulk words alone answers no pieces.
    */
   wholesale?: SearchWholesaleBlock | null
+  /**
+   * One strip of bales for a retail query that names a category ("ladies tops") and has no bulk
+   * words. Show it after the first row of pieces, at most once per session; it never joins the
+   * pieces or the basket. Null on other queries, after the first page, when the category has no
+   * bale to show, or when the `search_category` placement is off.
+   */
+  wholesale_strip?: SearchWholesaleStrip | null
 }
 
 /** A bale as a bulk search lists it. Open it with `wholesale.getBale`. */
@@ -128,6 +135,15 @@ export interface SearchWholesaleBlock {
   category_ids: string[]
   /** Up to 8, newest first. */
   data: SearchWholesaleHit[]
+}
+
+/** The strip of bales a category search carries: the same bale cards as `SearchResponse.wholesale`. */
+export interface SearchWholesaleStrip {
+  /** The retail category the query was understood as (`SearchResponse.understood.category.id`). */
+  category_id: string
+  /** Up to 8, ranked by fit to the category, then trust, freshness and availability. */
+  bales: SearchWholesaleHit[]
+  placement: 'search_category'
 }
 
 /** A suggestion as the buyer types. A `collection` opens the collection by `slug` rather than searching. */

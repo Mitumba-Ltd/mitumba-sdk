@@ -426,6 +426,8 @@ export interface WholesalePlacements {
   home_entry: boolean
   /** Bulk searches answer bales first. */
   search_bulk: boolean
+  /** Category searches carry a strip of bales (`SearchResponse.wholesale_strip`). */
+  search_category: boolean
   /** Shops see a Restock list. */
   seller_restock: boolean
 }

@@ -35,6 +35,14 @@ describe('SearchModule', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/search', { category_id: 'sneakers' }, undefined)
     })
 
+    it('returns the category strip of bales as the worker sent it', async () => {
+      const strip = { category_id: 'jeans', placement: 'search_category', bales: [{ id: 'b1', title: 'Men jeans', category_id: 'bale-men-jeans', price_kes: 18000, moq: 1, weight_kg: 45, price_per_kg: 400, image_url: null, store: { name: 'Otieno', verified: true } }] }
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], wholesale: null, wholesale_strip: strip })
+      const response = await searchModule.query({ q: 'jeans' })
+      expect(response.wholesale_strip?.bales[0]?.store.verified).toBe(true)
+      expect(response.wholesale_strip?.placement).toBe('search_category')
+    })
+
     it('lists collections: featured, or by category', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [{ slug: 'air-force-1' }] })
       await expect(searchModule.collections({ featured: true })).resolves.toEqual([{ slug: 'air-force-1' }])

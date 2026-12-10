@@ -1473,6 +1473,8 @@ Checkout state is derived from the authoritative order lifecycle. A funded attem
 **Query:** `limit?` (1–50, default 20), `offset?` (default 0)  
 **Response:** `{ outfits: VAZIOutfit[], total, limit, offset }`
 
+Each item may carry `matched_colour` (lower-case `#rrggbb` hex the piece matched the outfit on, or `null`) and `matched_colour_name` (the listing's label for that colour when it has a photo in it, or `null`). With a name, `imageUrl` is that colour's photo; otherwise it is the cover. `GET /vazi/outfits/:id` items carry the same fields beside `image_url`.
+
 ---
 
 ### `GET /vazi/complete/:listing_id` — Complete an outfit

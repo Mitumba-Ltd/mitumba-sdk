@@ -2,7 +2,18 @@ export interface VAZIOutfitItem {
   id: string
   title: string
   price: number
+  /** The piece's photo in `matched_colour` when the listing has one, otherwise its cover photo. */
   imageUrl: string
+  /**
+   * The palette colour the piece matched the outfit on, as a lower-case hex (`#rrggbb`).
+   * `null` when it matched on no colour; absent from responses that predate it.
+   */
+  matched_colour?: string | null
+  /**
+   * The listing's label for `matched_colour` (for example `Navy`) when it has a photo in that colour,
+   * in which case `imageUrl` is that photo. `null` otherwise; absent from responses that predate it.
+   */
+  matched_colour_name?: string | null
 }
 
 export interface VAZIOutfit {
@@ -30,7 +41,18 @@ export interface VAZIOutfitDetailItem {
   size: string | null
   store_name: string | null
   store_slug: string | null
+  /** The piece's photo in `matched_colour` when the listing has one, otherwise its cover photo. */
   image_url: string | null
+  /**
+   * The palette colour the piece matched the outfit on, as a lower-case hex (`#rrggbb`).
+   * `null` when it matched on no colour; absent from responses that predate it.
+   */
+  matched_colour?: string | null
+  /**
+   * The listing's label for `matched_colour` when it has a photo in that colour, in which case
+   * `image_url` is that photo. `null` otherwise; absent from responses that predate it.
+   */
+  matched_colour_name?: string | null
 }
 
 export interface VAZIOutfitDetail {

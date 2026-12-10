@@ -2,7 +2,7 @@ import { APIClient } from '../client'
 import type {
   WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
-  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, WholesaleFeedParams,
+  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
@@ -52,6 +52,18 @@ export class WholesaleModule {
   /** Which bale placements are on (public), to decide whether to show their entry points. */
   async placements(options?: RequestOptions): Promise<WholesalePlacements> {
     return this.client.get<WholesalePlacements>('/listings/wholesale/placements', undefined, options)
+  }
+
+  /**
+   * The "Restock by the bale" strip for the signed-in caller: `{ show, reasons, bales }`. Computed on
+   * request from the caller's own account data, never stored, and the reasons are for the caller alone.
+   * `show` is false, with empty `reasons` and `bales`, when there is nothing to show or `home_intent`
+   * is off (see `placements`).
+   *
+   * Errors: 401 unauthorized (not signed in).
+   */
+  async forYou(options?: RequestOptions): Promise<WholesaleForYou> {
+    return this.client.get<WholesaleForYou>('/listings/wholesale/for-you', undefined, options)
   }
 
   /** The caller's business buyer profile, or null. */

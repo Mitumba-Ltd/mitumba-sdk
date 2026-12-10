@@ -1,5 +1,6 @@
 import type { StorePermission, StoreRole } from './teams'
 import type { AttributeInput, ListingDetail } from './listings'
+import type { SearchWholesaleHit } from './search'
 
 /** A grade as the first bales API wrote it. Grades are now attribute values (`grade:cream` ... `grade:mixed`). */
 export type BaleGrade = 'Cream' | 'A' | 'B' | 'C'
@@ -428,8 +429,23 @@ export interface WholesalePlacements {
   search_bulk: boolean
   /** Category searches carry a strip of bales (`SearchResponse.wholesale_strip`). */
   search_category: boolean
+  /** Home carries a "Restock by the bale" strip for a signed-in buyer (`GET /listings/wholesale/for-you`). */
+  home_intent: boolean
   /** Shops see a Restock list. */
   seller_restock: boolean
+}
+
+/** Why the Home strip is shown to someone. For that person only. */
+export type WholesaleForYouReason = 'business_buyer' | 'bale_orders' | 'seller' | 'similar_purchases' | 'follows_wholesaler'
+
+/** The Home strip of bales for the signed-in caller (`GET /listings/wholesale/for-you`). */
+export interface WholesaleForYou {
+  /** False when there is nothing to show: no signal, no live bale, or the placement is off. `reasons` and `bales` are then empty. */
+  show: boolean
+  /** Why it is shown, strongest first. */
+  reasons: WholesaleForYouReason[]
+  /** Up to 8 bale cards, the same shape as a search's `wholesale.data`. */
+  bales: SearchWholesaleHit[]
 }
 
 /** The light profile of someone who buys bales. It is not a seller account. */

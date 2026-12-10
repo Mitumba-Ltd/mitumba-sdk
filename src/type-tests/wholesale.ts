@@ -1,4 +1,4 @@
-import type { BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesalePlacements } from '../index'
+import type { BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -21,3 +21,9 @@ export type StripCards = Assert<Equal<SearchWholesaleStrip['bales'], SearchWhole
 export type StripPlacement = Assert<Equal<SearchWholesaleStrip['placement'], 'search_category'>>
 export type StripOnResponse = Assert<Equal<SearchResponse['wholesale_strip'], SearchWholesaleStrip | null | undefined>>
 export type CategoryPlacement = Assert<Equal<WholesalePlacements['search_category'], boolean>>
+
+// The Home strip: reasons are for the caller, bales are the search card shape, and the placement is a boolean.
+export type ForYouBales = Assert<Equal<WholesaleForYou['bales'], SearchWholesaleHit[]>>
+export type ForYouShow = Assert<Equal<WholesaleForYou['show'], boolean>>
+export type ForYouReasons = Assert<Equal<WholesaleForYou['reasons'][number], 'business_buyer' | 'bale_orders' | 'seller' | 'similar_purchases' | 'follows_wholesaler'>>
+export type HomeIntentPlacement = Assert<Equal<WholesalePlacements['home_intent'], boolean>>

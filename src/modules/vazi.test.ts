@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
 import { VaziModule } from './vazi'
+import type { VAZIOutfitDetailItem } from '../types/vazi'
 
 describe('VaziModule', () => {
   let apiClient: APIClient
@@ -45,6 +46,16 @@ describe('VaziModule', () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'outfit_1', name: 'Test', items: [] })
       await vaziModule.getOutfit('outfit_1')
       expect(apiClient.get).toHaveBeenCalledWith('/vazi/outfits/outfit_1', undefined, undefined)
+    })
+
+    it('types the matched colour on outfit detail items', async () => {
+      const item: VAZIOutfitDetailItem = {
+        id: 'lst_1', title: 'Jeans', price: 1500, condition: 'good', size: null, store_name: null, store_slug: null,
+        image_url: 'https://cdn.test/jeans-navy.jpg', matched_colour: '#1f2a44', matched_colour_name: 'Navy',
+      }
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'outfit_1', name: 'Test', total_price: 1500, webm_url: null, store_name: null, store_slug: null, items: [item] })
+      const outfit = await vaziModule.getOutfit('outfit_1')
+      expect(outfit.items[0]?.matched_colour_name).toBe('Navy')
     })
   })
 })

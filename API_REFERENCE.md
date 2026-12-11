@@ -732,6 +732,21 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - Orders carry `variant_id` and `variant`: `{ label, options: [{ label, value }], weight_kg, est_pieces_min, est_pieces_max, sku, price }`.
 - **SDK:** `wholesale.baleCategories`, `baleCategoryAttributes`, `createBale`, `updateBale`, `setBaleVariants`, `updateBaleVariants`, `uploadBaleOptionValueImage`, `removeBaleOptionValueImage`, `wholesaleFeed`, `createBaleOrder`.
 
+### Depots and bale delivery quotes
+
+- **Depot county.** A depot carries `region_id`: the county it dispatches from, a region id from `markets.regions('KE')`, or null when not set. `GET /listings/wholesale/store` returns it on each depot.
+  - `POST /listings/wholesale/store/depots` takes `{ name, address?, city_id?, region_id?, is_primary? }` and answers `201 { id, region_id }`.
+  - `PATCH /listings/wholesale/store/depots/:id` takes `{ region_id }` (a region id, or null to clear it) and answers `{ id, region_id }`. The depot must belong to the caller's store.
+  - Auth: store team with `store:settings.manage`.
+  - Errors: `400 invalid_region` (not one of the market's region ids); `400 invalid_input`; `404 depot_not_found` (update).
+- **Quote delivery.** `POST /logistics/bale-quotes` (signed in) prices delivering `qty` bales of one variant before any order. Stock is not checked.
+  - Body: `{ bale_id, variant_id, qty, address_id }` or `{ bale_id, variant_id, qty, destination }`, exactly one of the two. `qty` is a whole number from 1 to 20. `destination` is `{ type: 'address', address_id }` or `{ type: 'point', latitude, longitude, region? }`.
+  - Answer: `{ options, band, pieces, weight_kg }`. `band` is `freight_50`, `freight_100` or `freight_200`. Each option is `{ quote_id, carrier, carrier_name, method, per_bale, total, eta_days?, expires_at, hub? }`.
+  - `per_bale` and `total` are `{ currency, minor_units }`, like checkout amounts. `eta_days` is `{ min_days, max_days }`. `hub` is `{ node_id, name, address, latitude, longitude, opening_hours? }`, present for hub methods.
+  - When nothing can be offered the answer is `{ options: [], reason, pieces, weight_kg }` with `reason` `not_served` or `too_heavy`. This is a result, not an error.
+  - Errors: `400 invalid_input`; `401 unauthorized`; `404 bale_not_found`, `variant_not_found`, `address_not_found`; `409 origin_not_set` (the wholesaler has not set a dispatch county), `409 bale_weight_invalid`.
+- **SDK:** `wholesale.addDepot`, `updateDepot`, `quoteBaleDelivery`; `WholesaleDepot.region_id`, `AddDepotInput.region_id`, `DepotRegion`, `BaleDeliveryQuoteInput`, `BaleDeliveryQuotes`, `BaleDeliveryOption`.
+
 ### Finding bales
 
 - **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, search_bulk, search_category, home_intent, seller_restock }` booleans (public). An operator can switch each one off.

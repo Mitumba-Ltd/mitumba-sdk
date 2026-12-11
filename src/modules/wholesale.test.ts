@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { APIClient } from '../client'
+import { APIClient, APIError } from '../client'
 import { WholesaleModule, WHOLESALE_STORE_HEADER, forWholesaleStore } from './wholesale'
 import { MemoryTokenStore } from '../token-store'
 
@@ -33,6 +33,35 @@ describe('WholesaleModule', () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'dep_1' })
       await wholesale.addDepot({ name: 'Nairobi Depot', city_id: 'nbi' })
       expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/store/depots', { name: 'Nairobi Depot', city_id: 'nbi' }, undefined)
+    })
+  })
+
+  describe('depot county', () => {
+    it('sends region_id when adding a depot and returns it', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'dep_1', region_id: 'nairobi' })
+      const result = await wholesale.addDepot({ name: 'Gikomba', region_id: 'nairobi', is_primary: true })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/store/depots', { name: 'Gikomba', region_id: 'nairobi', is_primary: true }, undefined)
+      expect(result).toEqual({ id: 'dep_1', region_id: 'nairobi' })
+    })
+
+    it('calls PATCH /listings/wholesale/store/depots/:id with the county', async () => {
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ id: 'dep_1', region_id: 'mombasa' })
+      const result = await wholesale.updateDepot('dep_1', { region_id: 'mombasa' })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/store/depots/dep_1', { region_id: 'mombasa' }, undefined)
+      expect(result).toEqual({ id: 'dep_1', region_id: 'mombasa' })
+    })
+
+    it('clears the county with null', async () => {
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ id: 'dep_1', region_id: null })
+      await wholesale.updateDepot('dep_1', { region_id: null })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/store/depots/dep_1', { region_id: null }, undefined)
+    })
+
+    it('passes invalid_region and depot_not_found through as an APIError', async () => {
+      vi.spyOn(apiClient, 'patch').mockRejectedValueOnce(new APIError(400, { error: 'invalid_region', message: 'Choose one of the counties.' }))
+      await expect(wholesale.updateDepot('dep_1', { region_id: 'atlantis' })).rejects.toMatchObject({ status: 400, code: 'invalid_region' })
+      vi.spyOn(apiClient, 'patch').mockRejectedValueOnce(new APIError(404, { error: 'depot_not_found', message: 'Not found.' }))
+      await expect(wholesale.updateDepot('dep_x', { region_id: null })).rejects.toMatchObject({ status: 404, code: 'depot_not_found' })
     })
   })
 

@@ -31,6 +31,8 @@ export interface WholesaleDepot {
   name: string
   address: string | null
   city_id: string | null
+  /** The county the depot dispatches from (a region id from `markets.regions`), or null when not set. */
+  region_id: string | null
   is_primary: boolean
 }
 
@@ -288,7 +290,15 @@ export interface AddDepotInput {
   name: string
   address?: string
   city_id?: string
+  /** A region id from `markets.regions('KE')` (one of the 47 counties). Omitted or null leaves it unset. */
+  region_id?: string | null
   is_primary?: boolean
+}
+
+/** What `wholesale.addDepot` and `wholesale.updateDepot` answer: the depot id and its county. */
+export interface DepotRegion {
+  id: string
+  region_id: string | null
 }
 
 // ── Bale Orders ──

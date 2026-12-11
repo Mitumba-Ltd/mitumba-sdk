@@ -1,4 +1,4 @@
-import type { BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { AddDepotInput, WholesaleDepot, BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -27,3 +27,7 @@ export type ForYouBales = Assert<Equal<WholesaleForYou['bales'], SearchWholesale
 export type ForYouShow = Assert<Equal<WholesaleForYou['show'], boolean>>
 export type ForYouReasons = Assert<Equal<WholesaleForYou['reasons'][number], 'business_buyer' | 'bale_orders' | 'seller' | 'similar_purchases' | 'follows_wholesaler'>>
 export type HomeIntentPlacement = Assert<Equal<WholesalePlacements['home_intent'], boolean>>
+
+// A depot's county is a region id or null; it may be left out when adding one.
+export type DepotRegionRead = Assert<Equal<WholesaleDepot['region_id'], string | null>>
+export type DepotRegionAdd = Assert<Equal<AddDepotInput['region_id'], string | null | undefined>>

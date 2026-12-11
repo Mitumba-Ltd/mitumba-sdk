@@ -2,7 +2,7 @@ import { APIClient } from '../client'
 import type {
   WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
-  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, WholesaleFeedParams,
+  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, DepotRegion, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
@@ -35,9 +35,27 @@ export class WholesaleModule {
     return this.client.post<{ id: string; verified?: boolean }>('/listings/wholesale/store', input, options)
   }
 
-  /** Add a depot to the wholesale store. */
-  async addDepot(input: AddDepotInput, options?: RequestOptions): Promise<{ id: string }> {
-    return this.client.post<{ id: string }>('/listings/wholesale/store/depots', input, options)
+  /**
+   * Add a depot to the wholesale store. `region_id` is the county it dispatches from, a region id from
+   * `markets.regions('KE')`; leave it out to set it later with `updateDepot`.
+   *
+   * Auth: store team with `store:settings.manage`.
+   * Errors: 400 invalid_input; 400 invalid_region (not one of the market's region ids); 401 unauthorized; 403 forbidden.
+   */
+  async addDepot(input: AddDepotInput, options?: RequestOptions): Promise<DepotRegion> {
+    return this.client.post<DepotRegion>('/listings/wholesale/store/depots', input, options)
+  }
+
+  /**
+   * Set the county a depot dispatches from, or clear it with `null`. The depot must belong to the
+   * caller's wholesale store.
+   *
+   * Auth: store team with `store:settings.manage`.
+   * Errors: 400 invalid_input (body is not `{ region_id }`); 400 invalid_region; 401 unauthorized; 403 forbidden;
+   * 404 depot_not_found.
+   */
+  async updateDepot(id: string, input: { region_id: string | null }, options?: RequestOptions): Promise<DepotRegion> {
+    return this.client.patch<DepotRegion>(`/listings/wholesale/store/depots/${id}`, input, options)
   }
 
   /** Remove a depot. */

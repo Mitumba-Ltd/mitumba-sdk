@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { APIClient } from '../client'
+import { APIClient, APIError } from '../client'
 import { WholesaleModule, WHOLESALE_STORE_HEADER, forWholesaleStore } from './wholesale'
 import { MemoryTokenStore } from '../token-store'
 
@@ -33,6 +33,83 @@ describe('WholesaleModule', () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'dep_1' })
       await wholesale.addDepot({ name: 'Nairobi Depot', city_id: 'nbi' })
       expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/store/depots', { name: 'Nairobi Depot', city_id: 'nbi' }, undefined)
+    })
+  })
+
+  describe('depot county', () => {
+    it('sends region_id when adding a depot and returns it', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'dep_1', region_id: 'nairobi' })
+      const result = await wholesale.addDepot({ name: 'Gikomba', region_id: 'nairobi', is_primary: true })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/store/depots', { name: 'Gikomba', region_id: 'nairobi', is_primary: true }, undefined)
+      expect(result).toEqual({ id: 'dep_1', region_id: 'nairobi' })
+    })
+
+    it('calls PATCH /listings/wholesale/store/depots/:id with the county', async () => {
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ id: 'dep_1', region_id: 'mombasa' })
+      const result = await wholesale.updateDepot('dep_1', { region_id: 'mombasa' })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/store/depots/dep_1', { region_id: 'mombasa' }, undefined)
+      expect(result).toEqual({ id: 'dep_1', region_id: 'mombasa' })
+    })
+
+    it('clears the county with null', async () => {
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ id: 'dep_1', region_id: null })
+      await wholesale.updateDepot('dep_1', { region_id: null })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/store/depots/dep_1', { region_id: null }, undefined)
+    })
+
+    it('passes invalid_region and depot_not_found through as an APIError', async () => {
+      vi.spyOn(apiClient, 'patch').mockRejectedValueOnce(new APIError(400, { error: 'invalid_region', message: 'Choose one of the counties.' }))
+      await expect(wholesale.updateDepot('dep_1', { region_id: 'atlantis' })).rejects.toMatchObject({ status: 400, code: 'invalid_region' })
+      vi.spyOn(apiClient, 'patch').mockRejectedValueOnce(new APIError(404, { error: 'depot_not_found', message: 'Not found.' }))
+      await expect(wholesale.updateDepot('dep_x', { region_id: null })).rejects.toMatchObject({ status: 404, code: 'depot_not_found' })
+    })
+  })
+
+  describe('quoteBaleDelivery', () => {
+    const option = {
+      quote_id: 'bdq_1',
+      carrier: 'pickup_mtaani',
+      carrier_name: 'Pickup Mtaani',
+      method: 'pickup_point',
+      per_bale: { currency: 'KES', minor_units: 45000 },
+      total: { currency: 'KES', minor_units: 90000 },
+      eta_days: { min_days: 1, max_days: 3 },
+      expires_at: '2026-12-11T10:00:00.000Z',
+      hub: { node_id: 'n1', name: 'Kilimani', address: 'Argwings Kodhek Rd', latitude: -1.29, longitude: 36.78, opening_hours: '8-6' },
+    }
+
+    it('calls POST /logistics/bale-quotes with a saved address and returns the options', async () => {
+      const answer = { options: [option], band: 'freight_50', pieces: 2, weight_kg: 45 }
+      vi.spyOn(apiClient, 'post').mockResolvedValue(answer)
+      const input = { bale_id: 'bale_1', variant_id: 'bv_1', qty: 2, address_id: 'addr_1' }
+      expect(await wholesale.quoteBaleDelivery(input)).toEqual(answer)
+      expect(apiClient.post).toHaveBeenCalledWith('/logistics/bale-quotes', input, undefined)
+    })
+
+    it('sends a destination point instead of an address', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ options: [], reason: 'not_served', pieces: 1, weight_kg: 45 })
+      const input = { bale_id: 'bale_1', variant_id: 'bv_1', qty: 1, destination: { type: 'point' as const, latitude: -1.28, longitude: 36.82, region: 'Nairobi' } }
+      await wholesale.quoteBaleDelivery(input)
+      expect(apiClient.post).toHaveBeenCalledWith('/logistics/bale-quotes', input, undefined)
+    })
+
+    it('returns an unserved or too-heavy lane as a result, with a reason', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ options: [], reason: 'too_heavy', pieces: 1, weight_kg: 120 })
+      const answer = await wholesale.quoteBaleDelivery({ bale_id: 'bale_1', variant_id: 'bv_1', qty: 1, address_id: 'addr_1' })
+      expect(answer.options).toEqual([])
+      expect(answer.reason).toBe('too_heavy')
+    })
+
+    it.each([
+      [400, 'invalid_input'],
+      [404, 'bale_not_found'],
+      [404, 'variant_not_found'],
+      [404, 'address_not_found'],
+      [409, 'origin_not_set'],
+      [409, 'bale_weight_invalid'],
+    ])('passes %i %s through as an APIError', async (status, code) => {
+      vi.spyOn(apiClient, 'post').mockRejectedValue(new APIError(status, { error: code, message: 'No.' }))
+      await expect(wholesale.quoteBaleDelivery({ bale_id: 'b', variant_id: 'v', qty: 1, address_id: 'a' })).rejects.toMatchObject({ status, code })
     })
   })
 

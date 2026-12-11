@@ -1,6 +1,7 @@
 import type { StorePermission, StoreRole } from './teams'
 import type { AttributeInput, ListingDetail } from './listings'
 import type { SearchWholesaleHit } from './search'
+import type { CheckoutMoney } from './checkouts'
 
 /** A grade as the first bales API wrote it. Grades are now attribute values (`grade:cream` ... `grade:mixed`). */
 export type BaleGrade = 'Cream' | 'A' | 'B' | 'C'
@@ -31,6 +32,8 @@ export interface WholesaleDepot {
   name: string
   address: string | null
   city_id: string | null
+  /** The county the depot dispatches from (a region id from `markets.regions`), or null when not set. */
+  region_id: string | null
   is_primary: boolean
 }
 
@@ -288,8 +291,96 @@ export interface AddDepotInput {
   name: string
   address?: string
   city_id?: string
+  /** A region id from `markets.regions('KE')` (one of the 47 counties). Omitted or null leaves it unset. */
+  region_id?: string | null
   is_primary?: boolean
 }
+
+/** What `wholesale.addDepot` and `wholesale.updateDepot` answer: the depot id and its county. */
+export interface DepotRegion {
+  id: string
+  region_id: string | null
+}
+
+/** Where bales are delivered to: a saved address, or a point with an optional region. */
+export type BaleDeliveryDestination =
+  | { type: 'address'; address_id: string }
+  | {
+      type: 'point'
+      latitude: number
+      longitude: number
+      /** A region name or id. Without one the point cannot be placed in the market. */
+      region?: string
+    }
+
+/** The bale and quantity to price, and where it goes: `address_id` or `destination`, exactly one. */
+export type BaleDeliveryQuoteInput = {
+  bale_id: string
+  variant_id: string
+  /** Whole bales, 1 to 20. */
+  qty: number
+} & (
+  | {
+      /** One of the caller's saved addresses. */
+      address_id: string
+      destination?: never
+    }
+  | { destination: BaleDeliveryDestination; address_id?: never }
+)
+
+/** The weight band a bale ships in. */
+export type BaleFreightBand = 'freight_50' | 'freight_100' | 'freight_200'
+
+/** One way to deliver the bales, priced. Pick one by `quote_id` when ordering. */
+export interface BaleDeliveryOption {
+  quote_id: string
+  /** Carrier id, e.g. `pickup_mtaani`. */
+  carrier: string
+  /** Carrier name to show the buyer. */
+  carrier_name: string
+  /** Fulfilment method, e.g. `doorstep`, `pickup_point`, `branch_collection`. New methods may appear. */
+  method: string
+  /** Delivery price of one bale. */
+  per_bale: CheckoutMoney
+  /** Delivery price of all `qty` bales. */
+  total: CheckoutMoney
+  /** Transit time in whole days; absent when the carrier gives none. */
+  eta_days?: { min_days: number; max_days: number }
+  /** ISO 8601 time after which the quote can no longer be used. */
+  expires_at: string
+  /** The collection point, for hub methods. */
+  hub?: {
+    node_id: string
+    name: string
+    address: string
+    latitude: number
+    longitude: number
+    opening_hours?: string
+  }
+}
+
+/** The bales can be delivered: one or more priced options. */
+export interface BaleDeliveryQuoted {
+  options: BaleDeliveryOption[]
+  band: BaleFreightBand
+  /** Number of bales priced. */
+  pieces: number
+  /** Weight of one bale, in kg. */
+  weight_kg: number
+  reason?: never
+}
+
+/** No delivery to offer. `not_served`: no carrier serves the lane. `too_heavy`: a bale is over the heaviest band. */
+export interface BaleDeliveryUnavailable {
+  options: []
+  reason: 'not_served' | 'too_heavy'
+  pieces: number
+  weight_kg: number
+  band?: never
+}
+
+/** The answer to `wholesale.quoteBaleDelivery`. Check `reason` to tell the two apart. */
+export type BaleDeliveryQuotes = BaleDeliveryQuoted | BaleDeliveryUnavailable
 
 // ── Bale Orders ──
 

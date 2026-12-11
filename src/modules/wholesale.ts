@@ -2,7 +2,7 @@ import { APIClient } from '../client'
 import type {
   WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
-  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, WholesaleFeedParams,
+  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
@@ -35,14 +35,51 @@ export class WholesaleModule {
     return this.client.post<{ id: string; verified?: boolean }>('/listings/wholesale/store', input, options)
   }
 
-  /** Add a depot to the wholesale store. */
-  async addDepot(input: AddDepotInput, options?: RequestOptions): Promise<{ id: string }> {
-    return this.client.post<{ id: string }>('/listings/wholesale/store/depots', input, options)
+  /**
+   * Add a depot to the wholesale store. `region_id` is the county it dispatches from, a region id from
+   * `markets.regions('KE')`; leave it out to set it later with `updateDepot`.
+   *
+   * Auth: store team with `store:settings.manage`.
+   * Errors: 400 invalid_input; 400 invalid_region (not one of the market's region ids); 401 unauthorized; 403 forbidden.
+   */
+  async addDepot(input: AddDepotInput, options?: RequestOptions): Promise<DepotRegion> {
+    return this.client.post<DepotRegion>('/listings/wholesale/store/depots', input, options)
+  }
+
+  /**
+   * Set the county a depot dispatches from, or clear it with `null`. The depot must belong to the
+   * caller's wholesale store.
+   *
+   * Auth: store team with `store:settings.manage`.
+   * Errors: 400 invalid_input (body is not `{ region_id }`); 400 invalid_region; 401 unauthorized; 403 forbidden;
+   * 404 depot_not_found.
+   */
+  async updateDepot(id: string, input: { region_id: string | null }, options?: RequestOptions): Promise<DepotRegion> {
+    return this.client.patch<DepotRegion>(`/listings/wholesale/store/depots/${id}`, input, options)
   }
 
   /** Remove a depot. */
   async removeDepot(id: string, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.delete<{ ok: true }>(`/listings/wholesale/store/depots/${id}`, undefined, options)
+  }
+
+  // ── Bale delivery ──
+
+  /**
+   * Price delivering `qty` bales of one variant to a saved address (`address_id`) or to a
+   * `destination` (an address or a point), before any order. Where the bales ship from is the bale's
+   * depot county and is never sent. Answers `{ options, band, pieces, weight_kg }`, each option with a
+   * `quote_id`, `per_bale` and `total` as `{ currency, minor_units }` and an `expires_at`. Hub methods
+   * carry the collection `hub`. When nothing can be offered the answer is `{ options: [], reason, pieces,
+   * weight_kg }` with `reason` `'not_served'` (no carrier serves the lane) or `'too_heavy'`; that is a
+   * result, not an error. Stock is not checked here.
+   *
+   * Auth: signed in (`POST /logistics/bale-quotes`).
+   * Errors: 400 invalid_input; 401 unauthorized; 404 bale_not_found, variant_not_found, address_not_found;
+   * 409 origin_not_set (the wholesaler has not set a dispatch county; offer pickup), bale_weight_invalid.
+   */
+  async quoteBaleDelivery(input: BaleDeliveryQuoteInput, options?: RequestOptions): Promise<BaleDeliveryQuotes> {
+    return this.client.post<BaleDeliveryQuotes>('/logistics/bale-quotes', input, options)
   }
 
   // ── Bales ──

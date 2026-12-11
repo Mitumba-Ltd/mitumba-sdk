@@ -2,7 +2,7 @@ import { APIClient } from '../client'
 import type {
   WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
-  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, DepotRegion, WholesaleFeedParams,
+  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
@@ -61,6 +61,25 @@ export class WholesaleModule {
   /** Remove a depot. */
   async removeDepot(id: string, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.delete<{ ok: true }>(`/listings/wholesale/store/depots/${id}`, undefined, options)
+  }
+
+  // ── Bale delivery ──
+
+  /**
+   * Price delivering `qty` bales of one variant to a saved address (`address_id`) or to a
+   * `destination` (an address or a point), before any order. Where the bales ship from is the bale's
+   * depot county and is never sent. Answers `{ options, band, pieces, weight_kg }`, each option with a
+   * `quote_id`, `per_bale` and `total` as `{ currency, minor_units }` and an `expires_at`. Hub methods
+   * carry the collection `hub`. When nothing can be offered the answer is `{ options: [], reason, pieces,
+   * weight_kg }` with `reason` `'not_served'` (no carrier serves the lane) or `'too_heavy'`; that is a
+   * result, not an error. Stock is not checked here.
+   *
+   * Auth: signed in (`POST /logistics/bale-quotes`).
+   * Errors: 400 invalid_input; 401 unauthorized; 404 bale_not_found, variant_not_found, address_not_found;
+   * 409 origin_not_set (the wholesaler has not set a dispatch county; offer pickup), bale_weight_invalid.
+   */
+  async quoteBaleDelivery(input: BaleDeliveryQuoteInput, options?: RequestOptions): Promise<BaleDeliveryQuotes> {
+    return this.client.post<BaleDeliveryQuotes>('/logistics/bale-quotes', input, options)
   }
 
   // ── Bales ──

@@ -1,4 +1,4 @@
-import type { AddDepotInput, WholesaleDepot, BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -31,3 +31,21 @@ export type HomeIntentPlacement = Assert<Equal<WholesalePlacements['home_intent'
 // A depot's county is a region id or null; it may be left out when adding one.
 export type DepotRegionRead = Assert<Equal<WholesaleDepot['region_id'], string | null>>
 export type DepotRegionAdd = Assert<Equal<AddDepotInput['region_id'], string | null | undefined>>
+
+// Delivery quote prices are { currency, minor_units }, not KES numbers.
+export type BalePerBale = Assert<Equal<BaleDeliveryOption['per_bale'], { currency: string; minor_units: number }>>
+export type BaleTotal = Assert<Equal<BaleDeliveryOption['total'], { currency: string; minor_units: number }>>
+export type BaleEta = Assert<Equal<BaleDeliveryOption['eta_days'], { min_days: number; max_days: number } | undefined>>
+
+// An answer with a reason has no options and no band; one without has a band.
+export type NoOptionsReason = Assert<Equal<Extract<BaleDeliveryQuotes, { reason: string }>['options'], []>>
+export type ReasonValues = Assert<Equal<NonNullable<BaleDeliveryQuotes['reason']>, 'not_served' | 'too_heavy'>>
+export type QuotedBand = Assert<Equal<Exclude<BaleDeliveryQuotes, { reason: string }>['band'], 'freight_50' | 'freight_100' | 'freight_200'>>
+
+// The destination is a saved address or a destination, never both and never neither.
+export const quoteByAddress: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 'v', qty: 1, address_id: 'a' }
+export const quoteByPoint: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 'v', qty: 1, destination: { type: 'point', latitude: 0, longitude: 0 } }
+// @ts-expect-error both address_id and destination
+export const quoteByBoth: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 'v', qty: 1, address_id: 'a', destination: { type: 'address', address_id: 'a' } }
+// @ts-expect-error neither address_id nor destination
+export const quoteByNeither: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 'v', qty: 1 }

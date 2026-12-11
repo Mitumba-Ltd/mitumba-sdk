@@ -65,6 +65,54 @@ describe('WholesaleModule', () => {
     })
   })
 
+  describe('quoteBaleDelivery', () => {
+    const option = {
+      quote_id: 'bdq_1',
+      carrier: 'pickup_mtaani',
+      carrier_name: 'Pickup Mtaani',
+      method: 'pickup_point',
+      per_bale: { currency: 'KES', minor_units: 45000 },
+      total: { currency: 'KES', minor_units: 90000 },
+      eta_days: { min_days: 1, max_days: 3 },
+      expires_at: '2026-12-11T10:00:00.000Z',
+      hub: { node_id: 'n1', name: 'Kilimani', address: 'Argwings Kodhek Rd', latitude: -1.29, longitude: 36.78, opening_hours: '8-6' },
+    }
+
+    it('calls POST /logistics/bale-quotes with a saved address and returns the options', async () => {
+      const answer = { options: [option], band: 'freight_50', pieces: 2, weight_kg: 45 }
+      vi.spyOn(apiClient, 'post').mockResolvedValue(answer)
+      const input = { bale_id: 'bale_1', variant_id: 'bv_1', qty: 2, address_id: 'addr_1' }
+      expect(await wholesale.quoteBaleDelivery(input)).toEqual(answer)
+      expect(apiClient.post).toHaveBeenCalledWith('/logistics/bale-quotes', input, undefined)
+    })
+
+    it('sends a destination point instead of an address', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ options: [], reason: 'not_served', pieces: 1, weight_kg: 45 })
+      const input = { bale_id: 'bale_1', variant_id: 'bv_1', qty: 1, destination: { type: 'point' as const, latitude: -1.28, longitude: 36.82, region: 'Nairobi' } }
+      await wholesale.quoteBaleDelivery(input)
+      expect(apiClient.post).toHaveBeenCalledWith('/logistics/bale-quotes', input, undefined)
+    })
+
+    it('returns an unserved or too-heavy lane as a result, with a reason', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ options: [], reason: 'too_heavy', pieces: 1, weight_kg: 120 })
+      const answer = await wholesale.quoteBaleDelivery({ bale_id: 'bale_1', variant_id: 'bv_1', qty: 1, address_id: 'addr_1' })
+      expect(answer.options).toEqual([])
+      expect(answer.reason).toBe('too_heavy')
+    })
+
+    it.each([
+      [400, 'invalid_input'],
+      [404, 'bale_not_found'],
+      [404, 'variant_not_found'],
+      [404, 'address_not_found'],
+      [409, 'origin_not_set'],
+      [409, 'bale_weight_invalid'],
+    ])('passes %i %s through as an APIError', async (status, code) => {
+      vi.spyOn(apiClient, 'post').mockRejectedValue(new APIError(status, { error: code, message: 'No.' }))
+      await expect(wholesale.quoteBaleDelivery({ bale_id: 'b', variant_id: 'v', qty: 1, address_id: 'a' })).rejects.toMatchObject({ status, code })
+    })
+  })
+
   describe('removeDepot', () => {
     it('calls DELETE /listings/wholesale/store/depots/:id', async () => {
       vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })

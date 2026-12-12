@@ -37,6 +37,20 @@ export interface WholesaleDepot {
   is_primary: boolean
 }
 
+/**
+ * The price per kg of a bale or variant delivered to the signed-in buyer's default address county:
+ * (the variant's price + the cheapest freight of one bale to that county) / the variant's kg, to the
+ * nearest whole KES. Shown as `≈ KES {per_kg_kes}/kg delivered to {county_name}`.
+ */
+export interface BaleLandedPrice {
+  /** The delivered price per kg, in whole KES. */
+  per_kg_kes: number
+  /** The cheapest freight of one bale to the county, in whole KES. */
+  freight_kes: number
+  /** The county's name as shown: `Kisumu`. */
+  county_name: string
+}
+
 export interface Bale {
   id: string
   store_id: string
@@ -69,6 +83,12 @@ export interface Bale {
   variant_count: number
   /** The cheapest variant's price per kg, in whole KES. */
   price_per_kg: number | null
+  /**
+   * The cheapest variant's delivered price per kg to the caller's default address county. Null when
+   * signed out, with no default address or county, for a pickup-only bale, a lane with no carrier, or
+   * when the estimate is unavailable: then show `price_per_kg` alone.
+   */
+  landed: BaleLandedPrice | null
   /** The bale's grade value, or the cheapest variant's: `grade:a`. */
   grade_value_id: string | null
   status: BaleStatus
@@ -129,6 +149,8 @@ export interface BaleVariant {
   est_pieces_max: number | null
   price_per_kg: number | null
   price_per_piece: number | null
+  /** This variant's delivered price per kg to the caller's default address county; null as `Bale.landed`. */
+  landed: BaleLandedPrice | null
   status: BaleVariantStatus
 }
 
@@ -263,7 +285,8 @@ export interface WholesaleFeedParams {
   max_price?: number
   min_weight?: number
   max_weight?: number
-  sort?: 'newest' | 'price_asc' | 'price_desc'
+  /** `landed`: the cheapest delivered price per kg first, among the newest 100 bales, where the caller's county is known; otherwise the newest first. */
+  sort?: 'newest' | 'price_asc' | 'price_desc' | 'landed'
   /** Up to 48. */
   limit?: number
   offset?: number
@@ -592,14 +615,19 @@ export interface WholesalePlacements {
 /** Why the Home strip is shown to someone. For that person only. */
 export type WholesaleForYouReason = 'business_buyer' | 'bale_orders' | 'seller' | 'similar_purchases' | 'follows_wholesaler'
 
+/** A card on the Home strip: the search card with its delivered price per kg, ranked by it within its fit where it is known. */
+export interface WholesaleForYouBale extends SearchWholesaleHit {
+  landed: BaleLandedPrice | null
+}
+
 /** The Home strip of bales for the signed-in caller (`GET /listings/wholesale/for-you`). */
 export interface WholesaleForYou {
   /** False when there is nothing to show: no signal, no live bale, or the placement is off. `reasons` and `bales` are then empty. */
   show: boolean
   /** Why it is shown, strongest first. */
   reasons: WholesaleForYouReason[]
-  /** Up to 8 bale cards, the same shape as a search's `wholesale.data`. */
-  bales: SearchWholesaleHit[]
+  /** Up to 8 bale cards: a search's `wholesale.data` card with the delivered price per kg. */
+  bales: WholesaleForYouBale[]
 }
 
 /** The light profile of someone who buys bales. It is not a seller account. */

@@ -6,6 +6,8 @@ import type {
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
+  BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerms, BaleQuote, CreateBaleQuoteRequestInput, StoreBaleQuoteRequest,
+  StoreBaleQuoteRequestsParams, SendBaleQuoteInput, BaleFulfillment,
   RequestOptions,
 } from '../types'
 
@@ -280,6 +282,11 @@ export class WholesaleModule {
    * 409 bale_quote_expired, bale_quote_claimed, delivery_unavailable; 503 delivery_unavailable;
    * 409 not_enough_stock (with `available`), buyer_profile_required (an order of
    * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_kes`).
+   *
+   * With `quote_id` the order is placed from a quote (see `acceptQuote`): the quote's variant, quantity and unit
+   * price are used, the request closes and the other quotes are superseded. Further errors: 404 quote_not_found;
+   * 409 quote_expired, quote_superseded, quote_taken (an order already holds it), request_closed;
+   * 422 quote_mismatch (bale, variant or quantity differ from the quote); 400 fulfilment_not_offered.
    */
   async createBaleOrder(input: CreateBaleOrderInput, options?: RequestOptions): Promise<CreatedBaleOrder> {
     return this.client.post<CreatedBaleOrder>('/listings/bale-orders', input, options)
@@ -308,6 +315,95 @@ export class WholesaleModule {
    */
   async transitionBaleOrder(id: string, action: BaleOrderAction, options?: RequestOptions): Promise<{ ok: true; status: BaleOrderStatus }> {
     return this.client.post<{ ok: true; status: BaleOrderStatus }>(`/listings/bale-orders/${id}/transition`, { action }, options)
+  }
+
+  // ── Requests for quotes ──
+
+  /**
+   * Ask for quotes on bales (buyer). With `bale_id` the bale's wholesaler is asked; with `category_id` (a node of
+   * the bale tree, optionally with a `grade`) up to 5 wholesalers stocking it are asked, never the caller's own
+   * stores. A request is open for 7 days; a caller may have 5 open at once.
+   *
+   * Auth: signed in.
+   * Errors: 400 invalid_input, invalid_needed_by, county_unknown (the address's county is not known), bale_unavailable,
+   * own_bale, variant_unavailable, variant_required (kg on a bale with several variants); 401 unauthorized;
+   * 404 address_not_found, category_not_found; 409 too_many_requests, buyer_profile_required (an estimated value of
+   * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_kes`); 422 no_wholesalers.
+   */
+  async requestQuotes(input: CreateBaleQuoteRequestInput, options?: RequestOptions): Promise<BaleQuoteRequest> {
+    return this.client.post<BaleQuoteRequest>('/listings/bale-requests', input, options)
+  }
+
+  /** The caller's quote requests, newest first, with counts. Auth: signed in. Errors: 401 unauthorized. */
+  async myQuoteRequests(options?: RequestOptions): Promise<{ data: BaleQuoteRequest[] }> {
+    return this.client.get<{ data: BaleQuoteRequest[] }>('/listings/bale-requests/mine', undefined, options)
+  }
+
+  /**
+   * One of the caller's requests with its quotes (cheapest first) and the wholesalers asked.
+   *
+   * Auth: the buyer who asked. Errors: 401 unauthorized; 404 request_not_found.
+   */
+  async quoteRequest(id: string, options?: RequestOptions): Promise<BaleQuoteRequestDetail> {
+    return this.client.get<BaleQuoteRequestDetail>(`/listings/bale-requests/${encodeURIComponent(id)}`, undefined, options)
+  }
+
+  /**
+   * Cancel an open request; its live quotes end.
+   *
+   * Auth: the buyer who asked. Errors: 401 unauthorized; 404 request_not_found; 409 request_closed.
+   */
+  async cancelQuoteRequest(id: string, options?: RequestOptions): Promise<{ id: string; status: 'cancelled' }> {
+    return this.client.post<{ id: string; status: 'cancelled' }>(`/listings/bale-requests/${encodeURIComponent(id)}/cancel`, {}, options)
+  }
+
+  /**
+   * Check a quote can be ordered and get its terms. This places no order: place it with
+   * `createBaleOrder({ bale_id, variant_id, qty, fulfillment, quote_id, ... })`, with a delivery quote for courier,
+   * so the stock hold and payment work as for any bale order. `fulfillment` checks that the quote offers it.
+   *
+   * Auth: the buyer who asked. Errors: 400 invalid_input, fulfilment_not_offered; 401 unauthorized; 404 quote_not_found;
+   * 409 quote_expired, quote_superseded, quote_taken, request_closed, not_enough_stock (with `available`).
+   */
+  async acceptQuote(quoteId: string, input?: { fulfillment?: BaleFulfillment }, options?: RequestOptions): Promise<BaleQuoteTerms> {
+    return this.client.post<BaleQuoteTerms>(`/listings/bale-quotes/${encodeURIComponent(quoteId)}/accept`, input ?? {}, options)
+  }
+
+  /**
+   * Requests sent to the caller's wholesale store. The buyer is shown by name, business name and county only.
+   *
+   * Auth: store team with `store:orders.read` (name the store with `forWholesaleStore` when on several teams).
+   * Errors: 400 invalid_input, no_store, store_required; 401 unauthorized; 403 store_forbidden.
+   */
+  async quoteRequestsForStore(params?: StoreBaleQuoteRequestsParams, options?: RequestOptions): Promise<{ data: StoreBaleQuoteRequest[]; limit: number; offset: number }> {
+    return this.client.get<{ data: StoreBaleQuoteRequest[]; limit: number; offset: number }>(
+      '/listings/wholesale/requests',
+      params as unknown as Record<string, string | number | boolean | undefined>,
+      options,
+    )
+  }
+
+  /**
+   * Quote on a request, for one of the store's own live bale variants. A new quote replaces the store's earlier one.
+   *
+   * Auth: store team with `store:orders.fulfil`.
+   * Errors: 400 invalid_input, invalid_validity (24 to 168 hours), variant_unavailable, below_minimum, no_store,
+   * store_required; 401 unauthorized; 403 store_forbidden, step_up_required; 404 request_not_found (also for a request
+   * not sent to this store); 409 request_closed, not_enough_stock; 422 quote_mismatch (not the bale or category asked
+   * for), above_listing_price (with `listing_kes`; send `allow_above_listing` to quote higher).
+   */
+  async sendQuote(requestId: string, input: SendBaleQuoteInput, options?: RequestOptions): Promise<BaleQuote> {
+    return this.client.post<BaleQuote>(`/listings/wholesale/requests/${encodeURIComponent(requestId)}/quote`, input, options)
+  }
+
+  /**
+   * Decline a request, with an optional note to the buyer. Takes back the store's live quote on it.
+   *
+   * Auth: store team with `store:orders.fulfil`.
+   * Errors: 400 invalid_input; 401 unauthorized; 403 store_forbidden, step_up_required; 404 request_not_found; 409 request_closed.
+   */
+  async declineQuoteRequest(requestId: string, input?: { note?: string }, options?: RequestOptions): Promise<{ id: string; target_status: 'declined' }> {
+    return this.client.post<{ id: string; target_status: 'declined' }>(`/listings/wholesale/requests/${encodeURIComponent(requestId)}/decline`, input ?? {}, options)
   }
 
   // ── Earnings ──

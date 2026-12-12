@@ -1,4 +1,4 @@
-import type { Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleBlock, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { BaleQuote, BaleQuoteFulfilment, BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteForBuyer, BaleQuoteStatus, StoreBaleQuoteRequest, SendBaleQuoteInput, CreateBaleQuoteRequestInput, Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleBlock, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -78,3 +78,13 @@ export type LandedOnSearchHit = Assert<Equal<SearchWholesaleHit['landed'], BaleL
 export type LandedOnSearchBlock = Assert<Equal<NonNullable<SearchWholesaleBlock['data'][number]['landed']>, BaleLandedPrice>>
 export type LandedOnSearchStrip = Assert<Equal<NonNullable<SearchWholesaleStrip['bales'][number]['landed']>, BaleLandedPrice>>
 export type FeedSortLanded = Assert<'landed' extends NonNullable<WholesaleFeedParams['sort']> ? true : false>
+
+// Requests for quotes: an order may name the quote it is placed from; a store never sees the buyer's phone or address.
+export type OrderQuoteId = Assert<Equal<CreateBaleOrderInput['quote_id'], string | undefined>>
+export type DetailQuotes = Assert<Equal<BaleQuoteRequestDetail['quotes'], BaleQuoteForBuyer[]>>
+export type ListQuoteCount = Assert<Equal<BaleQuoteRequest['quotes'], number | null>>
+export type QuoteFulfilment = Assert<Equal<BaleQuote['fulfilment'], BaleQuoteFulfilment>>
+export type QuoteStates = Assert<Equal<BaleQuoteStatus, 'live' | 'accepted' | 'replaced' | 'superseded' | 'expired'>>
+export type StoreBuyer = Assert<Equal<keyof StoreBaleQuoteRequest['buyer'], 'display_name' | 'business_name' | 'county'>>
+export type QuoteValidity = Assert<Equal<SendBaleQuoteInput['validity_hours'], number>>
+export type RequestGrade = Assert<Equal<CreateBaleQuoteRequestInput['grade'], 'Cream' | 'A' | 'B' | 'C' | undefined>>

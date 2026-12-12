@@ -596,6 +596,12 @@ export interface CreateBaleOrderInput {
   delivery_quote_id?: string
   /** The buyer's saved address to deliver to. Required for 'courier'; not allowed for 'pickup'. */
   address_id?: string
+  /**
+   * Order from a quote the caller received (see `wholesale.acceptQuote`). The order then takes the quote's
+   * variant, quantity and unit price; `variant_id` and `qty`, when sent, must match the quote, and
+   * `fulfillment` must be one the quote offers.
+   */
+  quote_id?: string
 }
 
 /** Which bale placements are on: each can be switched off by an operator. */
@@ -703,4 +709,163 @@ export interface CreatedBaleOrder {
   amount_due_kes: number
   /** KES of freight within mount_due_kes; null for pickup. */
   freight_kes: number | null
+}
+
+// -- Requests for quotes --
+
+/** Where a quote request is: `expired` once its 7 days pass, whether or not anything has written it. */
+export type BaleQuoteRequestStatus = 'open' | 'accepted' | 'cancelled' | 'expired'
+
+/** `bale`: asked on one bale (goes to its wholesaler). `category`: asked for bales of a category (up to 5 wholesalers). */
+export type BaleQuoteRequestKind = 'bale' | 'category'
+
+/** Where a quote is: `expired` once past `valid_until` or when its request has ended. */
+export type BaleQuoteStatus = 'live' | 'accepted' | 'replaced' | 'superseded' | 'expired'
+
+/** What the wholesaler offers to do with the bales. */
+export type BaleQuoteFulfilment = 'pickup' | 'courier' | 'both'
+
+/** A wholesaler's answer to one request, as the store sees it. */
+export type BaleQuoteTargetStatus = 'pending' | 'quoted' | 'declined' | 'closed'
+
+/** A quote: a unit price per bale for one bale variant of the wholesaler's. */
+export interface BaleQuote {
+  id: string
+  request_id: string
+  store_id: string
+  bale_id: string
+  variant_id: string
+  qty: number
+  /** Whole KES per bale. May be above the bale's listed price. */
+  unit_kes: number
+  /** unit_kes � qty. */
+  total_kes: number
+  fulfilment: BaleQuoteFulfilment
+  note: string | null
+  /** ISO time. */
+  valid_until: string
+  status: BaleQuoteStatus
+  created_at: string
+}
+
+/** A quote as the buyer reads it on their request. */
+export interface BaleQuoteForBuyer extends BaleQuote {
+  store: { id: string; name: string; slug: string; verified: boolean }
+  bale_title: string
+  /** A link into the existing conversation with the store, e.g. `/inbox?resolve=general&storeId=�`. */
+  message_url: string
+}
+
+/** A request for quotes. */
+export interface BaleQuoteRequest {
+  id: string
+  kind: BaleQuoteRequestKind
+  status: BaleQuoteRequestStatus
+  /** The bale's title or the category's name. */
+  subject: string
+  bale_id: string | null
+  variant_id: string | null
+  category_id: string | null
+  /** A grade value such as `grade:a`, when one was asked for. */
+  grade_value_id: string | null
+  qty_bales: number
+  /** The kilograms the buyer asked for, when they asked in kg. */
+  qty_kg: number | null
+  destination_county: string
+  /** YYYY-MM-DD. */
+  needed_by: string
+  note: string | null
+  /** Whole KES: the estimate the business-profile rule was applied to. */
+  est_value_kes: number
+  expires_at: string
+  created_at: string
+  accepted_quote_id: string | null
+  /** How many wholesalers were asked (null where not counted). */
+  targets: number | null
+  /** How many quotes it has had, replaced ones aside (null where not counted). */
+  quotes: number | null
+  live_quotes: number | null
+  /** The order placed from the accepted quote while it holds it, else null. */
+  order_id: string | null
+}
+
+/** A request with its quotes and the wholesalers it went to, for the buyer. */
+export interface BaleQuoteRequestDetail extends Omit<BaleQuoteRequest, 'quotes'> {
+  /** Cheapest first. Replaced quotes are left out. */
+  quotes: BaleQuoteForBuyer[]
+  wholesalers: Array<{ store_id: string; name: string; status: BaleQuoteTargetStatus; decline_note: string | null; message_url: string }>
+}
+
+/**
+ * Ask for quotes. Name either a `bale_id` (its wholesaler is asked) or a `category_id` of the bale tree (up to 5
+ * wholesalers stocking it are asked). Give `qty` in bales, or `kg` for a named bale (turned into bales by the
+ * variant's weight, rounded up).
+ */
+export interface CreateBaleQuoteRequestInput {
+  bale_id?: string
+  variant_id?: string
+  category_id?: string
+  /** With a category only. */
+  grade?: 'Cream' | 'A' | 'B' | 'C'
+  qty?: number
+  kg?: number
+  /** A saved address of the caller: its county is the destination. */
+  address_id: string
+  /** YYYY-MM-DD, today to a year away. */
+  needed_by: string
+  note?: string
+}
+
+/** What an order from a quote takes: pass `quote_id`, `bale_id`, `variant_id` and `qty` to `createBaleOrder`. */
+export interface BaleQuoteTerms {
+  quote_id: string
+  request_id: string
+  bale_id: string
+  variant_id: string
+  qty: number
+  unit_kes: number
+  total_kes: number
+  fulfilment: BaleQuoteFulfilment
+  valid_until: string
+  /** Bales of the variant left now. */
+  available: number
+}
+
+/** A request as the targeted store sees it: never the buyer's phone or address. */
+export interface StoreBaleQuoteRequest extends Omit<BaleQuoteRequest, 'targets' | 'quotes' | 'live_quotes' | 'order_id'> {
+  targets: null
+  quotes: null
+  live_quotes: null
+  order_id: null
+  buyer: { display_name: string; business_name: string | null; county: string }
+  target_status: BaleQuoteTargetStatus
+  decline_note: string | null
+  /** The store's current quote on it (not replaced ones), or null. */
+  my_quote: BaleQuote | null
+  /** Whether the store can still quote or decline. */
+  can_answer: boolean
+}
+
+export interface StoreBaleQuoteRequestsParams {
+  /** `open` (default): can still be answered. */
+  status?: 'open' | 'quoted' | 'declined' | 'closed' | 'all'
+  kind?: BaleQuoteRequestKind
+  /** One request by id. */
+  id?: string
+  limit?: number
+  offset?: number
+}
+
+/** A quote from the store, on one of its own live bale variants. */
+export interface SendBaleQuoteInput {
+  variant_id: string
+  qty: number
+  /** Whole KES per bale. */
+  unit_kes: number
+  fulfilment: BaleQuoteFulfilment
+  /** 24 to 168 hours; it never lasts past the request. */
+  validity_hours: number
+  /** Needed to quote above the variant's listed price. */
+  allow_above_listing?: boolean
+  note?: string
 }

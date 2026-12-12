@@ -759,6 +759,38 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - Store views (the store team) add `freight_reimbursement_kes` and `parcel_step`: `handover` (counter carrier: record the waybill and fare), `ready` (API carrier: mark the parcel ready), `wait` (the parcel is not open yet), or null.
 - **Dispatch.** `POST /listings/bale-orders/:id/transition` with `dispatch` answers `409 follows_parcel` for a courier order: the parcel moves the order.
 - **SDK:** `wholesale.createBaleOrder` (`CreateBaleOrderInput.delivery_quote_id`, `address_id`; `CreatedBaleOrder.freight_kes`); `BaleOrder.freight_kes`, `delivery`, `parcel`, `parcel_step`, `freight_reimbursement_kes`; `BaleOrderDelivery`, `BaleOrderParcel`, `BaleOrderParcelStatus`, `BaleParcelStep`.
+
+### Requests for quotes
+
+A buyer asks wholesalers for a price on bales; each answers with a quote or declines. The order from a quote is a normal bale order.
+
+- **Ask.** `POST /listings/bale-requests` (authenticated) takes `{ bale_id?, variant_id?, category_id?, grade?, qty?, kg?, address_id, needed_by, note? }`.
+  - Name either `bale_id` (that bale's wholesaler is asked) or `category_id`, a node of the bale tree. For a category, up to 5 wholesalers with live bales in it are asked: the most live bales first, then verified, then STI, then the newest bale. The caller's own stores are never asked. `grade` (`Cream`, `A`, `B`, `C`) goes with a category only.
+  - Give `qty` in bales, or `kg` for a named bale: bales = kg / the variant's weight, rounded up (`variant_id` is needed when the bale has several variants).
+  - `address_id` is a saved address of the caller; its county is the destination. `needed_by` is `YYYY-MM-DD`, today to a year away.
+  - `est_value_kes` is the variant's price × the quantity for a bale, or the quantity × the cheapest live price per kg in the category × that bale's weight. From `BALE_BUYER_PROFILE_FROM_KES` it needs the business buyer profile.
+  - A request is open for 7 days. A caller may have 5 open.
+  - `201` returns a `BaleQuoteRequest`: `{ id, kind, status, subject, bale_id, variant_id, category_id, grade_value_id, qty_bales, qty_kg, destination_county, needed_by, note, est_value_kes, expires_at, created_at, accepted_quote_id, targets, quotes, live_quotes, order_id }`. `status` is `open`, `accepted`, `cancelled` or `expired`; an open request past `expires_at` reads as `expired`.
+  - Errors: `400 invalid_input`, `invalid_needed_by`, `county_unknown`, `bale_unavailable`, `own_bale`, `variant_unavailable`, `variant_required`; `404 address_not_found`, `category_not_found`; `409 too_many_requests`, `buyer_profile_required` (with `from_kes`); `422 no_wholesalers`.
+- **Read.** `GET /listings/bale-requests/mine` returns `{ data: BaleQuoteRequest[] }`, newest first. `GET /listings/bale-requests/:id` returns the request with `quotes` and `wholesalers`. `quotes` is cheapest first, each with `store: { id, name, slug, verified }`, `bale_title` and `message_url` (a link into the existing conversation with the store). `wholesalers` is `[{ store_id, name, status, decline_note, message_url }]`. Only the buyer who asked can read it: others get `404 request_not_found`.
+- **Cancel.** `POST /listings/bale-requests/:id/cancel` returns `{ id, status: 'cancelled' }`, and live quotes end. `409 request_closed` when the request has ended.
+- **Quotes.** `{ id, request_id, store_id, bale_id, variant_id, qty, unit_kes, total_kes, fulfilment, note, valid_until, status, created_at }`. `fulfilment` is `pickup`, `courier` or `both`. `status` is `live`, `accepted`, `replaced` (the store sent a newer one), `superseded` (another quote was chosen, or the request was cancelled) or `expired`. A live quote past `valid_until`, or whose request ended, reads as `expired`.
+- **Accept.** `POST /listings/bale-quotes/:id/accept` (optional `{ fulfillment }`) checks the quote and returns `{ quote_id, request_id, bale_id, variant_id, qty, unit_kes, total_kes, fulfilment, valid_until, available }`. It places no order.
+  - The order is placed with `POST /listings/bale-orders` and `quote_id`. The order takes the quote's variant, quantity and unit price, even if the listed price has changed since. `variant_id` and `qty`, when sent, must match the quote. Delivery, the 30-minute hold, the stock check, payment and fees are those of any bale order.
+  - The first order from a quote closes the request and supersedes the other quotes. If that order is cancelled or its hold ends unpaid, the quote can be ordered again while it is valid.
+  - Errors (accept and order): `400 fulfilment_not_offered`; `404 quote_not_found`; `409 quote_expired`, `quote_superseded`, `quote_taken` (an active order holds it), `request_closed`, `not_enough_stock` (with `available`); `422 quote_mismatch` (order only).
+- **Store.** For the store's team. Name the store with `X-Mitumba-Wholesale-Store-Id` when on several teams.
+  - `GET /listings/wholesale/requests?status=&kind=&id=&limit=&offset=` (`store:orders.read`). `status` is `open` (the default: can still be answered), `quoted`, `declined`, `closed` or `all`. Each request adds `buyer: { display_name, business_name, county }` (never a phone or an address), `target_status` (`pending`, `quoted`, `declined`, `closed`), `decline_note`, `my_quote` and `can_answer`. Requests not sent to the store are not listed.
+  - `POST /listings/wholesale/requests/:id/quote` (`store:orders.fulfil`) takes `{ variant_id, qty, unit_kes, fulfilment, validity_hours, allow_above_listing?, note? }` and returns the quote (`201`).
+    - The variant must be one of the store's live bales, in the category (and grade) asked, or the bale (and variant) asked.
+    - `validity_hours` is 24 to 168, cut short at the request's expiry.
+    - A price above the variant's listed price needs `allow_above_listing: true`.
+    - A new quote replaces the store's earlier one.
+    - Errors: `400 invalid_validity`, `variant_unavailable`, `below_minimum`; `404 request_not_found` (also for a request not sent to the store); `409 request_closed`, `not_enough_stock`; `422 quote_mismatch`, `above_listing_price` (with `listing_kes`).
+  - `POST /listings/wholesale/requests/:id/decline` (`store:orders.fulfil`) takes `{ note? }` and returns `{ id, target_status: 'declined' }`. It takes back the store's live quote. A store that declined may quote later while the request is open.
+- **Notifications:** `bale_request.received` (store team), `bale_request.quote_received` and `bale_request.expired` (buyer), `bale_request.quote_accepted` and `bale_request.quote_superseded` (store team).
+- **SDK:** `wholesale.requestQuotes`, `myQuoteRequests`, `quoteRequest`, `cancelQuoteRequest`, `acceptQuote`, `quoteRequestsForStore`, `sendQuote`, `declineQuoteRequest`; `CreateBaleOrderInput.quote_id`.
+
 ### Finding bales
 
 - **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, search_bulk, search_category, home_intent, seller_restock }` booleans (public). An operator can switch each one off.

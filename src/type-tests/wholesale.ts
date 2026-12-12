@@ -1,4 +1,4 @@
-import type { BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -23,7 +23,7 @@ export type StripOnResponse = Assert<Equal<SearchResponse['wholesale_strip'], Se
 export type CategoryPlacement = Assert<Equal<WholesalePlacements['search_category'], boolean>>
 
 // The Home strip: reasons are for the caller, bales are the search card shape, and the placement is a boolean.
-export type ForYouBales = Assert<Equal<WholesaleForYou['bales'], SearchWholesaleHit[]>>
+export type ForYouBales = Assert<Equal<WholesaleForYou['bales'], WholesaleForYouBale[]>>
 export type ForYouShow = Assert<Equal<WholesaleForYou['show'], boolean>>
 export type ForYouReasons = Assert<Equal<WholesaleForYou['reasons'][number], 'business_buyer' | 'bale_orders' | 'seller' | 'similar_purchases' | 'follows_wholesaler'>>
 export type HomeIntentPlacement = Assert<Equal<WholesalePlacements['home_intent'], boolean>>
@@ -64,3 +64,15 @@ export type ParcelSteps = Assert<Equal<BaleParcelStep, 'handover' | 'ready' | 'w
 export type CreatedFreight = Assert<Equal<CreatedBaleOrder['freight_kes'], number | null>>
 export type QuoteIdOptional = Assert<Equal<CreateBaleOrderInput['delivery_quote_id'], string | undefined>>
 export type AddressIdOptional = Assert<Equal<CreateBaleOrderInput['address_id'], string | undefined>>
+
+// The delivered price per kg is { per_kg_kes, freight_kes, county_name } or null, on a card, a variant and a Home strip card.
+export type LandedShape = Assert<Equal<BaleLandedPrice, { per_kg_kes: number; freight_kes: number; county_name: string }>>
+export type LandedOnBale = Assert<Equal<Bale['landed'], BaleLandedPrice | null>>
+export type LandedOnVariant = Assert<Equal<BaleVariant['landed'], BaleLandedPrice | null>>
+export type LandedOnDetail = Assert<Equal<BaleDetail['variants'][number]['landed'], BaleLandedPrice | null>>
+export type LandedOnFeed = Assert<Equal<BaleFeedItem['landed'], BaleLandedPrice | null>>
+export type LandedOnRestock = Assert<Equal<RestockList['data'][number]['landed'], BaleLandedPrice | null>>
+export type LandedOnForYou = Assert<Equal<WholesaleForYou['bales'][number]['landed'], BaleLandedPrice | null>>
+// A search's bale card has no delivered price.
+export type NoLandedOnSearchHit = Assert<'landed' extends keyof SearchWholesaleHit ? false : true>
+export type FeedSortLanded = Assert<'landed' extends NonNullable<WholesaleFeedParams['sort']> ? true : false>

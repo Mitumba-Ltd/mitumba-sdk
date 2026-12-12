@@ -714,14 +714,15 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - `PATCH /listings/bales/:id/variants` takes `{ variants: [{ id, price?, stock_quantity?, min_order?, sku?, weight_kg?, est_pieces_min?, est_pieces_max?, status? }] }`.
   - `POST` and `DELETE /listings/bales/:id/option-values/:valueId/image` add or remove an option value's photo (multipart `file`).
 - **Reading.**
-  - `GET /listings/bales/:id` returns the bale's fields, `category_path`, `available`, `price_per_kg`, `options` (values with `image_url` and a grade's `line`), `variants` (with `available`, `price_per_kg` and `price_per_piece`), `details` (rows with a grade's `line`), `attributes`, `images` and `store`.
+  - `GET /listings/bales/:id` returns the bale's fields, `category_path`, `available`, `price_per_kg`, `landed`, `options` (values with `image_url` and a grade's `line`), `variants` (with `available`, `price_per_kg`, `price_per_piece` and `landed`), `details` (rows with a grade's `line`), `attributes`, `images` and `store`.
   - Lists carry the same fields without options, variants and details.
+  - **Landed price.** `landed` on a bale and on each variant is `{ per_kg_kes, freight_kes, county_name }` or `null`. For a signed-in caller with a default saved address whose county is known, it is (the variant's price + the cheapest freight of one bale to that county) / the variant's `weight_kg`, rounded to the nearest whole KES; `freight_kes` is that freight in whole KES. A bale's `landed` is its cheapest variant's, the one `price_per_kg` is taken from. It is `null` when signed out, with no default address or an unknown county, for a bale whose depot has no county (pickup only), when no carrier serves the lane, and when the estimate is unavailable. A read never fails because of it. The SDK type is `BaleLandedPrice`.
   - The earlier fields (`category` name, `grade`, `bale_type`, `weight_kg`, `origin`, `est_pieces`) are still returned, taken from the cheapest variant on sale.
 - **Feed.** `GET /listings/wholesale/feed` takes:
   - `category`: an id or slug, matching its whole branch.
   - Attribute filters: `grade`, `origin`, `bale_type`, `season`, `size_spread`, `labels`. Each takes slugs, labels or common spellings joined by commas. `grade` also takes `Cream`, `A`, `B` and `C`. A value that matches nothing matches no bale.
   - `min_price`, `max_price`, `min_weight`, `max_weight`, `city_id`, `q`.
-  - `sort`: `newest`, `price_asc` or `price_desc`.
+  - `sort`: `newest`, `price_asc`, `price_desc` or `landed`. `landed` ranks the newest 100 matching bales by `landed.per_kg_kes`, cheapest first, bales with no `landed` after them, then pages with `limit` and `offset`. Where the caller's county is not known it is the same as `newest`.
   - `limit` (up to 48) and `offset`.
 - **Orders.**
   - `POST /listings/bale-orders` takes `{ bale_id, variant_id?, qty?, fulfillment }`. `variant_id` is needed when the bale has more than one variant on sale. The quantity defaults to the variant's minimum.
@@ -772,13 +773,13 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
 - **For you.** `GET /listings/wholesale/for-you` (authenticated) returns `{ show, reasons, bales }`.
   - `show` is false, with empty `reasons` and `bales`, when the caller shows no resale intent, no bale is live, or `home_intent` is off.
   - `reasons` lists why it is shown, strongest first: `business_buyer`, `bale_orders`, `seller`, `similar_purchases`, `follows_wholesaler`. They are for the caller only.
-  - `bales` holds up to 8 cards of the same shape as `wholesale.data`, ranked by fit, then wholesaler trust, newest first, and bales with nothing on sale last.
+  - `bales` holds up to 8 cards of the same shape as `wholesale.data`, each with `landed` (`BaleLandedPrice | null`, see the bale page). Where the caller's county is known they are ranked by fit, then by `landed.per_kg_kes` (cheapest first, no `landed` last), then wholesaler trust, newest first, and bales with nothing on sale last. Elsewhere: fit, trust, newest first, nothing on sale last.
   - Errors: `401 unauthorized` when not signed in.
 - **Business buyers.** `GET /listings/wholesale/buyer-profile` returns `{ profile }`, null when none. `PUT` takes `{ business_name, county?, sells_at? }`.
   - The profile is not a seller account.
   - A bale order of KES 100,000 or more needs one: `409 buyer_profile_required` with `from_kes`.
 - **Restock.** `GET /listings/stores/:storeId/restock` (`store:listings.read`) returns `{ enabled, reason, categories, data }`.
-  - `data` holds up to 24 bale summaries with `image_url` and `store`, on the bale categories that restock what the shop sells. Sold pieces count most.
+  - `data` holds up to 24 bale summaries with `image_url`, `store` and `landed`, on the bale categories that restock what the shop sells. Sold pieces count most. Within a category, where the caller's county is known, the cheapest `landed.per_kg_kes` comes first.
   - `reason` is `what_you_sell`, or `new_shop` for a shop with no pieces yet, which gets the newest bales.
   - `enabled` is false, with an empty list, when `seller_restock` is off.
 - **SDK:** `wholesale.placements`, `forYou`, `buyerProfile`, `saveBuyerProfile`, `restock`; `SearchResponse.wholesale`, `SearchResponse.wholesale_strip`; `WholesaleForYou`; `BALE_BUYER_PROFILE_FROM_KES`.

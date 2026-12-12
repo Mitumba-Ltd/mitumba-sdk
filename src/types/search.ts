@@ -1,4 +1,5 @@
 import type { AttributeFilters, Audience, Condition, Listing } from './listings'
+import type { BaleLandedPrice } from './wholesale'
 
 export interface SearchParams {
   /**
@@ -126,6 +127,13 @@ export interface SearchWholesaleHit {
   weight_kg: number | null
   price_per_kg: number | null
   image_url: string | null
+  /**
+   * The delivered price per kg to the signed-in caller's default address county, on the cheapest
+   * variant on sale (the one price_per_kg is taken from). Null when signed out, with no default
+   * address or an unknown county, for a pickup-only bale, when no carrier serves the lane, and when
+   * the estimate is unavailable. Search never fails because of it.
+   */
+  landed?: BaleLandedPrice | null
   store: { name: string; verified: boolean }
 }
 

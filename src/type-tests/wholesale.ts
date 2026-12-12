@@ -1,4 +1,4 @@
-import type { Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleBlock, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -73,6 +73,8 @@ export type LandedOnDetail = Assert<Equal<BaleDetail['variants'][number]['landed
 export type LandedOnFeed = Assert<Equal<BaleFeedItem['landed'], BaleLandedPrice | null>>
 export type LandedOnRestock = Assert<Equal<RestockList['data'][number]['landed'], BaleLandedPrice | null>>
 export type LandedOnForYou = Assert<Equal<WholesaleForYou['bales'][number]['landed'], BaleLandedPrice | null>>
-// A search's bale card has no delivered price.
-export type NoLandedOnSearchHit = Assert<'landed' extends keyof SearchWholesaleHit ? false : true>
+// A search's bale card (the bulk block and the category strip) carries the delivered price when the server sends it.
+export type LandedOnSearchHit = Assert<Equal<SearchWholesaleHit['landed'], BaleLandedPrice | null | undefined>>
+export type LandedOnSearchBlock = Assert<Equal<NonNullable<SearchWholesaleBlock['data'][number]['landed']>, BaleLandedPrice>>
+export type LandedOnSearchStrip = Assert<Equal<NonNullable<SearchWholesaleStrip['bales'][number]['landed']>, BaleLandedPrice>>
 export type FeedSortLanded = Assert<'landed' extends NonNullable<WholesaleFeedParams['sort']> ? true : false>

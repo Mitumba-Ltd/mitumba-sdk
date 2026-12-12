@@ -725,7 +725,7 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - `limit` (up to 48) and `offset`.
 - **Orders.**
   - `POST /listings/bale-orders` takes `{ bale_id, variant_id?, qty?, fulfillment }`. `variant_id` is needed when the bale has more than one variant on sale. The quantity defaults to the variant's minimum.
-  - It answers `201 { id, variant_id, qty, total_kes, bpf_kes, amount_due_kes, pay_by }`.
+  - It answers `201 { id, variant_id, qty, total_kes, bpf_kes, amount_due_kes, freight_kes, pay_by }`.
   - Unpaid orders hold their bales for 30 minutes. `pay_by` is when the hold ends: pay before it with a Mitumba Pay session for the order (`source: { type: 'order', id }`). After it every payment route refuses the order (`order_not_payable`), and the buyer orders again.
   - A bale order also carries `pay_by` (null unless it awaits payment) and `hold_ended`.
   - Errors: `400 variant_required`, `variant_unavailable`, `below_minimum`; `409 not_enough_stock` (with `available`).
@@ -747,6 +747,17 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - Errors: `400 invalid_input`; `401 unauthorized`; `404 bale_not_found`, `variant_not_found`, `address_not_found`; `409 origin_not_set` (the wholesaler has not set a dispatch county), `409 bale_weight_invalid`.
 - **SDK:** `wholesale.addDepot`, `updateDepot`, `quoteBaleDelivery`; `WholesaleDepot.region_id`, `AddDepotInput.region_id`, `DepotRegion`, `BaleDeliveryQuoteInput`, `BaleDeliveryQuotes`, `BaleDeliveryOption`.
 
+### Bale order delivery and parcel
+
+- **Ordering with delivery.** `POST /listings/bale-orders` also takes `delivery_quote_id` (a `quote_id` from `POST /logistics/bale-quotes`) and `address_id`. A `courier` order needs both; a `pickup` order takes neither. The `201` adds `freight_kes` (null for pickup); `amount_due_kes` includes it.
+  - Errors: `400 delivery_required` (courier without both), `400 delivery_not_allowed` (pickup with either); `404 address_not_found`; `422 bale_quote_invalid`; `409 bale_quote_expired`, `409 bale_quote_claimed`, `409 delivery_unavailable`; `503 delivery_unavailable`.
+- **Reads.** `GET /listings/bale-orders/:id`, `GET /listings/bale-orders/mine` and `GET /listings/wholesale/orders` return, on each order:
+  - `freight_kes`: number or null. `amount_due_kes`: number.
+  - `delivery`: null for pickup, else `{ quote_id, carrier, tier, method, band, per_bale_kes, freight_kes, hub, address }`. `tier` is `counter` or `api`. `hub` is `{ node_id, name, address }` or null. `address` is `{ name, phone, line1, line2, city, county, region_id }`.
+  - `parcel`: null for pickup and until the parcel opens after payment, else `{ id, status, carrier, carrier_name, waybill_number, tracking_number, tracking_url, tracking_website }`. `status` is `created`, `awaiting_dropoff`, `in_transit`, `out_for_delivery`, `action_required`, `delivered`, `returned`, `cancelled` or `lost`.
+  - Store views (the store team) add `freight_reimbursement_kes` and `parcel_step`: `handover` (counter carrier: record the waybill and fare), `ready` (API carrier: mark the parcel ready), `wait` (the parcel is not open yet), or null.
+- **Dispatch.** `POST /listings/bale-orders/:id/transition` with `dispatch` answers `409 follows_parcel` for a courier order: the parcel moves the order.
+- **SDK:** `wholesale.createBaleOrder` (`CreateBaleOrderInput.delivery_quote_id`, `address_id`; `CreatedBaleOrder.freight_kes`); `BaleOrder.freight_kes`, `delivery`, `parcel`, `parcel_step`, `freight_reimbursement_kes`; `BaleOrderDelivery`, `BaleOrderParcel`, `BaleOrderParcelStatus`, `BaleParcelStep`.
 ### Finding bales
 
 - **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, search_bulk, search_category, home_intent, seller_restock }` booleans (public). An operator can switch each one off.

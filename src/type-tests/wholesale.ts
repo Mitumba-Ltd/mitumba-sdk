@@ -1,4 +1,4 @@
-import type { BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -49,3 +49,18 @@ export const quoteByPoint: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 
 export const quoteByBoth: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 'v', qty: 1, address_id: 'a', destination: { type: 'address', address_id: 'a' } }
 // @ts-expect-error neither address_id nor destination
 export const quoteByNeither: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 'v', qty: 1 }
+
+// A bale order's delivery and parcel are null for pickup; the store-only fields are optional.
+export type OrderFreight = Assert<Equal<BaleOrder['freight_kes'], number | null>>
+export type OrderDelivery = Assert<Equal<BaleOrder['delivery'], BaleOrderDelivery | null>>
+export type OrderParcel = Assert<Equal<BaleOrder['parcel'], BaleOrderParcel | null>>
+export type OrderParcelStep = Assert<Equal<BaleOrder['parcel_step'], BaleParcelStep | null | undefined>>
+export type OrderReimbursement = Assert<Equal<BaleOrder['freight_reimbursement_kes'], number | undefined>>
+export type DeliveryTier = Assert<Equal<BaleOrderDelivery['tier'], 'counter' | 'api'>>
+export type DeliveryHub = Assert<Equal<BaleOrderDelivery['hub'], { node_id: string; name: string; address: string } | null>>
+export type DeliveryLine2 = Assert<Equal<BaleOrderDelivery['address']['line2'], string | null>>
+export type ParcelWaybill = Assert<Equal<BaleOrderParcel['waybill_number'], string | null>>
+export type ParcelSteps = Assert<Equal<BaleParcelStep, 'handover' | 'ready' | 'wait'>>
+export type CreatedFreight = Assert<Equal<CreatedBaleOrder['freight_kes'], number | null>>
+export type QuoteIdOptional = Assert<Equal<CreateBaleOrderInput['delivery_quote_id'], string | undefined>>
+export type AddressIdOptional = Assert<Equal<CreateBaleOrderInput['address_id'], string | undefined>>

@@ -763,12 +763,13 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
 
 - **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, search_bulk, search_category, home_intent, seller_restock }` booleans (public). An operator can switch each one off.
 - **Search.** `GET /search` adds `wholesale` when the query has bulk words: `bale`, `bales`, `gunia`, `magunia`, `jumla`, `wholesale`, `bulk`, `robota`, or a weight such as `45kg`.
-  - `wholesale` is `{ reason: 'bulk_words', category_ids, data }`. `data` holds up to 8 bales: `{ id, title, category_id, price_kes, moq, weight_kg, price_per_kg, image_url, store: { name, verified } }`.
+  - `wholesale` is `{ reason: 'bulk_words', category_ids, data }`. `data` holds up to 8 bales: `{ id, title, category_id, price_kes, moq, weight_kg, price_per_kg, image_url, landed, store: { name, verified } }`.
+  - `landed` is the delivered price per kg (`BaleLandedPrice | null`, see the bale page) of the card's cheapest variant on sale, the one `price_per_kg` is taken from. It is null for a signed-out caller, with no default saved address or an unknown county, for a pickup-only bale, when no carrier serves the lane, and when the estimate is unavailable. Search never fails because of it. Where the caller's county is known, the bales are ordered by `landed.per_kg_kes` (cheapest first, no `landed` last), then newest first.
   - The bales are on the bale categories that restock what the query names, or any category when it names none. With bulk words, `cream` or `grade a` filters them by grade, and a weight keeps those within 5% of it.
   - The pieces are searched with the other words. A query of bulk words alone answers no pieces.
   - `wholesale` is null for other queries, after the first page, or when `search_bulk` is off.
 - **Category strip.** `GET /search` adds `wholesale_strip` to a query with no bulk words that is understood as a retail category (`understood.category`), such as `ladies tops` or `men's jeans`.
-  - `wholesale_strip` is `{ category_id, bales, placement: 'search_category' }`. `bales` holds up to 8 cards of the same shape as `wholesale.data`, on the bale categories that restock the category. They are ranked by fit to the category, then wholesaler trust, newest first, and bales with nothing on sale last.
+  - `wholesale_strip` is `{ category_id, bales, placement: 'search_category' }`. `bales` holds up to 8 cards of the same shape as `wholesale.data`, on the bale categories that restock the category. Each card has `landed` as on `wholesale.data`. They are ranked by fit to the category, then, where the caller's county is known, by `landed.per_kg_kes` (cheapest first, no `landed` last), then wholesaler trust, newest first, and bales with nothing on sale last.
   - It is null for other queries, queries with bulk words, after the first page, when no bale is live on those categories, or when `search_category` is off. It is never part of `data`.
 - **For you.** `GET /listings/wholesale/for-you` (authenticated) returns `{ show, reasons, bales }`.
   - `show` is false, with empty `reasons` and `bales`, when the caller shows no resale intent, no bale is live, or `home_intent` is off.
@@ -782,7 +783,7 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - `data` holds up to 24 bale summaries with `image_url`, `store` and `landed`, on the bale categories that restock what the shop sells. Sold pieces count most. Within a category, where the caller's county is known, the cheapest `landed.per_kg_kes` comes first.
   - `reason` is `what_you_sell`, or `new_shop` for a shop with no pieces yet, which gets the newest bales.
   - `enabled` is false, with an empty list, when `seller_restock` is off.
-- **SDK:** `wholesale.placements`, `forYou`, `buyerProfile`, `saveBuyerProfile`, `restock`; `SearchResponse.wholesale`, `SearchResponse.wholesale_strip`; `WholesaleForYou`; `BALE_BUYER_PROFILE_FROM_KES`.
+- **SDK:** `wholesale.placements`, `forYou`, `buyerProfile`, `saveBuyerProfile`, `restock`; `SearchResponse.wholesale`, `SearchResponse.wholesale_strip`; `SearchWholesaleHit.landed`; `WholesaleForYou`; `BALE_BUYER_PROFILE_FROM_KES`.
 
 ---
 

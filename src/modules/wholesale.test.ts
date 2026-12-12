@@ -178,6 +178,22 @@ describe('WholesaleModule', () => {
     })
   })
 
+  describe('createBaleOrder (courier)', () => {
+    it('posts the delivery quote and address, and answers the freight', async () => {
+      const created = { id: 'bo_2', variant_id: 'v1', qty: 2, pay_by: '2026-01-01T00:30:00Z', total_kes: 15000, bpf_kes: 750, amount_due_kes: 16350, freight_kes: 600 }
+      vi.spyOn(apiClient, 'post').mockResolvedValue(created)
+      const input = { bale_id: 'bale_1', qty: 2, fulfillment: 'courier' as const, delivery_quote_id: 'bq_1', address_id: 'addr_1' }
+      const result = await wholesale.createBaleOrder(input)
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/bale-orders', input, undefined)
+      expect(result.freight_kes).toBe(600)
+    })
+
+    it('rejects with the server error when the quote has expired', async () => {
+      vi.spyOn(apiClient, 'post').mockRejectedValue(new Error('bale_quote_expired'))
+      await expect(wholesale.createBaleOrder({ bale_id: 'bale_1', fulfillment: 'courier', delivery_quote_id: 'bq_1', address_id: 'addr_1' })).rejects.toThrow('bale_quote_expired')
+    })
+  })
+
   describe('myBaleOrders', () => {
     it('calls GET /listings/bale-orders/mine', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })

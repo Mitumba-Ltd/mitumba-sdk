@@ -275,7 +275,10 @@ export class WholesaleModule {
    * 30 minutes.
    *
    * Errors: 400 invalid_input, bale_unavailable, own_bale, variant_required, variant_unavailable,
-   * below_minimum; 409 not_enough_stock (with `available`), buyer_profile_required (an order of
+   * below_minimum, delivery_required (a 'courier' order needs delivery_quote_id and ddress_id),
+   * delivery_not_allowed (a 'pickup' order carries neither); 404 address_not_found; 422 bale_quote_invalid;
+   * 409 bale_quote_expired, bale_quote_claimed, delivery_unavailable; 503 delivery_unavailable;
+   * 409 not_enough_stock (with `available`), buyer_profile_required (an order of
    * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_kes`).
    */
   async createBaleOrder(input: CreateBaleOrderInput, options?: RequestOptions): Promise<CreatedBaleOrder> {

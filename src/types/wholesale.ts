@@ -389,6 +389,56 @@ export type BaleOrderStatus = typeof BALE_ORDER_STATUSES[number]
 
 export type BaleFulfillment = 'pickup' | 'courier'
 
+/** The frozen delivery of a courier bale order: the quote taken, and where it goes. */
+export interface BaleOrderDelivery {
+  quote_id: string
+  /** Carrier id, e.g. `pickup_mtaani`. */
+  carrier: string
+  /** `counter`: the shop hands the parcel over at a counter and records the waybill. `api`: the carrier is booked by API. */
+  tier: 'counter' | 'api'
+  /** Fulfilment method, e.g. `doorstep`, `pickup_point`. New methods may appear. */
+  method: string
+  band: BaleFreightBand
+  /** Freight of one bale, in whole KES. */
+  per_bale_kes: number
+  /** Freight of the whole order, in whole KES. */
+  freight_kes: number
+  /** The collection point, for hub methods; null for a door method. */
+  hub: { node_id: string; name: string; address: string } | null
+  address: {
+    name: string
+    phone: string
+    line1: string
+    line2: string | null
+    city: string
+    county: string
+    region_id: string | null
+  }
+}
+
+/** The status of a bale order's parcel. New statuses may appear. */
+export type BaleOrderParcelStatus = 'created' | 'awaiting_dropoff' | 'in_transit' | 'out_for_delivery' | 'action_required' | 'delivered' | 'returned' | 'cancelled' | 'lost'
+
+/** The parcel a courier bale order ships under. */
+export interface BaleOrderParcel {
+  id: string
+  status: BaleOrderParcelStatus
+  carrier: string
+  carrier_name: string
+  /** The waybill the counter receipt records. */
+  waybill_number: string | null
+  tracking_number: string | null
+  tracking_url: string | null
+  tracking_website: string | null
+}
+
+/**
+ * What the shop does next with a courier order's parcel (`BaleOrder.parcel_step`, store views only).
+ * `handover`: a counter carrier, record the waybill and fare. `ready`: an API carrier, mark the
+ * parcel ready. `wait`: the parcel is not open yet. The field is null when there is nothing to do.
+ */
+export type BaleParcelStep = 'handover' | 'ready' | 'wait'
+
 export interface BaleOrder {
   id: string
   bale_id: string
@@ -414,7 +464,12 @@ export interface BaleOrder {
   /** What the buyer pays: the bales' price plus the BPF, in whole KES. */
   amount_due_kes: number
   fulfillment: BaleFulfillment
+  /** KES of freight; null for pickup. */
   freight_kes: number | null
+  /** The frozen delivery of a courier order; null for pickup. */
+  delivery: BaleOrderDelivery | null
+  /** The parcel a courier order ships under; null for pickup, and until it opens after payment. */
+  parcel: BaleOrderParcel | null
   status: BaleOrderStatus
   /**
    * For an order awaiting payment, until when it can be paid: the end of its hold. After it the bales
@@ -434,6 +489,10 @@ export interface BaleOrder {
   commission_kes?: number
   commission_vat_kes?: number
   receive_kes?: number
+  /** Freight the store is reimbursed, in whole KES. Store views only. */
+  freight_reimbursement_kes?: number
+  /** What the shop does next with the parcel; null when nothing. Store views only. */
+  parcel_step?: BaleParcelStep | null
 }
 
 /**
@@ -510,6 +569,10 @@ export interface CreateBaleOrderInput {
   /** The variant's minimum order when omitted. */
   qty?: number
   fulfillment: BaleFulfillment
+  /** The quote_id of a wholesale.quoteBaleDelivery option. Required with ddress_id for 'courier'; not allowed for 'pickup'. */
+  delivery_quote_id?: string
+  /** The buyer's saved address to deliver to. Required for 'courier'; not allowed for 'pickup'. */
+  address_id?: string
 }
 
 /** Which bale placements are on: each can be switched off by an operator. */
@@ -610,4 +673,6 @@ export interface CreatedBaleOrder {
   total_kes: number
   bpf_kes: number
   amount_due_kes: number
+  /** KES of freight within mount_due_kes; null for pickup. */
+  freight_kes: number | null
 }

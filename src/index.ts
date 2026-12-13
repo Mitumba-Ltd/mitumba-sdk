@@ -27,6 +27,8 @@ import { ReportsModule } from './modules/reports'
 import { WholesaleModule } from './modules/wholesale'
 import { IamModule } from './modules/iam'
 import { MarketsModule } from './modules/markets'
+import { OnboardingModule } from './modules/onboarding'
+import { IdentityModule } from './modules/identity'
 
 export class MitumbaClient {
   public readonly api: APIClient
@@ -58,6 +60,8 @@ export class MitumbaClient {
   public readonly wholesale: WholesaleModule
   public readonly iam: IamModule
   public readonly markets: MarketsModule
+  public readonly onboarding: OnboardingModule
+  public readonly identity: IdentityModule
 
   constructor(config: MitumbaClientConfig) {
     this.api = new APIClient(config)
@@ -88,6 +92,8 @@ export class MitumbaClient {
     this.wholesale = new WholesaleModule(this.api)
     this.iam = new IamModule(this.api)
     this.markets = new MarketsModule(this.api)
+    this.onboarding = new OnboardingModule(this.api)
+    this.identity = new IdentityModule(this.api)
   }
 
   /**
@@ -176,6 +182,8 @@ export { ReportsModule } from './modules/reports'
 export { WholesaleModule, WHOLESALE_STORE_HEADER, forWholesaleStore } from './modules/wholesale'
 export { IamModule } from './modules/iam'
 export { MarketsModule } from './modules/markets'
+export { OnboardingModule } from './modules/onboarding'
+export { IdentityModule } from './modules/identity'
 export {
   activeMarkets,
   findMarket,

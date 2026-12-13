@@ -501,6 +501,8 @@ export interface BaleOrder {
   pay_by: string | null
   /** An order awaiting payment whose hold has ended: show it as expired. */
   hold_ended: boolean
+  /** The checkout this order was placed in (`createBaleCheckout`); null for an order placed on its own. */
+  checkout_id: string | null
   city_id: string | null
   buyer_name: string | null
   store_name: string | null
@@ -868,4 +870,138 @@ export interface SendBaleQuoteInput {
   /** Needed to quote above the variant's listed price. */
   allow_above_listing?: boolean
   note?: string
+}
+
+// ── Bale cart and checkout ──
+
+/** Why a line of the bale cart cannot be bought now; null when it can. */
+export type BaleCartProblem =
+  | 'bale_unavailable'
+  | 'variant_unavailable'
+  | 'own_bale'
+  | 'below_minimum'
+  | 'not_enough_stock'
+  | 'quote_unusable'
+
+/** One line of the bale cart: a bale variant and a quantity, read live. */
+export interface BaleCartLine {
+  id: string
+  bale_id: string
+  variant_id: string
+  title: string
+  /** The option values of the variant, e.g. `Cream · 45 kg`; empty for a bale with none. */
+  variant_label: string
+  image_url: string | null
+  qty: number
+  /** Whole KES per bale: the variant's price, or the quote's locked price for a quoted line. */
+  unit_kes: number
+  /** Quantity x unit price, in whole KES. */
+  line_kes: number
+  /** The quote this line was added from, whose price and quantity are locked; null for an ordinary line. */
+  quote_id: string | null
+  weight_kg: number
+  /** The least the variant sells in an order. */
+  min_order: number
+  /** What is left for this buyer: the variant's stock less bales bought and held by other buyers' orders. */
+  available: number
+  /** False when `problem` is set: the line is kept, flagged, and left out of the totals. */
+  buyable: boolean
+  problem: BaleCartProblem | null
+}
+
+/** The lines of one wholesaler. */
+export interface BaleCartGroup {
+  store_id: string
+  store_name: string
+  store_slug: string
+  lines: BaleCartLine[]
+  /** Whole KES of this group's buyable lines. */
+  subtotal_kes: number
+}
+
+/** The bale cart: separate from the retail cart, grouped by wholesaler in the order lines were added. */
+export interface BaleCart {
+  groups: BaleCartGroup[]
+  line_count: number
+  /** Whole KES of the buyable lines, before the buyer protection fee and freight. */
+  total_kes: number
+}
+
+/** Add a bale variant (the bale's only on-sale variant when `variant_id` is left out), or a quote's line. */
+export type AddToBaleCartInput =
+  | { bale_id: string; variant_id?: string; /** Defaults to the variant's minimum order. */ qty?: number; quote_id?: undefined }
+  | { quote_id: string; bale_id?: undefined; variant_id?: undefined; qty?: undefined }
+
+export interface AddedBaleCartLine {
+  id: string
+  /** True when the variant (or quote) was already in the cart; nothing changed. */
+  already_in_cart: boolean
+  qty: number
+  variant_id?: string
+  quote_id?: string
+}
+
+/** How one picked cart line is delivered when it is checked out. */
+export interface BaleCheckoutLineInput {
+  cart_item_id: string
+  fulfillment: BaleFulfillment
+  /** A courier line names the delivery quote the buyer picked (`quoteBaleDelivery`) and a saved address. */
+  delivery_quote_id?: string
+  address_id?: string
+}
+
+/** Check out picked lines of the bale cart: one bale order per line, grouped under one checkout. */
+export interface CreateBaleCheckoutInput {
+  /** 8 to 128 characters. A repeated request with the same key and lines answers the same checkout. */
+  idempotency_key: string
+  /** 1 to 10 lines. */
+  lines: BaleCheckoutLineInput[]
+}
+
+export interface BaleCheckoutMoney {
+  currency: string
+  minor_units: number
+}
+
+export type BaleCheckoutStatus = 'awaiting_payment' | 'paid' | 'expired' | 'cancelled'
+
+/** One bale order of a checkout, with its share of the total. */
+export interface BaleCheckoutOrder {
+  order_id: string
+  store_id: string
+  store_name: string | null
+  bale_id: string
+  title: string
+  variant_id: string | null
+  qty: number
+  fulfillment: BaleFulfillment
+  status: BaleOrderStatus
+  items_total: BaleCheckoutMoney
+  delivery_fee: BaleCheckoutMoney
+  /** The buyer protection fee, with its VAT when charged. */
+  bpf: BaleCheckoutMoney
+  /** What the buyer pays for this order: bales + delivery + buyer protection fee. */
+  total: BaleCheckoutMoney
+}
+
+/** A checkout of bale orders, paid with one payment. */
+export interface BaleCheckout {
+  id: string
+  invoice_number: string
+  status: BaleCheckoutStatus
+  market_code: string
+  items_total: BaleCheckoutMoney
+  delivery_total: BaleCheckoutMoney
+  bpf_total: BaleCheckoutMoney
+  /** What the buyer pays: the sum of the orders' totals. */
+  total: BaleCheckoutMoney
+  /** When the checkout stops being payable: the earliest hold among its orders. */
+  due_at: string
+  created_at: string
+  orders: BaleCheckoutOrder[]
+}
+
+export interface CreatedBaleCheckout {
+  checkout: BaleCheckout
+  order_ids: string[]
 }

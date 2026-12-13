@@ -153,6 +153,25 @@ describe('StoresModule', () => {
     })
   })
 
+  describe('uploadShareCard', () => {
+    it('calls PUT /listings/stores/:storeId/share-card with the card and its fingerprint', async () => {
+      const card = { url: 'https://cdn.mitumba.stanl.ink/stores/store_1/share-card-0123456789abcdef.png', fingerprint: '0123456789abcdef' }
+      vi.spyOn(apiClient, 'put').mockResolvedValue(card)
+      const file = new Blob(['png'], { type: 'image/png' })
+      const result = await storesModule.uploadShareCard('store_1', file, '0123456789abcdef')
+      expect(apiClient.put).toHaveBeenCalledWith('/listings/stores/store_1/share-card', expect.any(FormData), undefined)
+      const form = vi.mocked(apiClient.put).mock.calls[0]![1] as FormData
+      expect(form.get('fingerprint')).toBe('0123456789abcdef')
+      expect(form.get('file')).toBeInstanceOf(Blob)
+      expect(result).toEqual(card)
+    })
+
+    it('surfaces a stale card refusal', async () => {
+      vi.spyOn(apiClient, 'put').mockRejectedValue(new APIError(409, { error: 'share_card_stale', message: 'The store changed since this card was drawn.' }, { error: 'share_card_stale', current_fingerprint: 'fedcba9876543210' }))
+      await expect(storesModule.uploadShareCard('store_1', new Blob(['png']), '0123456789abcdef')).rejects.toMatchObject({ status: 409, code: 'share_card_stale' })
+    })
+  })
+
   describe('delete', () => {
     it('calls DELETE /listings/stores/:storeId', async () => {
       vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })

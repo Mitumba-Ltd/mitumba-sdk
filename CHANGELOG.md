@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.70.0
+
+### Minor Changes
+
+- 6872ef8: - `WholesalePlacements.nav_entry`: whether the Bales menu entry and the bale cart icon are shown. `home_entry` now covers the Home "Buy in bulk" entry only.
+
 ## 5.69.0
 
 ### Minor Changes

@@ -8,6 +8,7 @@ import type {
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
   BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerms, BaleQuote, CreateBaleQuoteRequestInput, StoreBaleQuoteRequest,
   StoreBaleQuoteRequestsParams, SendBaleQuoteInput, BaleFulfillment,
+  BaleCart, AddToBaleCartInput, AddedBaleCartLine, CreateBaleCheckoutInput, CreatedBaleCheckout, BaleCheckout,
   RequestOptions,
 } from '../types'
 
@@ -315,6 +316,90 @@ export class WholesaleModule {
    */
   async transitionBaleOrder(id: string, action: BaleOrderAction, options?: RequestOptions): Promise<{ ok: true; status: BaleOrderStatus }> {
     return this.client.post<{ ok: true; status: BaleOrderStatus }>(`/listings/bale-orders/${id}/transition`, { action }, options)
+  }
+
+  // ── Bale cart and checkout ──
+
+  /**
+   * The bale cart (buyer): separate from the retail cart, lines grouped by wholesaler. Each line shows what is left
+   * and the minimum order, read live. A line that can no longer be bought stays, with `problem` set and `buyable`
+   * false, and is left out of the totals.
+   *
+   * Auth: signed in. Errors: 401 unauthorized.
+   */
+  async baleCart(options?: RequestOptions): Promise<BaleCart> {
+    return this.client.get<BaleCart>('/listings/bale-cart', undefined, options)
+  }
+
+  /**
+   * Add a bale variant to the bale cart, or the line of a quote (`acceptQuote`), which keeps the quote's price and
+   * quantity. Adding what is already in the cart changes nothing (`already_in_cart`).
+   *
+   * Auth: signed in.
+   * Errors: 400 invalid_input, bale_unavailable, own_bale, variant_unavailable, variant_required (a bale with several
+   * variants and none named), below_minimum (with `minimum`); 401 unauthorized; 404 quote_not_found; 409 cart_full
+   * (50 lines), not_enough_stock (with `available`), quote_expired, quote_superseded, quote_taken, request_closed.
+   */
+  async addToBaleCart(input: AddToBaleCartInput, options?: RequestOptions): Promise<AddedBaleCartLine> {
+    return this.client.post<AddedBaleCartLine>('/listings/bale-cart/items', input, options)
+  }
+
+  /**
+   * Change the quantity of a bale cart line.
+   *
+   * Auth: signed in. Errors: 400 invalid_quantity, below_minimum (with `minimum`); 401 unauthorized;
+   * 404 not_in_cart; 409 variant_unavailable, not_enough_stock (with `available`), quote_quantity_locked.
+   */
+  async changeBaleCartQuantity(lineId: string, qty: number, options?: RequestOptions): Promise<{ id: string; qty: number }> {
+    return this.client.patch<{ id: string; qty: number }>(`/listings/bale-cart/items/${encodeURIComponent(lineId)}`, { qty }, options)
+  }
+
+  /** Remove a line from the bale cart. Removing a line that is not there is not an error. Auth: signed in. */
+  async removeFromBaleCart(lineId: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`/listings/bale-cart/items/${encodeURIComponent(lineId)}`, undefined, options)
+  }
+
+  /**
+   * Check out picked lines of the bale cart: one bale order per line, each with its own delivery (a courier line
+   * names a delivery quote from `quoteBaleDelivery` and a saved address; a pickup line neither), grouped under one
+   * checkout that is paid with one payment. Every order holds its bales for 30 minutes, and the checkout's `due_at` is
+   * the earliest of those holds. The cart lines stay in the cart until the checkout is paid.
+   *
+   * The checkout and every one of its orders are written together, or none is: a delivery quote that is refused
+   * gives back the ones already taken. A repeated request with the same `idempotency_key` and lines answers the same
+   * checkout (200); the first answers 201. The KES 100,000 business buyer rule applies to the whole checkout.
+   *
+   * Auth: signed in.
+   * Errors: 400 invalid_input, invalid_selection, delivery_required, delivery_not_allowed, own_bale,
+   * fulfilment_not_offered; 401 unauthorized; 404 address_not_found, quote_not_found; 409 bale_checkout_unavailable
+   * (not open yet), checkout_payment_in_progress (with `checkout_id`: an open checkout of the caller's comes first),
+   * idempotency_conflict, bale_unavailable, variant_unavailable, below_minimum, not_enough_stock (with `lines`),
+   * quote_expired, quote_superseded, quote_taken, request_closed, quotes_same_request, buyer_profile_required (with
+   * `from_kes`), bale_quote_claimed, bale_quote_expired; 422 bale_quote_invalid, quote_mismatch;
+   * 503 delivery_unavailable. A refusal about one line names it in `cart_item_id`.
+   */
+  async createBaleCheckout(input: CreateBaleCheckoutInput, options?: RequestOptions): Promise<CreatedBaleCheckout> {
+    return this.client.post<CreatedBaleCheckout>('/listings/bale-checkouts', input, options)
+  }
+
+  /**
+   * A checkout of bale orders with each order's share of the total. Pay it with a payment session whose source
+   * is `{ type: 'checkout', id }`.
+   *
+   * Auth: the buyer. Errors: 401 unauthorized; 404 not_found.
+   */
+  async baleCheckout(id: string, options?: RequestOptions): Promise<{ checkout: BaleCheckout }> {
+    return this.client.get<{ checkout: BaleCheckout }>(`/listings/bale-checkouts/${encodeURIComponent(id)}`, undefined, options)
+  }
+
+  /**
+   * Cancel a checkout that has no payment in flight: its orders are cancelled, their delivery quotes given back, and
+   * the cart lines stay. Cancelling again is harmless.
+   *
+   * Auth: the buyer. Errors: 401 unauthorized; 404 not_found; 409 checkout_payment_in_progress, checkout_not_cancellable.
+   */
+  async cancelBaleCheckout(id: string, options?: RequestOptions): Promise<{ checkout: BaleCheckout }> {
+    return this.client.post<{ checkout: BaleCheckout }>(`/listings/bale-checkouts/${encodeURIComponent(id)}/cancel`, {}, options)
   }
 
   // ── Requests for quotes ──

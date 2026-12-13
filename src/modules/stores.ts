@@ -29,6 +29,7 @@ import type {
   StoreMembers,
   StoreMembershipFields,
   StoreSettings,
+  StoreShareCard,
   StoreStats,
   UpdateStoreInput,
 } from '../types'
@@ -164,6 +165,18 @@ export class StoresModule {
     const formData = new FormData()
     formData.append('file', file)
     return this.client.post<{ url: string }>(`/listings/stores/${storeId}/banner`, formData, options)
+  }
+
+  /**
+   * Upload a store share card: a PNG or JPEG of exactly 1200 x 630 pixels, at most 600 KB, drawn from
+   * the facts named by `fingerprint` (`share_card.current_fingerprint` from `getMyStores`).
+   * Refused with 409 `share_card_stale` (and the `current_fingerprint`) when the store changed since.
+   */
+  async uploadShareCard(storeId: string, file: Blob, fingerprint: string, options?: RequestOptions): Promise<StoreShareCard> {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('fingerprint', fingerprint)
+    return this.client.put<StoreShareCard>(`/listings/stores/${storeId}/share-card`, formData, options)
   }
 
   /**

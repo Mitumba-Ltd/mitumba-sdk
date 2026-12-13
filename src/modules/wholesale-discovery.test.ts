@@ -14,8 +14,8 @@ describe('WholesaleModule: where bales are found', () => {
   })
 
   it('reads the placements', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ home_entry: true, search_bulk: true, search_category: true, home_intent: true, seller_restock: false })
-    expect(await wholesale.placements()).toEqual({ home_entry: true, search_bulk: true, search_category: true, home_intent: true, seller_restock: false })
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ home_entry: true, nav_entry: true, search_bulk: true, search_category: true, home_intent: true, seller_restock: false })
+    expect(await wholesale.placements()).toEqual({ home_entry: true, nav_entry: true, search_bulk: true, search_category: true, home_intent: true, seller_restock: false })
     expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/placements', undefined, undefined)
   })
 

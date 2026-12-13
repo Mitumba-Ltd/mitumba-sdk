@@ -26,6 +26,7 @@ export type CategoryPlacement = Assert<Equal<WholesalePlacements['search_categor
 export type ForYouBales = Assert<Equal<WholesaleForYou['bales'], WholesaleForYouBale[]>>
 export type ForYouShow = Assert<Equal<WholesaleForYou['show'], boolean>>
 export type ForYouReasons = Assert<Equal<WholesaleForYou['reasons'][number], 'business_buyer' | 'bale_orders' | 'seller' | 'similar_purchases' | 'follows_wholesaler'>>
+export type NavEntryPlacement = Assert<Equal<WholesalePlacements['nav_entry'], boolean>>
 export type HomeIntentPlacement = Assert<Equal<WholesalePlacements['home_intent'], boolean>>
 
 // A depot's county is a region id or null; it may be left out when adding one.

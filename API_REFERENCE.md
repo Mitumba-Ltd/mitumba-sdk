@@ -896,6 +896,20 @@ A buyer fills a bale cart, separate from the retail cart, and checks out picked 
 
 ---
 
+### `PUT /listings/stores/:storeId/share-card` - Upload a store share card
+
+The 1200 x 630 image shown for a shared store link.
+
+**Auth:** Protected (a member with `store:settings.manage`)  
+**Body:** `multipart/form-data`: `file` (PNG or JPEG, exactly 1200 x 630 pixels, at most 600 KB) and `fingerprint` (16 lowercase hex characters: `share_card.current_fingerprint` from `GET /listings/stores/mine`)  
+**SDK:** `stores.uploadShareCard(storeId, file, fingerprint)`  
+**Response:** `200 StoreShareCard` `{ url, fingerprint }`  
+**Errors:** `400` `invalid_fingerprint` | `file_required` | `invalid_share_card` | `invalid_share_card_size`; `401 unauthorized`; `403 store_forbidden`; `404 not_found`; `409 share_card_stale` with `current_fingerprint` (the store changed since the card was drawn: draw it again); `413 share_card_too_large`; `503 image_processing_unavailable`.
+
+`StoreShareCardState` on each shop from `GET /listings/stores/mine`: `{ fingerprint: string | null, current_fingerprint: string, stale: boolean }`. `fingerprint` is the facts the card on file was drawn from (`null`: no card). `stale` is `true` when a card should be drawn from `current_fingerprint` and uploaded.
+
+---
+
 ### `POST /listings/stores/:storeId/follow` — Follow a store
 
 **Auth:** Protected  
@@ -956,7 +970,7 @@ Rules: the shop's first destination applies at once; every later one, and every 
 
 A shop has members, each with one role. Roles: `owner`, `manager`, `fulfilment`, `stock`, `support`, `finance`; each grants a fixed set of `StorePermission`s. Every shop route answers `403 store_forbidden` when the caller's role lacks the permission. Changing the team needs a second factor used in the last 10 minutes (`403 step_up_required`).
 
-- `GET /listings/stores/mine` (`stores.getMyStores`): every open shop the caller works in, owned or joined, each `Store & StoreMembershipFields`: `my_role`, `my_permissions`, `is_owner`, `listing_count`.
+- `GET /listings/stores/mine` (`stores.getMyStores`): every open shop the caller works in, owned or joined, each `Store & StoreMembershipFields`: `my_role`, `my_permissions`, `is_owner`, `listing_count`, `share_card` (`StoreShareCardState`).
 - `GET /members` (`stores.getMembers`), `store:members.manage`: `StoreMembers` `{ data: [{ id, name, role, joined_at, is_you, can_manage }], assignable_roles }`.
 - `PATCH /members/:memberId` `{ role }` (`stores.changeMemberRole`) and `DELETE /members/:memberId` (`stores.removeMember`): the owner manages every role; a manager, the roles below manager. Errors: `403 role_not_allowed`, `404 member_not_found`.
 - `POST /leave` (`stores.leave`): leave the team. `409 owner_cannot_leave`.

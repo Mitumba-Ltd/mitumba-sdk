@@ -1,0 +1,98 @@
+import { APIClient } from '../client'
+import { AuthModule } from './auth'
+import type {
+  OnboardingState,
+  OnboardingKind,
+  SaveOnboardingDraftResult,
+  SlugCheck,
+  OpenRetailShopInput,
+  OpenRetailShopOptions,
+  OpenRetailShopResult,
+  SaveWholesaleInput,
+  SaveWholesaleResult,
+  WholesaleApplication,
+  RequestOptions,
+} from '../types'
+
+export class OnboardingModule {
+  private readonly auth: AuthModule
+
+  constructor(private readonly client: APIClient) {
+    this.auth = new AuthModule(client)
+  }
+
+  /** Swap the stored session for a fresh one, so the next calls carry the roles just granted. */
+  private async refreshSession(options?: RequestOptions): Promise<void> {
+    const refreshToken = await this.client.getStoredRefreshToken()
+    if (refreshToken) await this.auth.refresh({ refresh_token: refreshToken }, options)
+  }
+
+  /** The caller's onboarding state: kind, saved draft, checklist, identity level and any wholesale application. */
+  async get(options?: RequestOptions): Promise<OnboardingState> {
+    return this.client.get<OnboardingState>('/listings/onboarding', undefined, options)
+  }
+
+  /**
+   * Save the draft for one kind of onboarding. The body is at most 16 KB and `data` holds only the
+   * step's own fields; never send an ID number.
+   */
+  async saveDraft(
+    kind: OnboardingKind,
+    step: string,
+    data: Record<string, unknown>,
+    options?: RequestOptions,
+  ): Promise<SaveOnboardingDraftResult> {
+    return this.client.put<SaveOnboardingDraftResult>('/listings/onboarding/draft', { kind, step, data }, options)
+  }
+
+  /** Delete the saved draft of one kind. */
+  async discardDraft(kind: OnboardingKind, options?: RequestOptions): Promise<void> {
+    await this.client.delete<void>(`/listings/onboarding/draft?kind=${encodeURIComponent(kind)}`, undefined, options)
+  }
+
+  /** Check whether a shop link is free for a shop name. When it is taken, two alternatives come back. */
+  async checkSlug(name: string, options?: RequestOptions): Promise<SlugCheck> {
+    return this.client.get<SlugCheck>('/listings/onboarding/slug', { name }, options)
+  }
+
+  /**
+   * Open a retail shop. `idempotencyKey` is sent as the `Idempotency-Key` header, so a retry with the
+   * same key returns the first result. When the answer has `refresh_required`, the session is
+   * refreshed so the next calls carry the new role.
+   *
+   * Rejects with 409 `phone_unverified`, `slug_taken` (with `suggestions`), `is_wholesaler` or
+   * `already_seller`, and 400 `invalid_input`.
+   */
+  async openRetailShop(
+    input: OpenRetailShopInput,
+    options: OpenRetailShopOptions & RequestOptions,
+  ): Promise<OpenRetailShopResult> {
+    const { idempotencyKey, ...requestOptions } = options
+    const result = await this.client.post<OpenRetailShopResult>('/listings/onboarding/retail', input, {
+      ...requestOptions,
+      headers: { ...requestOptions.headers, 'Idempotency-Key': idempotencyKey },
+    })
+    if (result.refresh_required) await this.refreshSession(requestOptions)
+    return result
+  }
+
+  /**
+   * Save any part of the wholesale application. The first call creates the application and answers
+   * with `refresh_required`, on which the session is refreshed. Later calls update it.
+   *
+   * Rejects with 409 `is_retail_seller` and 400 `invalid_input`.
+   */
+  async saveWholesale(input: SaveWholesaleInput, options?: RequestOptions): Promise<SaveWholesaleResult> {
+    const result = await this.client.post<SaveWholesaleResult>('/listings/onboarding/wholesale', input, options)
+    if (result.refresh_required) await this.refreshSession(options)
+    return result
+  }
+
+  /**
+   * Submit the wholesale application for review. A rejected application is resubmitted the same
+   * way. Rejects with 422 `incomplete`, which carries `sections`.
+   */
+  async submitWholesale(options?: RequestOptions): Promise<WholesaleApplication> {
+    return this.client.post<WholesaleApplication>('/listings/onboarding/wholesale/submit', undefined, options)
+  }
+}

@@ -1,5 +1,12 @@
 # @mitumba/sdk
 
+## 5.71.0
+
+### Minor Changes
+
+- c1c0d56: - `stores.uploadShareCard(storeId, file, fingerprint)`: upload a store share card (1200 x 630 PNG or JPEG).
+  - `StoreMembershipFields.share_card`: the `StoreShareCardState` of each shop from `getMyStores`.
+
 ## 5.70.0
 
 ### Minor Changes

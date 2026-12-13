@@ -29,6 +29,25 @@ export interface StoreMembershipFields {
   my_permissions: StorePermission[]
   is_owner: boolean
   listing_count: number
+  /** The shop's share card against its current facts; null if the shop is closed. */
+  share_card: StoreShareCardState | null
+}
+
+/**
+ * A shop's share card: the 1200 x 630 image shown for a shared shop link. `fingerprint` is the facts
+ * the card on file was drawn from (null: no card); `stale` is true when a new card should be drawn
+ * from `current_fingerprint`.
+ */
+export interface StoreShareCardState {
+  fingerprint: string | null
+  current_fingerprint: string
+  stale: boolean
+}
+
+/** An uploaded share card. */
+export interface StoreShareCard {
+  url: string
+  fingerprint: string
 }
 
 export interface StoreMember {

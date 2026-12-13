@@ -1,4 +1,4 @@
-import type { BaleQuote, BaleQuoteFulfilment, BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteForBuyer, BaleQuoteStatus, StoreBaleQuoteRequest, SendBaleQuoteInput, CreateBaleQuoteRequestInput, Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleBlock, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { BaleCart, BaleCartLine, BaleCartProblem, BaleCheckout, BaleCheckoutStatus, CreatedBaleCheckout, CreateBaleCheckoutInput, AddToBaleCartInput, BaleQuote, BaleQuoteFulfilment, BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteForBuyer, BaleQuoteStatus, StoreBaleQuoteRequest, SendBaleQuoteInput, CreateBaleQuoteRequestInput, Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleBlock, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -88,3 +88,21 @@ export type QuoteStates = Assert<Equal<BaleQuoteStatus, 'live' | 'accepted' | 'r
 export type StoreBuyer = Assert<Equal<keyof StoreBaleQuoteRequest['buyer'], 'display_name' | 'business_name' | 'county'>>
 export type QuoteValidity = Assert<Equal<SendBaleQuoteInput['validity_hours'], number>>
 export type RequestGrade = Assert<Equal<CreateBaleQuoteRequestInput['grade'], 'Cream' | 'A' | 'B' | 'C' | undefined>>
+
+// A cart line is either buyable with no problem, or flagged; a quoted line carries its quote id.
+export type CartLineProblem = Assert<Equal<BaleCartLine['problem'], BaleCartProblem | null>>
+export type CartLineQuote = Assert<Equal<BaleCartLine['quote_id'], string | null>>
+export type CartTotal = Assert<Equal<BaleCart['total_kes'], number>>
+
+// Add a variant or a quote, never both.
+export type AddVariant = Assert<{ bale_id: string; qty: number } extends AddToBaleCartInput ? true : false>
+export type AddQuote = Assert<{ quote_id: string } extends AddToBaleCartInput ? true : false>
+// @ts-expect-error a quote line takes no quantity of its own
+export const addBoth: AddToBaleCartInput = { quote_id: 'q', qty: 2 }
+
+// A checkout's total is money in minor units, its status is one of four, and an order of it knows its checkout.
+export type CheckoutTotal = Assert<Equal<BaleCheckout['total'], { currency: string; minor_units: number }>>
+export type CheckoutStatuses = Assert<Equal<BaleCheckoutStatus, 'awaiting_payment' | 'paid' | 'expired' | 'cancelled'>>
+export type CreatedOrderIds = Assert<Equal<CreatedBaleCheckout['order_ids'], string[]>>
+export type CheckoutLines = Assert<Equal<CreateBaleCheckoutInput['lines'][number]['fulfillment'], 'pickup' | 'courier'>>
+export type OrderCheckoutId = Assert<Equal<BaleOrder['checkout_id'], string | null>>

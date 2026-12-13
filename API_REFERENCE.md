@@ -814,7 +814,7 @@ A buyer fills a bale cart, separate from the retail cart, and checks out picked 
 
 ### Finding bales
 
-- **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, search_bulk, search_category, home_intent, seller_restock }` booleans (public). An operator can switch each one off.
+- **Placements.** `GET /listings/wholesale/placements` returns `{ home_entry, nav_entry, search_bulk, search_category, home_intent, seller_restock }` booleans (public). `home_entry` is the "Buy in bulk" entry on Home. `nav_entry` is the Bales menu entry and the bale cart icon. An operator can switch each one off.
 - **Search.** `GET /search` adds `wholesale` when the query has bulk words: `bale`, `bales`, `gunia`, `magunia`, `jumla`, `wholesale`, `bulk`, `robota`, or a weight such as `45kg`.
   - `wholesale` is `{ reason: 'bulk_words', category_ids, data }`. `data` holds up to 8 bales: `{ id, title, category_id, price_kes, moq, weight_kg, price_per_kg, image_url, landed, store: { name, verified } }`.
   - `landed` is the delivered price per kg (`BaleLandedPrice | null`, see the bale page) of the card's cheapest variant on sale, the one `price_per_kg` is taken from. It is null for a signed-out caller, with no default saved address or an unknown county, for a pickup-only bale, when no carrier serves the lane, and when the estimate is unavailable. Search never fails because of it. Where the caller's county is known, the bales are ordered by `landed.per_kg_kes` (cheapest first, no `landed` last), then newest first.

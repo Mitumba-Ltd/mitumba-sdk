@@ -608,8 +608,10 @@ export interface CreateBaleOrderInput {
 
 /** Which bale placements are on: each can be switched off by an operator. */
 export interface WholesalePlacements {
-  /** Show the "Buy in bulk" entry on Home and in the menu. */
+  /** Show the "Buy in bulk" entry on Home. */
   home_entry: boolean
+  /** Show the Bales menu entry and the bale cart icon. */
+  nav_entry: boolean
   /** Bulk searches answer bales first. */
   search_bulk: boolean
   /** Category searches carry a strip of bales (`SearchResponse.wholesale_strip`). */

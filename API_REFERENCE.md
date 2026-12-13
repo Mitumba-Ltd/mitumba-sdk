@@ -115,6 +115,8 @@ Protected endpoints require an `Authorization: Bearer <access_token>` header. Th
   city_id: string | null
   onboarding_completed: boolean
   email_verified: boolean
+  phone_verified_at: string | null
+  email_verified_at: string | null
   is_active: boolean
   created_at: string
   roles: string[]
@@ -176,6 +178,30 @@ Protected endpoints require an `Authorization: Bearer <access_token>` header. Th
 **Auth:** Mixed  
 **Body:** `{ code: string, email?: string }`  
 **Response:** `200 { ok: true }`
+
+---
+
+### Phone verification and step-up by SMS
+
+```typescript
+auth.sendPhoneCode(phone)                 // POST /auth/phone/verify/send
+auth.confirmPhoneCode(phone, code)        // POST /auth/phone/verify/confirm
+auth.sendStepUpSms()                      // POST /auth/step-up/sms/send
+auth.verifyStepUpSms(code)                // POST /auth/step-up/sms/verify
+```
+
+**Auth:** Protected
+
+| Route | Body | Answer |
+|---|---|---|
+| `POST /auth/phone/verify/send` | `{ phone }`, any accepted Kenyan format | `200 { masked: "0712 ••• 678", resend_after: 60 }`. `409 phone_in_use` when another account has the number verified. `429 rate_limited` with `retry_after` |
+| `POST /auth/phone/verify/confirm` | `{ phone, code }` | `200 { phone: "+254712345678", phone_verified_at }`. Errors: `400 invalid_code` with `attempts_left`, `410 code_expired`, `429 too_many_attempts` |
+| `POST /auth/step-up/sms/send` | none | `200 { masked, resend_after }`. `409 no_verified_phone`. `403 phone_recently_changed` within 7 days of a phone change |
+| `POST /auth/step-up/sms/verify` | `{ code }` | `200 { access_token, refresh_token, expires_in }`. `verifyStepUpSms` stores the returned session the way `login` does. The session counts as a fresh second factor, like a 2FA step-up |
+
+Codes have six digits and last 10 minutes, with 5 tries. A code can be resent after 60 seconds.
+
+`GET /auth/me` returns `phone_verified_at: string | null` and `email_verified_at: string | null`. `GET /auth/capabilities` returns `phone_signup_enabled: boolean`. `POST /auth/onboarding/complete` answers `409 phone_unverified` when a verified phone is required and the `phone` sent is not the verified one.
 
 ---
 
@@ -845,6 +871,141 @@ A buyer fills a bale cart, separate from the retail cart, and checks out picked 
 **Auth:** Public  
 **Query:** `mode?` (`global` | `store`)  
 **Response:** `{ data: SimilarListing[] }`
+
+---
+
+## Onboarding Module (`/listings/onboarding`)
+
+```typescript
+onboarding.get(options?)
+onboarding.saveDraft(kind, step, data, options?)
+onboarding.discardDraft(kind, options?)
+onboarding.checkSlug(name, options?)
+onboarding.openRetailShop(input, { idempotencyKey, ...options })
+onboarding.saveWholesale(input, options?)
+onboarding.submitWholesale(options?)
+```
+
+**Auth:** Protected. Errors use the `{ error, message }` shape.
+
+### `GET /listings/onboarding` - Onboarding state
+
+```typescript
+type OnboardingState = {
+  kind: 'none' | 'retail' | 'wholesale'
+  draft: { kind: 'retail' | 'wholesale'; step: string; data: Record<string, unknown>; updated_at: string } | null
+  checklist: Array<{
+    id: 'phone' | 'payout' | 'identity' | 'first_listing' | 'business'
+    status: 'done' | 'todo' | 'waiting'   // waiting = submitted and being checked
+    required: boolean                      // business is the only optional item
+  }>                                       // [] when kind is 'none'
+  identity: { tier: 0 | 1 | 2; required_tier: 0 | 1 | 2; latest: IdentityCheck | null }
+  payout_waiting: { amount_minor: number; currency: 'KES' } | null
+  wholesale?: WholesaleApplication | null  // when kind is 'wholesale' or a wholesale draft exists
+}
+
+type WholesaleApplication = {
+  store_id: string | null
+  review_status: 'draft' | 'pending' | 'approved' | 'rejected'
+  review_note: string | null               // the reviewer's reason when rejected
+  submitted_at: string | null
+  sections: Record<'business' | 'identity' | 'store' | 'depot' | 'proof' | 'agreement', { done: boolean; missing: string[] }>
+}
+```
+
+### Drafts and the shop link
+
+| Route | Body | Answer |
+|---|---|---|
+| `PUT /listings/onboarding/draft` | `{ kind, step, data }`, at most 16 KB. `data` holds only the step's fields, never an ID number | `200 { updated_at }` |
+| `DELETE /listings/onboarding/draft?kind=` | none | `204`. `discardDraft` resolves with nothing |
+| `GET /listings/onboarding/slug?name=` | none | `200 { slug, available, suggestions: string[] }`. Two suggestions when the slug is taken |
+
+### `POST /listings/onboarding/retail` - Open a retail shop
+
+**Headers:** `Idempotency-Key: <uuid>`. `openRetailShop` sends it from `options.idempotencyKey`.
+**Body:**
+```json
+{
+  "legal_name": "Wanjiru Kamau",
+  "phone": "+254712345678",
+  "county": "Nairobi",
+  "shop": { "name": "Mama Wanjiku", "slug": "mama-wanjiku", "category": "womens-clothing", "tagline": null, "logo_url": null, "banner_url": null },
+  "agreements": { "seller_terms": "2026-12" }
+}
+```
+**Response:** `201 { store: { id, slug }, roles: ['buyer', 'seller'], refresh_required: true }`. When `refresh_required` is true, the method refreshes the session so the next calls carry the new role. A retry with the same key returns the first 201.
+**Errors:** `409 phone_unverified` (the phone must be the caller's verified phone), `409 slug_taken` with `suggestions`, `409 is_wholesaler`, `409 already_seller`, `400 invalid_input` with field details.
+
+### `POST /listings/onboarding/wholesale` - Save the wholesale application
+
+**Body:** any subset of
+```typescript
+{
+  business: { type: 'individual' | 'registered'; name: string; kra_pin: string; registration_number?: string; owner_role?: string }
+  store: { name: string; tagline?: string; description?: string; origins: string[]; logo_url?: string }
+  depots: Array<{ id?: string; name: string; region_id: string; area: string; address: string }>
+  agreements: { wholesale_terms: string }
+}
+```
+**Response:** `200 WholesaleApplication`. The first call creates the application with `review_status: 'draft'` and adds `refresh_required: true`; the method then refreshes the session. Later calls update it.
+**Errors:** `409 is_retail_seller`; `400 invalid_input` (the KRA PIN must match `^[AP]\d{9}[A-Z]$`, and the registration number is required when `type` is `registered`).
+
+### `POST /listings/onboarding/wholesale/submit` - Submit the application
+
+**Body:** none
+**Response:** `200 WholesaleApplication` with `review_status: 'pending'`. A rejected application is resubmitted the same way.
+**Errors:** `422 incomplete`. The `APIError` body carries `sections`.
+
+Proof photos use the private documents upload with `purpose: 'wholesale_verification'` and `subject_id: store_id`; at least 3 count toward `sections.proof`. The `identity` section is done when the owner's check reaches tier 2.
+
+### `GET /listings/wholesale/store`
+
+The store it returns also carries `review_status: 'draft' | 'pending' | 'approved' | 'rejected'` and `review_note: string | null` (`WholesaleStore`).
+
+---
+
+## Identity Module (`/listings/identity`)
+
+```typescript
+identity.start(input, options?)
+identity.latest(options?)
+identity.submitManual(checkId, documentId, options?)
+```
+
+**Auth:** Protected
+
+```typescript
+type IdentityCheck = {
+  id: string
+  tier: 1 | 2
+  status: 'pending' | 'passed' | 'failed' | 'review' | 'unavailable'
+  result_code: 'name_mismatch' | 'not_found' | 'dob_mismatch' | 'liveness_failed' | 'face_mismatch' | 'document_unsupported' | null
+  registered_name: string | null
+  id_number_last3: string
+  document_type: 'national_id' | 'alien_id' | 'passport'
+  attempts_left: number
+  created_at: string
+  decided_at: string | null
+}
+```
+
+The ID number is never returned.
+
+### `POST /listings/identity/checks` - Start a check
+
+**Body:** `{ tier: 1 | 2, document_type, id_number, full_name, date_of_birth: 'YYYY-MM-DD', consent_version, biometric_consent_version? }`. `biometric_consent_version` is required for tier 2.
+**Response:** `201 IdentityCheck`, plus `capture: { provider: 'smile_id', token, partner_id, job_id }` for tier 2 when a capture partner is available.
+**Errors:** `409 identity_in_use` when the same ID passed on another account, `409 attempts_exhausted` after two failed checks in 30 days, `400 invalid_input` for the format per document type.
+
+### `GET /listings/identity/checks/latest` - The latest check
+
+**Response:** `200 IdentityCheck`, or `204` when there is none. `latest()` resolves with `null` on `204`.
+
+### `POST /listings/identity/checks/:id/manual` - Send a document for a manual check
+
+**Body:** `{ document_id }`, a private document with `purpose: 'identity_document'` owned by the caller.
+**Response:** `200 IdentityCheck` with `status: 'review'`.
 
 ---
 

@@ -184,6 +184,10 @@ export interface UserProfile {
   avatar_url: string | null
   onboarding_completed: boolean
   email_verified: boolean
+  /** When the phone number was verified by a code, or null while it is not verified. */
+  phone_verified_at: string | null
+  /** When the email address was verified, or null while it is not verified. */
+  email_verified_at: string | null
   totp_enabled: boolean
   totp_configured: boolean
   two_factor_methods_count?: number
@@ -205,8 +209,25 @@ export interface UserProfile {
 
 // ── Public capabilities, backup-code lifecycle, and assisted recovery ─────────
 
+/** Answer to sending a verification code by SMS. */
+export interface PhoneCodeSent {
+  /** The number with its middle digits hidden, e.g. `0712 ••• 678`. */
+  masked: string
+  /** Seconds to wait before another code can be requested. */
+  resend_after: number
+}
+
+/** Answer to confirming a phone code. */
+export interface PhoneCodeConfirmed {
+  /** The verified number in international format, e.g. `+254712345678`. */
+  phone: string
+  phone_verified_at: string
+}
+
 export interface AuthCapabilities {
   sms_otp_enabled: boolean
+  /** True when sign-up with a phone number is offered alongside email sign-up. */
+  phone_signup_enabled?: boolean
   email_2fa_enabled: boolean
   password_min_length: number
 }

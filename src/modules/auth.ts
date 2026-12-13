@@ -15,6 +15,8 @@ import type {
   AuthenticationResponseJSON,
   UserProfile,
   AuthTokens,
+  PhoneCodeSent,
+  PhoneCodeConfirmed,
   MessageResponse,
   RequestOptions,
   AuthCapabilities,
@@ -79,6 +81,41 @@ export class AuthModule {
   async verifyOtp(input: VerifyOtpInput, options?: RequestOptions): Promise<AuthTokens | TwoFactorRequired> {
     const result = await this.client.post<AuthTokens | TwoFactorRequired>('/auth/otp/verify', input, options)
     if (isAuthTokens(result)) await this.client.setSession(result)
+    return result
+  }
+
+  /**
+   * Send a six-digit verification code by SMS to a phone number, in any accepted Kenyan format.
+   * Rejects with 409 `phone_in_use` when another account has the number verified, and with 429
+   * `rate_limited` (with `retry_after`) when too many codes were requested.
+   */
+  async sendPhoneCode(phone: string, options?: RequestOptions): Promise<PhoneCodeSent> {
+    return this.client.post<PhoneCodeSent>('/auth/phone/verify/send', { phone }, options)
+  }
+
+  /**
+   * Confirm the code sent to a phone number and mark that number as the account's verified phone.
+   * Rejects with 400 `invalid_code` (with `attempts_left`), 410 `code_expired` or 429 `too_many_attempts`.
+   */
+  async confirmPhoneCode(phone: string, code: string, options?: RequestOptions): Promise<PhoneCodeConfirmed> {
+    return this.client.post<PhoneCodeConfirmed>('/auth/phone/verify/confirm', { phone, code }, options)
+  }
+
+  /**
+   * Send a step-up code by SMS to the account's verified phone. Rejects with 409 `no_verified_phone`,
+   * or 403 `phone_recently_changed` within 7 days of a phone change.
+   */
+  async sendStepUpSms(options?: RequestOptions): Promise<PhoneCodeSent> {
+    return this.client.post<PhoneCodeSent>('/auth/step-up/sms/send', undefined, options)
+  }
+
+  /**
+   * Verify the step-up SMS code. The new session counts as a fresh second factor, and is stored
+   * the way `login()` stores its session.
+   */
+  async verifyStepUpSms(code: string, options?: RequestOptions): Promise<AuthTokens> {
+    const result = await this.client.post<AuthTokens>('/auth/step-up/sms/verify', { code }, options)
+    await this.client.setSession(result)
     return result
   }
 

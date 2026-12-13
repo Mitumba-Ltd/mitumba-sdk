@@ -16,6 +16,9 @@ export interface BaleContentsRow {
   share: number
 }
 
+/** Where a wholesale application stands. */
+export type WholesaleApplicationStatus = 'draft' | 'pending' | 'approved' | 'rejected'
+
 export interface WholesaleStore {
   id: string
   name: string
@@ -25,6 +28,9 @@ export interface WholesaleStore {
   logo_url: string | null
   origins: string[]
   verified: boolean
+  review_status: WholesaleApplicationStatus
+  /** The reviewer's reason when `review_status` is `rejected`, otherwise null. */
+  review_note: string | null
 }
 
 export interface WholesaleDepot {

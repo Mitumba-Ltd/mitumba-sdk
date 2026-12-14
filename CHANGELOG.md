@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.74.0
+
+### Minor Changes
+
+- 6c7efca: Add `admin.listIdentityChecks()`, `admin.approveIdentityCheck()` and `admin.rejectIdentityCheck()` with the `AdminIdentityCheck`, `IdentityCheckListStatus`, `ApproveIdentityCheckInput` and `RejectIdentityCheckInput` types. `owner_legal_name` is added to `WholesaleApplication.business` (a new `business` field) and is required on `SaveWholesaleInput.business`. `documents.upload()` accepts an identity check id as `subjectId` for `identity_document`.
+
 ## 5.73.0
 
 ### Minor Changes

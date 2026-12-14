@@ -3,6 +3,7 @@ import { AuthModule } from './auth'
 import type {
   OnboardingState,
   OnboardingKind,
+  PayoutNameCheckResult,
   SaveOnboardingDraftResult,
   SlugCheck,
   OpenRetailShopInput,
@@ -55,6 +56,15 @@ export class OnboardingModule {
     return this.client.get<SlugCheck>('/listings/onboarding/slug', { name }, options)
   }
 
+  /**
+   * Check the caller's default payout number against the legal name. matched means tier 1 was
+   * reached; mismatch and 
+o_source need a manual review; waiting_first_payout means the name
+   * arrives with the first small payout. Safe to call again.
+   */
+  async checkPayoutName(options?: RequestOptions): Promise<PayoutNameCheckResult> {
+    return this.client.post<PayoutNameCheckResult>('/listings/onboarding/payout-name-check', undefined, options)
+  }
   /**
    * Open a retail shop. `idempotencyKey` is sent as the `Idempotency-Key` header, so a retry with the
    * same key returns the first result. When the answer has `refresh_required`, the session is

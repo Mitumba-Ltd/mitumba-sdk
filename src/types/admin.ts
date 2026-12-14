@@ -1,6 +1,7 @@
 import type { MessageReportReason } from './messages'
 import type { CollectionFilters } from './search'
 import type { CategorySuggestion } from './listings'
+import type { IdentityResultCode } from './identity'
 
 export interface BlockedIp {
   ip: string
@@ -1022,4 +1023,47 @@ export interface SearchReport {
   zero_result_queries: SearchReportQuery[]
   /** Queries with results that were rarely clicked (searched 5+ times, under 10% clicked), up to 50. */
   low_click_queries: Array<SearchReportQuery & { clicks: number }>
+}
+
+/** Which identity checks to list. `decided` is passed and failed together. Defaults to `review`. */
+export type IdentityCheckListStatus = 'pending' | 'passed' | 'failed' | 'review' | 'unavailable' | 'decided'
+
+/** One identity check in the operator queue. The ID number is never returned, only its last three characters. */
+export interface AdminIdentityCheck {
+  id: string
+  user_id: string
+  tier: 1 | 2
+  provider: string
+  document_type: 'national_id' | 'alien_id' | 'passport'
+  id_number_last3: string
+  status: 'pending' | 'passed' | 'failed' | 'review' | 'unavailable'
+  result_code: string | null
+  /** A private document id, read with `admin.getDocument`. */
+  manual_document_id: string | null
+  attempts: number
+  created_at: string
+  decided_at: string | null
+  decided_by: string | null
+  seller_name: string | null
+  seller_email: string | null
+  seller_phone: string | null
+  seller_identity_tier: 0 | 1 | 2
+  review_reason: 'name_mismatch' | 'no_source' | 'manual_document' | 'partner_unavailable'
+  name_check: {
+    status: 'matched' | 'mismatch' | 'unavailable'
+    source: 'airtel_kyc' | 'safaricom_b2c' | 'safaricom_lookup'
+    legal_name: string
+    checked_at: string
+  } | null
+}
+
+export interface ApproveIdentityCheckInput {
+  /** The name the operator read on the document. */
+  registered_name: string
+  over_18: boolean
+}
+
+export interface RejectIdentityCheckInput {
+  result_code: IdentityResultCode
+  reason: string
 }

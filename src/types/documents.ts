@@ -6,7 +6,7 @@ export type DocumentPurpose = typeof DOCUMENT_PURPOSES[number]
  * Uploading a private document.
  *
  * - `dispute_evidence`: `subjectId` is the order id; photos only.
- * - `identity_document`: `subjectId` is the retail store id; a photo or a PDF.
+ * - `identity_document`: `subjectId` is the retail store id, or an identity check id while the check is `pending`, `review` or `failed` (up to 5 per check); a photo or a PDF.
  * - `wholesale_verification`: `subjectId` is the wholesale store id; photos only.
  *
  * Photos (JPEG, PNG, WebP, HEIC) are stored re-encoded as WebP. Up to 10 MB.

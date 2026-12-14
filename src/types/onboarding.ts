@@ -37,6 +37,16 @@ export interface WholesaleApplication {
   /** The reviewer's reason when rejected. */
   review_note: string | null
   submitted_at: string | null
+  /** The saved business section, or null before one is saved. */
+  business: {
+    type: 'individual' | 'registered'
+    name: string
+    kra_pin: string | null
+    registration_number: string | null
+    owner_role: string | null
+    /** The owner's legal name, not the business's. Null for a business saved before it was asked for. */
+    owner_legal_name: string | null
+  } | null
   sections: Record<WholesaleSectionId, WholesaleSectionState>
 }
 
@@ -136,6 +146,8 @@ export interface WholesaleBusinessInput {
   /** Required when `type` is `registered`. */
   registration_number?: string
   owner_role?: string
+  /** The owner's legal name, not the business's. 2 to 120 characters. */
+  owner_legal_name: string
 }
 
 export interface WholesaleApplicationStoreInput {

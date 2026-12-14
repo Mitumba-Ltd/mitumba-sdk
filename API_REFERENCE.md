@@ -917,6 +917,7 @@ type WholesaleApplication = {
   review_status: 'draft' | 'pending' | 'approved' | 'rejected'
   review_note: string | null               // the reviewer's reason when rejected
   submitted_at: string | null
+  business: { type: 'individual' | 'registered'; name: string; kra_pin: string | null; registration_number: string | null; owner_role: string | null; owner_legal_name: string | null } | null
   sections: Record<'business' | 'identity' | 'store' | 'depot' | 'proof' | 'agreement', { done: boolean; missing: string[] }>
 }
 ```
@@ -970,13 +971,14 @@ onboarding.checkPayoutName(options?): Promise<{
 **Body:** any subset of
 ```typescript
 {
-  business: { type: 'individual' | 'registered'; name: string; kra_pin: string; registration_number?: string; owner_role?: string }
+  business: { type: 'individual' | 'registered'; name: string; owner_legal_name: string; kra_pin: string; registration_number?: string; owner_role?: string }
   store: { name: string; tagline?: string; description?: string; origins: string[]; logo_url?: string }
   depots: Array<{ id?: string; name: string; region_id: string; area: string; address: string }>
   agreements: { wholesale_terms: string }
 }
 ```
 **Response:** `200 WholesaleApplication`. The first call creates the application with `review_status: 'draft'` and adds `refresh_required: true`; the method then refreshes the session. Later calls update it.
+`owner_legal_name` is the owner's legal name, not the business's, and is required (2 to 120 characters) whenever `business` is sent.
 **Errors:** `409 is_retail_seller`; `400 invalid_input` (the KRA PIN must match `^[AP]\d{9}[A-Z]$`, and the registration number is required when `type` is `registered`).
 
 ### `POST /listings/onboarding/wholesale/submit` - Submit the application
@@ -1034,6 +1036,11 @@ The ID number is never returned.
 
 **Body:** `{ document_id }`, a private document with `purpose: 'identity_document'` owned by the caller.
 **Response:** `200 IdentityCheck` with `status: 'review'`.
+
+### `POST /listings/documents` - Upload for an identity check
+
+`sdk.documents.upload({ file, purpose: 'identity_document', subjectId })` accepts an identity check id as `subjectId`, besides a retail store id. The check must be the caller's and `pending`, `review` or `failed`. Send the returned document id to `identity.submitManual`.
+**Errors:** `404` when the check is not the caller's, `409 check_closed` once it is `passed` or `unavailable`, `409 too_many_documents` past 5 documents per check.
 
 ---
 
@@ -1183,6 +1190,10 @@ A shop has members, each with one role. Roles: `owner`, `manager`, `fulfilment`,
     - `PUT` and `DELETE /admin/categories/:id/attributes/:attributeId` (`admin.setCategoryAttribute`, `admin.removeCategoryAttribute`).
     - `POST /admin/size-systems/:id/sizes` (`admin.addSize`; `409 size_exists`).
 - Operators, category tree: `GET /admin/categories` (`admin.getCategoryTree`, `admin:read`) returns `{ data: CategoryTreeNode[] }` with retired categories included. Changes need `categories:manage` and return `AdminCategory`: `POST /admin/categories` (`admin.createCategory`, `CreateCategoryInput`; `400 invalid_slug`, `400 too_deep`, `404 not_found` parent, `409 slug_taken`, `409 parent_retired`), `PATCH /admin/categories/:id` (`admin.updateCategory`, `UpdateCategoryInput`; `image_url` must be under `https://cdn.mitumba.stanl.ink/app-assets/images/category-images/`, `null` removes it), `POST /admin/categories/:id/move` (`admin.moveCategory`, `MoveCategoryInput`; moves the whole branch; `400 cannot_move_section`, `400 move_into_own_branch`, `400 too_deep`, `409 parent_retired`), `POST /admin/categories/:id/retire` and `/restore` (`admin.retireCategory`, `admin.restoreCategory`; the whole branch; `400 cannot_retire_section`, `409 parent_retired` on restore under a retired parent). Ids never change; a slug may.
+- Identity checks (all need `sellers:verify`; every decision is audited; the ID number is never returned, only `id_number_last3`):
+  - `GET /admin/identity-checks?status=` (`admin.listIdentityChecks({ status? })`) returns `{ data: AdminIdentityCheck[] }`, at most 200. `status` is `pending`, `passed`, `failed`, `review` (the default), `unavailable` or `decided` (passed and failed). Oldest first, except `decided`: newest decision first. `400 invalid_status`. Read a check's `manual_document_id` with `admin.getDocument`.
+  - `POST /admin/identity-checks/:id/approve` (`admin.approveIdentityCheck(id, { registered_name, over_18 })`) returns `{ ok: true, status: 'passed' }` and raises the seller's tier. `400 invalid_input`, `404 not_found`, `409 check_decided`, `409 under_18` (`over_18: false`), `409 identity_in_use` (the ID passed on another account).
+  - `POST /admin/identity-checks/:id/reject` (`admin.rejectIdentityCheck(id, { result_code, reason })`) returns `{ ok: true, status: 'failed' }`. `result_code` is `name_mismatch`, `not_found`, `dob_mismatch`, `liveness_failed`, `face_mismatch` or `document_unsupported`. `400 invalid_input`, `404 not_found`, `409 check_decided`.
 - Operators: `GET /admin/shop-limit-requests?status=&page=` (`admin.listShopLimitRequests`, `admin:read`) returns `AdminShopLimitRequestsPage`. `POST /admin/shop-limit-requests/:id/decide` (`admin.decideShopLimitRequest`, `sellers:verify`) takes `DecideShopLimitInput`: approve with `approved_limit` (at most 50), or reject with a `note` of at least 10 characters. `404 not_found` when the request is not pending. `GET /admin/stores/:storeId/team?page=` (`admin.getShopTeam`, `admin:read`) returns `AdminShopTeam`: the shop's active members and a page of its audit log (50, newest first, with each entry's `detail`), closed shops included. `404 not_found` for no such shop.
 
 ---

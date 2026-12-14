@@ -17,6 +17,7 @@ const application: WholesaleApplication = {
   review_status: 'draft',
   review_note: null,
   submitted_at: null,
+  business: null,
   sections: {
     business: { done: false, missing: ['kra_pin'] },
     identity: { done: false, missing: [] },
@@ -175,7 +176,7 @@ describe('OnboardingModule', () => {
   })
 
   describe('saveWholesale', () => {
-    const input: SaveWholesaleInput = { business: { type: 'individual', name: 'Bales Ltd', kra_pin: 'A123456789Z' } }
+    const input: SaveWholesaleInput = { business: { type: 'individual', name: 'Bales Ltd', kra_pin: 'A123456789Z', owner_legal_name: 'Wanjiru Kamau' } }
 
     it('calls POST /listings/onboarding/wholesale and refreshes the session on the creating call', async () => {
       mockPost({ ...application, refresh_required: true })

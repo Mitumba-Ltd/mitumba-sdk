@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.73.0
+
+### Minor Changes
+
+- c0d8b72: Add `onboarding.checkPayoutName()` for `POST /listings/onboarding/payout-name-check` and `identity.name_check` on `OnboardingState`, with the `NameCheck`, `NameCheckStatus`, `NameCheckSource`, `PayoutNameCheckStatus` and `PayoutNameCheckResult` types.
+
 ## 5.72.0
 
 ### Minor Changes

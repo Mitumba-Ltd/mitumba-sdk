@@ -15,6 +15,7 @@ import type {
   CreateAttributeValueInput, CreatedAttributeValue, SetCategoryAttributeInput, TypedAttributeValues, UpdateAttributeValueInput,
   AdminCategorySuggestion, DecideCategorySuggestionInput, ModerationListing,
   SearchSynonym, SearchRanking, SearchRankingWeights, SearchReport,
+  AdminIdentityCheck, ApproveIdentityCheckInput, IdentityCheckListStatus, RejectIdentityCheckInput,
   FileResponse, PlatformSetting, PlatformSettingDetail, ChangePlatformSettingInput, ChangePlatformSettingResult, SendTestNotificationResult,
 } from '../types'
 
@@ -126,6 +127,29 @@ export class AdminModule {
    */
   async getDocument(documentId: string, options?: RequestOptions): Promise<FileResponse> {
     return this.client.getFile(`/admin/documents/${encodeURIComponent(documentId)}`, undefined, options)
+  }
+
+  // -- Identity checks (requires sellers:verify) --
+
+  /**
+   * Identity checks in one status, `review` by default. At most 200: oldest first, except `decided`
+   * (passed and failed), which is newest decision first. `400 invalid_status` for any other value.
+   */
+  async listIdentityChecks(params?: { status?: IdentityCheckListStatus }, options?: RequestOptions): Promise<{ data: AdminIdentityCheck[] }> {
+    return this.client.get<{ data: AdminIdentityCheck[] }>('/admin/identity-checks', params as Record<string, string> | undefined, options)
+  }
+
+  /**
+   * Pass an identity check and raise the seller's tier. Audited. `409 under_18`, `check_decided`
+   * or `identity_in_use`; `404 not_found`; `400 invalid_input`.
+   */
+  async approveIdentityCheck(id: string, input: ApproveIdentityCheckInput, options?: RequestOptions): Promise<{ ok: true; status: 'passed' }> {
+    return this.client.post<{ ok: true; status: 'passed' }>(`/admin/identity-checks/${encodeURIComponent(id)}/approve`, input, options)
+  }
+
+  /** Fail an identity check. Audited. `409 check_decided`; `404 not_found`; `400 invalid_input`. */
+  async rejectIdentityCheck(id: string, input: RejectIdentityCheckInput, options?: RequestOptions): Promise<{ ok: true; status: 'failed' }> {
+    return this.client.post<{ ok: true; status: 'failed' }>(`/admin/identity-checks/${encodeURIComponent(id)}/reject`, input, options)
   }
 
   async listVerifications(params?: { status?: 'pending' | 'verified' | 'rejected' | 'unverified'; page?: number }, options?: RequestOptions): Promise<{ data: AdminVerificationItem[]; page: number; page_size: number }> {

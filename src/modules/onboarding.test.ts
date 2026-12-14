@@ -46,7 +46,7 @@ describe('OnboardingModule', () => {
 
   describe('get', () => {
     it('calls GET /listings/onboarding', async () => {
-      const state = { kind: 'none', draft: null, checklist: [], identity: { tier: 0, required_tier: 0, latest: null }, payout_waiting: null }
+      const state = { kind: 'none', draft: null, checklist: [], identity: { tier: 0, required_tier: 0, latest: null, name_check: { status: 'none', source: null, first_payout_cap_kes: null, manual_review_needed: false } }, payout_waiting: null }
       vi.spyOn(apiClient, 'get').mockResolvedValue(state)
       const result = await onboarding.get()
       expect(apiClient.get).toHaveBeenCalledWith('/listings/onboarding', undefined, undefined)
@@ -101,6 +101,25 @@ describe('OnboardingModule', () => {
     })
   })
 
+  describe('checkPayoutName', () => {
+    it('calls POST /listings/onboarding/payout-name-check with no body', async () => {
+      const answer = { status: 'matched', identity_tier: 1 }
+      vi.spyOn(apiClient, 'post').mockResolvedValue(answer)
+      const result = await onboarding.checkPayoutName()
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/onboarding/payout-name-check', undefined, undefined)
+      expect(result).toEqual(answer)
+    })
+
+    it('returns waiting_first_payout without a tier change', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 'waiting_first_payout', identity_tier: 0 })
+      await expect(onboarding.checkPayoutName()).resolves.toEqual({ status: 'waiting_first_payout', identity_tier: 0 })
+    })
+
+    it('rejects with 401', async () => {
+      vi.spyOn(apiClient, 'post').mockRejectedValue(new APIError(401, { error: 'unauthorized', message: 'Sign in.' }))
+      await expect(onboarding.checkPayoutName()).rejects.toMatchObject({ status: 401 })
+    })
+  })
   describe('openRetailShop', () => {
     it('sends the Idempotency-Key header and refreshes the session on refresh_required', async () => {
       const created = { store: { id: 's_1', slug: 'mama-wanjiku' }, roles: ['buyer', 'seller'], refresh_required: true }

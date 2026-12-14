@@ -881,6 +881,7 @@ onboarding.get(options?)
 onboarding.saveDraft(kind, step, data, options?)
 onboarding.discardDraft(kind, options?)
 onboarding.checkSlug(name, options?)
+onboarding.checkPayoutName(options?)
 onboarding.openRetailShop(input, { idempotencyKey, ...options })
 onboarding.saveWholesale(input, options?)
 onboarding.submitWholesale(options?)
@@ -899,9 +900,16 @@ type OnboardingState = {
     status: 'done' | 'todo' | 'waiting'   // waiting = submitted and being checked
     required: boolean                      // business is the only optional item
   }>                                       // [] when kind is 'none'
-  identity: { tier: 0 | 1 | 2; required_tier: 0 | 1 | 2; latest: IdentityCheck | null }
+  identity: { tier: 0 | 1 | 2; required_tier: 0 | 1 | 2; latest: IdentityCheck | null; name_check: NameCheck }
   payout_waiting: { amount_minor: number; currency: 'KES' } | null
   wholesale?: WholesaleApplication | null  // when kind is 'wholesale' or a wholesale draft exists
+}
+
+type NameCheck = {
+  status: 'none' | 'matched' | 'mismatch' | 'no_source'   // none: not tried yet. no_source: no lookup could answer
+  source: 'airtel_kyc' | 'safaricom_b2c' | 'safaricom_lookup' | null
+  first_payout_cap_kes: number | null      // set while a Safaricom seller may still receive one small first payout
+  manual_review_needed: boolean            // true after a mismatch or no source: upload an ID photo for a manual check
 }
 
 type WholesaleApplication = {
@@ -920,6 +928,26 @@ type WholesaleApplication = {
 | `PUT /listings/onboarding/draft` | `{ kind, step, data }`, at most 16 KB. `data` holds only the step's fields, never an ID number | `200 { updated_at }` |
 | `DELETE /listings/onboarding/draft?kind=` | none | `204`. `discardDraft` resolves with nothing |
 | `GET /listings/onboarding/slug?name=` | none | `200 { slug, available, suggestions: string[] }`. Two suggestions when the slug is taken |
+
+### `POST /listings/onboarding/payout-name-check` - Name match, tier 1
+
+No body. Checks the caller's default payout number against the legal name. The registered name is never returned. Safe to call again.
+
+```typescript
+onboarding.checkPayoutName(options?): Promise<{
+  status: 'matched' | 'mismatch' | 'waiting_first_payout' | 'no_source' | 'no_destination' | 'no_legal_name'
+  identity_tier: 0 | 1 | 2
+}>
+```
+
+| `status` | Meaning |
+|---|---|
+| `matched` | Tier 1 reached |
+| `mismatch` | Manual review needed |
+| `waiting_first_payout` | A Safaricom number has no lookup. The first small payout returns the name, up to `name_check.first_payout_cap_kes` |
+| `no_source` | No lookup could answer. Manual review needed |
+| `no_destination` | The caller has no default payout destination |
+| `no_legal_name` | The caller has no legal name saved |
 
 ### `POST /listings/onboarding/retail` - Open a retail shop
 

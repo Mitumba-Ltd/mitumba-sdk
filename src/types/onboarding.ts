@@ -40,6 +40,38 @@ export interface WholesaleApplication {
   sections: Record<WholesaleSectionId, WholesaleSectionState>
 }
 
+export type NameCheckStatus = 'none' | 'matched' | 'mismatch' | 'no_source'
+
+export type NameCheckSource = 'airtel_kyc' | 'safaricom_b2c' | 'safaricom_lookup'
+
+/** Tier 1: whether the payout number's registered name matches the legal name. The registered name is never returned. */
+export interface NameCheck {
+  /** 
+one means not tried yet. 
+o_source means no lookup could answer. */
+  status: NameCheckStatus
+  source: NameCheckSource | null
+  /** Set while a Safaricom seller may still receive one small first payout, whose result returns the name. */
+  first_payout_cap_kes: number | null
+  /** True after a mismatch or when no source answered: the seller uploads an ID photo and an operator decides. */
+  manual_review_needed: boolean
+}
+
+export type PayoutNameCheckStatus =
+  | 'matched'
+  | 'mismatch'
+  | 'waiting_first_payout'
+  | 'no_source'
+  | 'no_destination'
+  | 'no_legal_name'
+
+export interface PayoutNameCheckResult {
+  /** matched means tier 1 was reached. mismatch and 
+o_source need a manual review. */
+  status: PayoutNameCheckStatus
+  identity_tier: 0 | 1 | 2
+}
+
 export interface OnboardingState {
   kind: OnboardingKindState
   draft: OnboardingDraft | null
@@ -49,6 +81,7 @@ export interface OnboardingState {
     tier: 0 | 1 | 2
     required_tier: 0 | 1 | 2
     latest: IdentityCheck | null
+    name_check: NameCheck
   }
   /** Money due to the seller that is held until a missing step is done. */
   payout_waiting: { amount_minor: number; currency: 'KES' } | null

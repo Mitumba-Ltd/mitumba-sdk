@@ -47,6 +47,24 @@ export interface WholesaleApplication {
     /** The owner's legal name, not the business's. Null for a business saved before it was asked for. */
     owner_legal_name: string | null
   } | null
+  /** The saved store section, or null before one is saved. */
+  store: {
+    name: string
+    tagline: string | null
+    description: string | null
+    origins: string[]
+    logo_url: string | null
+  } | null
+  /** The saved depots, in the order they were added. Empty before one is saved. */
+  depots: Array<{
+    id: string
+    name: string
+    region_id: string | null
+    area: string | null
+    address: string | null
+  }>
+  /** The private documents uploaded with `purpose: 'wholesale_verification'` so far. */
+  proof_document_ids: string[]
   sections: Record<WholesaleSectionId, WholesaleSectionState>
 }
 
@@ -56,9 +74,7 @@ export type NameCheckSource = 'airtel_kyc' | 'safaricom_b2c' | 'safaricom_lookup
 
 /** Tier 1: whether the payout number's registered name matches the legal name. The registered name is never returned. */
 export interface NameCheck {
-  /** 
-one means not tried yet. 
-o_source means no lookup could answer. */
+  /** `none` means not tried yet. `no_source` means no lookup could answer. */
   status: NameCheckStatus
   source: NameCheckSource | null
   /** Set while a Safaricom seller may still receive one small first payout, whose result returns the name. */
@@ -76,8 +92,7 @@ export type PayoutNameCheckStatus =
   | 'no_legal_name'
 
 export interface PayoutNameCheckResult {
-  /** matched means tier 1 was reached. mismatch and 
-o_source need a manual review. */
+  /** `matched` means tier 1 was reached. `mismatch` and `no_source` need a manual review. */
   status: PayoutNameCheckStatus
   identity_tier: 0 | 1 | 2
 }

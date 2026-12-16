@@ -18,6 +18,9 @@ const application: WholesaleApplication = {
   review_note: null,
   submitted_at: null,
   business: null,
+  store: null,
+  depots: [],
+  proof_document_ids: [],
   sections: {
     business: { done: false, missing: ['kra_pin'] },
     identity: { done: false, missing: [] },
@@ -26,6 +29,13 @@ const application: WholesaleApplication = {
     proof: { done: false, missing: [] },
     agreement: { done: false, missing: [] },
   },
+}
+
+const savedApplication: WholesaleApplication = {
+  ...application,
+  store: { name: 'Gikomba Bale Traders', tagline: null, description: 'Sorted grade A bales.', origins: ['UK', 'Canada'], logo_url: null },
+  depots: [{ id: 'dp_1', name: 'Gikomba main depot', region_id: 'nairobi', area: 'Gikomba', address: 'Stall 214' }],
+  proof_document_ids: ['doc_1', 'doc_2'],
 }
 
 const newSession = { access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 900 }
@@ -196,6 +206,15 @@ describe('OnboardingModule', () => {
       const result = await onboarding.saveWholesale(input)
       expect(apiClient.post).toHaveBeenCalledTimes(1)
       expect(result).toEqual(application)
+    })
+
+    it('returns the saved store, depots and proof photos so a part can be reopened', async () => {
+      mockPost(savedApplication)
+      vi.spyOn(apiClient, 'getStoredRefreshToken').mockResolvedValue('old-refresh')
+      const result = await onboarding.saveWholesale(input)
+      expect(result.store?.origins).toEqual(['UK', 'Canada'])
+      expect(result.depots).toEqual([{ id: 'dp_1', name: 'Gikomba main depot', region_id: 'nairobi', area: 'Gikomba', address: 'Stall 214' }])
+      expect(result.proof_document_ids).toEqual(['doc_1', 'doc_2'])
     })
 
     it.each([

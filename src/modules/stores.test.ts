@@ -212,6 +212,9 @@ describe('StoresModule earnings and payout destinations', () => {
     const input = { method: 'mpesa_mobile' as const, phone: '0712345678', make_default: true }
     await stores.addPayoutDestination('store_1', input)
     expect(apiClient.post).toHaveBeenCalledWith('/listings/stores/store_1/payout-destinations', input, undefined)
+    const airtel = { method: 'airtel_mobile' as const, phone: '0733412456' }
+    await stores.addPayoutDestination('store_1', airtel)
+    expect(apiClient.post).toHaveBeenCalledWith('/listings/stores/store_1/payout-destinations', airtel, undefined)
     await stores.setDefaultPayoutDestination('store_1', 'd1')
     expect(apiClient.post).toHaveBeenCalledWith('/listings/stores/store_1/payout-destinations/d1/default', undefined, undefined)
     await stores.cancelPendingDefault('store_1', 'd1')

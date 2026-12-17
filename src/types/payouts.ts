@@ -85,7 +85,7 @@ export interface ShopPayout extends ShopPayoutEntry {
 }
 
 /** A payout method. A market lists the ones it offers. */
-export type PayoutMethodType = 'mpesa_mobile' | 'mpesa_pochi' | 'mpesa_till' | 'mpesa_paybill' | 'bank_account'
+export type PayoutMethodType = 'mpesa_mobile' | 'airtel_mobile' | 'mpesa_pochi' | 'mpesa_till' | 'mpesa_paybill' | 'bank_account'
 
 export interface PayoutMethodOption {
   id: PayoutMethodType
@@ -131,7 +131,7 @@ export interface PayoutDestinations extends PayoutDestinationsState {
 
 /** What the owner gives for each method. */
 export type AddPayoutDestinationInput =
-  | { method: 'mpesa_mobile' | 'mpesa_pochi'; phone: string; make_default?: boolean }
+  | { method: 'mpesa_mobile' | 'airtel_mobile' | 'mpesa_pochi'; phone: string; make_default?: boolean }
   | { method: 'mpesa_till'; till_number: string; make_default?: boolean }
   | { method: 'mpesa_paybill'; paybill_number: string; account_number: string; make_default?: boolean }
   | { method: 'bank_account'; bank_id: string; account_number: string; make_default?: boolean }

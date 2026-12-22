@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
 import { MarketsModule } from './markets'
-import type { MarketRegionsResponse, MarketsResponse } from '../types'
+import type { Market, MarketBusinessTaxId, MarketRegionsResponse, MarketsResponse } from '../types'
 
 describe('MarketsModule', () => {
   let apiClient: APIClient
@@ -19,6 +19,29 @@ describe('MarketsModule', () => {
 
       await expect(marketsModule.list()).resolves.toBe(body)
       expect(apiClient.get).toHaveBeenCalledWith('/markets', undefined, undefined)
+    })
+
+    it('types the business tax ID of a market as optional', async () => {
+      const market: Market = {
+        code: 'KE', slug: 'ke', name: 'Kenya', status: 'active',
+        currency: { code: 'KES', minor_unit: 2, symbol: 'KSh', locale: 'en-KE' },
+        locale: { default: 'en-KE', timezone: 'Africa/Nairobi' },
+        phone: { calling_code: '+254', national_length: [9], example: '+254712345678' },
+        regions: { label: 'County', plural: 'Counties' },
+        payments: { method_types: ['mobile_money'] },
+        fulfilment_methods: ['doorstep'],
+        business_tax_id: { label: 'KRA PIN', example: 'A123456789Z', pattern: '^[AP]\\d{9}[A-Z]$' },
+      }
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ version: 1, markets: [market], updated_at: '' } satisfies MarketsResponse)
+
+      const result = await marketsModule.list()
+      // Compile-time: the field is optional, and its parts are strings.
+      const label: string | undefined = result.markets[0]?.business_tax_id?.label
+      const taxId: MarketBusinessTaxId | undefined = result.markets[0]?.business_tax_id
+      const older: Market = { ...market, business_tax_id: undefined }
+      expect(label).toBe('KRA PIN')
+      expect(new RegExp(taxId!.pattern).test(taxId!.example)).toBe(true)
+      expect(older.business_tax_id).toBeUndefined()
     })
 
     it('forwards request options', async () => {

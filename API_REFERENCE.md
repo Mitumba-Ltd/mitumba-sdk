@@ -1351,6 +1351,7 @@ interface Market {
   regions: { label: string; plural: string } // e.g. County / Counties
   payments: { method_types: string[] } // buyer-visible rails, never a provider name
   fulfilment_methods: string[]
+  business_tax_id?: { label: string; example: string; pattern: string } // e.g. "KRA PIN"; pattern is a regex source matched after trim + upper-case
 }
 ```
 

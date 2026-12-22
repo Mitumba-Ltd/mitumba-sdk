@@ -28,6 +28,19 @@ export interface MarketPhone {
   example: string
 }
 
+/** How a market names and shapes a business's tax identifier (the KRA PIN in Kenya). */
+export interface MarketBusinessTaxId {
+  /** What the market calls it, e.g. `"KRA PIN"`. Display text. */
+  label: string
+  /** A valid example for placeholders and helper text, e.g. `"A123456789Z"`. */
+  example: string
+  /**
+   * A regular expression, as source only (no delimiters, no flags), that the identifier matches once
+   * surrounding whitespace is removed and it is upper-cased, e.g. `"^[AP]\\d{9}[A-Z]$"`.
+   */
+  pattern: string
+}
+
 export interface Market {
   code: string
   slug: string
@@ -48,6 +61,11 @@ export interface Market {
   payments: { method_types: string[] }
   /** Fulfilment methods offered in this market. */
   fulfilment_methods: string[]
+  /**
+   * The market's business tax identifier. Always returned by the backend; optional here so a build
+   * against an older backend still types. Fall back to a neutral "business tax ID" when absent.
+   */
+  business_tax_id?: MarketBusinessTaxId
 }
 
 export interface MarketsResponse {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient, APIError } from '../client'
 import { OnboardingModule } from './onboarding'
 import { MemoryTokenStore } from '../token-store'
-import type { OpenRetailShopInput, SaveWholesaleInput, WholesaleApplication } from '../types'
+import type { OnboardingState, OpenRetailShopInput, SaveWholesaleInput, WholesaleApplication } from '../types'
 
 const retailInput: OpenRetailShopInput = {
   legal_name: 'Wanjiru Kamau',
@@ -62,6 +62,23 @@ describe('OnboardingModule', () => {
       const result = await onboarding.get()
       expect(apiClient.get).toHaveBeenCalledWith('/listings/onboarding', undefined, undefined)
       expect(result).toEqual(state)
+    })
+
+    it('returns the account and the shop the caller owns', async () => {
+      const state: OnboardingState = {
+        kind: 'retail', draft: null, checklist: [], identity: { tier: 0, required_tier: 0, latest: null, name_check: { status: 'none', source: null, first_payout_cap_kes: null, manual_review_needed: false } }, payout_waiting: null,
+        account: { display_name: 'Achieng Otieno', county: 'Kisumu' },
+        shop: { kind: 'retail', name: 'Achieng Thrift', listing_count: 18 },
+      }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(state)
+      const result = await onboarding.get()
+      expect(result.account?.county).toBe('Kisumu')
+      expect(result.shop).toEqual({ kind: 'retail', name: 'Achieng Thrift', listing_count: 18 })
+      // Compile-time: the nullability and literal types of the new fields.
+      const county: string | null | undefined = result.account?.county
+      const kind: 'retail' | 'wholesale' | undefined = result.shop?.kind
+      const none: OnboardingState = { ...state, account: { display_name: null, county: null }, shop: null }
+      expect([county, kind, none.shop]).toEqual(['Kisumu', 'retail', null])
     })
 
     it('rejects with 401', async () => {

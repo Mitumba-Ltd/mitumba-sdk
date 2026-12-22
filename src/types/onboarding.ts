@@ -112,6 +112,25 @@ export interface OnboardingState {
   payout_waiting: { amount_minor: number; currency: 'KES' } | null
   /** Present when `kind` is `wholesale` or a wholesale draft exists. */
   wholesale?: WholesaleApplication | null
+  /** Who the caller is. Absent only when the backend predates the field. */
+  account?: OnboardingAccount
+  /** The shop the caller owns, or null when they own none. Absent only when the backend predates the field. */
+  shop?: OnboardingShop | null
+}
+
+export interface OnboardingAccount {
+  /** The caller's display name, or null when none is set. */
+  display_name: string | null
+  /** The county the caller sells from, as a display name (for example "Kisumu"), or null when unknown. */
+  county: string | null
+}
+
+export interface OnboardingShop {
+  kind: OnboardingKind
+  /** The shop's name. */
+  name: string
+  /** Active listings for a retail shop, active bales for a wholesale one. */
+  listing_count: number
 }
 
 export interface SaveOnboardingDraftResult {

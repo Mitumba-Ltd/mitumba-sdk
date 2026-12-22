@@ -903,6 +903,8 @@ type OnboardingState = {
   identity: { tier: 0 | 1 | 2; required_tier: 0 | 1 | 2; latest: IdentityCheck | null; name_check: NameCheck }
   payout_waiting: { amount_minor: number; currency: 'KES' } | null
   wholesale?: WholesaleApplication | null  // when kind is 'wholesale' or a wholesale draft exists
+  account?: { display_name: string | null; county: string | null }   // county is a display name, e.g. "Kisumu"
+  shop?: { kind: 'retail' | 'wholesale'; name: string; listing_count: number } | null  // the shop the caller owns; count is active listings (retail) or active bales (wholesale)
 }
 
 type NameCheck = {

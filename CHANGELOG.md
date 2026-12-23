@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.79.0
+
+### Minor Changes
+
+- f2c7b34: `Market` (from `markets.list()`) has an optional `identity_documents` field: `{ id: IdentityDocumentType; label: string }[]`, the identity documents the market accepts in display order. `id` is the `document_type` to send when starting an identity check; `label` is display text (for example "National ID"). The new `MarketIdentityDocument` type is exported. Existing fields are unchanged.
+
 ## 5.78.0
 
 ### Minor Changes

@@ -7,6 +7,8 @@
  * `code` is UPPERCASE ISO 3166-1 alpha-2 (`"KE"`). `slug` is the lowercase URL form (`"ke"`).
  */
 
+import type { IdentityDocumentType } from './identity'
+
 export type MarketStatus = 'active' | 'coming_soon'
 
 export interface MarketCurrency {
@@ -41,6 +43,14 @@ export interface MarketBusinessTaxId {
   pattern: string
 }
 
+/** One kind of identity document a market accepts. */
+export interface MarketIdentityDocument {
+  /** The value to send as `document_type` when starting an identity check. */
+  id: IdentityDocumentType
+  /** What the market calls it, e.g. `"National ID"`. Display text. */
+  label: string
+}
+
 export interface Market {
   code: string
   slug: string
@@ -66,6 +76,12 @@ export interface Market {
    * against an older backend still types. Fall back to a neutral "business tax ID" when absent.
    */
   business_tax_id?: MarketBusinessTaxId
+  /**
+   * The identity documents the market accepts, in display order. Always returned by the backend;
+   * optional here so a build against an older backend still types. Fall back to a neutral
+   * "government-issued ID" when absent.
+   */
+  identity_documents?: MarketIdentityDocument[]
 }
 
 export interface MarketsResponse {

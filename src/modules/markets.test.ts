@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
 import { MarketsModule } from './markets'
-import type { Market, MarketBusinessTaxId, MarketRegionsResponse, MarketsResponse } from '../types'
+import type { IdentityDocumentType, Market, MarketBusinessTaxId, MarketIdentityDocument, MarketRegionsResponse, MarketsResponse } from '../types'
 
 describe('MarketsModule', () => {
   let apiClient: APIClient
@@ -42,6 +42,29 @@ describe('MarketsModule', () => {
       expect(label).toBe('KRA PIN')
       expect(new RegExp(taxId!.pattern).test(taxId!.example)).toBe(true)
       expect(older.business_tax_id).toBeUndefined()
+    })
+
+    it('types the accepted identity documents of a market as optional', async () => {
+      const market: Market = {
+        code: 'KE', slug: 'ke', name: 'Kenya', status: 'active',
+        currency: { code: 'KES', minor_unit: 2, symbol: 'KSh', locale: 'en-KE' },
+        locale: { default: 'en-KE', timezone: 'Africa/Nairobi' },
+        phone: { calling_code: '+254', national_length: [9], example: '+254712345678' },
+        regions: { label: 'County', plural: 'Counties' },
+        payments: { method_types: ['mobile_money'] },
+        fulfilment_methods: ['doorstep'],
+        identity_documents: [{ id: 'national_id', label: 'National ID' }, { id: 'passport', label: 'Passport' }],
+      }
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ version: 1, markets: [market], updated_at: '' } satisfies MarketsResponse)
+
+      const result = await marketsModule.list()
+      // Compile-time: the field is optional, ids are identity document types, labels are strings.
+      const first: MarketIdentityDocument | undefined = result.markets[0]?.identity_documents?.[0]
+      const id: IdentityDocumentType | undefined = first?.id
+      const older: Market = { ...market, identity_documents: undefined }
+      expect(id).toBe('national_id')
+      expect(first?.label).toBe('National ID')
+      expect(older.identity_documents).toBeUndefined()
     })
 
     it('forwards request options', async () => {

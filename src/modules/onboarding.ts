@@ -4,6 +4,7 @@ import type {
   OnboardingState,
   OnboardingKind,
   PayoutNameCheckResult,
+  StoreChecklist,
   SaveOnboardingDraftResult,
   SlugCheck,
   OpenRetailShopInput,
@@ -31,6 +32,20 @@ export class OnboardingModule {
   /** The caller's onboarding state: kind, saved draft, checklist, identity level and any wholesale application. */
   async get(options?: RequestOptions): Promise<OnboardingState> {
     return this.client.get<OnboardingState>('/listings/onboarding', undefined, options)
+  }
+
+  /**
+   * The setup checklist of a shop the caller is an active member of, for a team member's read-only view on Home.
+   * It is the owning account's checklist, statuses only. A step behind a permission the caller's role lacks
+   * (`payout` needs `store:earnings.read`, `identity` needs `store:store.close`) is left out. `404` for anyone who is
+   * not an active member of the shop, and for an unknown shop.
+   */
+  async getStoreChecklist(storeId: string, options?: RequestOptions): Promise<StoreChecklist> {
+    return this.client.get<StoreChecklist>(
+      `/listings/onboarding/stores/${encodeURIComponent(storeId)}/checklist`,
+      undefined,
+      options,
+    )
   }
 
   /**

@@ -933,6 +933,11 @@ type WholesaleApplication = {
 | `DELETE /listings/onboarding/draft?kind=` | none | `204`. `discardDraft` resolves with nothing |
 | `GET /listings/onboarding/slug?name=` | none | `200 { slug, available, suggestions: string[] }`. Two suggestions when the slug is taken |
 
+### `GET /listings/onboarding/stores/:storeId/checklist` - A shop's setup progress, for its team
+
+`sdk.onboarding.getStoreChecklist(storeId)` returns `{ store_id, kind: 'retail' | 'wholesale', checklist: ChecklistItem[] }`: the owning account's checklist, statuses only, for a member of the shop's team (the read-only view on Home). Any active member, any role, may read it. A step behind a permission the member's role lacks is left out: `payout` needs `store:earnings.read` and `identity` needs `store:store.close`. `GET /listings/onboarding` is unchanged and still answers about the caller's own account.
+**Errors:** `401`, `404 not_found` for anyone who is not an active member of the shop, a removed member, an unknown shop and a closed retail shop.
+
 ### `POST /listings/onboarding/payout-name-check` - Name match, tier 1
 
 No body. Checks the caller's default payout number against the legal name. The registered name is never returned. Safe to call again.

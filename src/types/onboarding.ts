@@ -10,6 +10,14 @@ export type ChecklistItemId = 'phone' | 'payout' | 'identity' | 'first_listing' 
 /** `waiting` means submitted and being checked. */
 export type ChecklistItemStatus = 'done' | 'todo' | 'waiting'
 
+/** A shop's setup progress, read by a member of its team. See `OnboardingModule.getStoreChecklist`. */
+export interface StoreChecklist {
+  store_id: string
+  kind: 'retail' | 'wholesale'
+  /** The owner's checklist. A step behind a permission the caller's role lacks is left out. */
+  checklist: ChecklistItem[]
+}
+
 export interface ChecklistItem {
   id: ChecklistItemId
   status: ChecklistItemStatus

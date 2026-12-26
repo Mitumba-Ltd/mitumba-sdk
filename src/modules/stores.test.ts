@@ -311,6 +311,20 @@ describe('StoresModule inventory', () => {
   })
 })
 
+describe('StoresModule bulk listing update', () => {
+  it('posts the ids and the change to the shop, with the id encoded, and returns the per-piece results', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const stores = new StoresModule(apiClient)
+    const result = { results: [{ id: 'a', ok: true, status: 'sold' }, { id: 'b', ok: false, error: 'invalid_transition' }], updated: 1 }
+    vi.spyOn(apiClient, 'post').mockResolvedValue(result)
+    const input = { listing_ids: ['a', 'b'], status: 'sold' as const }
+    expect(await stores.bulkUpdateListings('s 1', input)).toEqual(result)
+    expect(apiClient.post).toHaveBeenCalledWith('/listings/stores/s%201/listings/bulk', input, undefined)
+    vi.spyOn(apiClient, 'post').mockRejectedValue(new APIError(403, { error: 'store_forbidden' }))
+    await expect(stores.bulkUpdateListings('s1', { listing_ids: ['a'], price: 900 })).rejects.toMatchObject({ code: 'store_forbidden' })
+  })
+})
+
 describe('StoresModule away mode', () => {
   it('reads, sets and clears the away state', async () => {
     const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })

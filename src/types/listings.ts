@@ -144,6 +144,30 @@ export interface InventoryPage {
   has_more: boolean
 }
 
+/** One change for many pieces. See `StoresModule.bulkUpdateListings`. */
+export interface BulkUpdateListingsInput {
+  /** 1 to 50 ids, each once. */
+  listing_ids: string[]
+  status?: 'active' | 'sold' | 'removed'
+  /** Whole currency units, 0 to 10,000,000. */
+  price?: number
+}
+
+export interface BulkUpdateListingResult {
+  id: string
+  ok: boolean
+  /** The piece's status afterwards, when `ok`. */
+  status?: string
+  /** Why this piece was refused, when not `ok`: `not_found`, `listing_immutable`, `invalid_input`, `use_variants`, `invalid_transition` or `not_ready`. */
+  error?: string
+}
+
+export interface BulkUpdateListingsResult {
+  /** In the order the ids were sent. */
+  results: BulkUpdateListingResult[]
+  updated: number
+}
+
 export interface ListingsFeedParams {
   city_id?: string
   category_id?: string

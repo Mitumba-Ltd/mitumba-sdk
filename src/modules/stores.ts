@@ -1,5 +1,7 @@
 import { APIClient, APIError } from '../client'
 import type {
+  BulkUpdateListingsInput,
+  BulkUpdateListingsResult,
   AcceptStoreInvitationResult,
   AddPayoutDestinationInput,
   CreateStoreInput,
@@ -287,6 +289,18 @@ export class StoresModule {
    */
   async getInventory(storeId: string, params?: InventoryParams, options?: RequestOptions): Promise<InventoryPage> {
     return this.client.get<InventoryPage>(`/listings/stores/${encodeURIComponent(storeId)}/inventory`, params as Record<string, string | number | boolean | undefined> | undefined, options)
+  }
+
+  /**
+   * Change the status and/or price of many pieces in one request. Each piece is decided on its own by the rules of
+   * `listings.update` (price) and `listings.updateStatus` (status), so one refusal does not block the others: read
+   * `results` (in the order sent; `error` names why a piece was refused). With both fields the price applies first.
+   * `store:listings.manage`.
+   *
+   * Errors: 400 invalid_input; 403 store_forbidden; 404 not_found.
+   */
+  async bulkUpdateListings(storeId: string, input: BulkUpdateListingsInput, options?: RequestOptions): Promise<BulkUpdateListingsResult> {
+    return this.client.post<BulkUpdateListingsResult>(`/listings/stores/${encodeURIComponent(storeId)}/listings/bulk`, input, options)
   }
 
   /**

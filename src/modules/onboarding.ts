@@ -5,6 +5,8 @@ import type {
   OnboardingKind,
   PayoutNameCheckResult,
   StoreChecklist,
+  HeldOrdersPage,
+  HeldOrdersParams,
   SaveOnboardingDraftResult,
   SlugCheck,
   OpenRetailShopInput,
@@ -44,6 +46,19 @@ export class OnboardingModule {
     return this.client.get<StoreChecklist>(
       `/listings/onboarding/stores/${encodeURIComponent(storeId)}/checklist`,
       undefined,
+      options,
+    )
+  }
+
+  /**
+   * The orders behind a shop's waiting money: each order whose payout is still pending, newest first, paginated
+   * (pass `next_cursor` back as `cursor`). Needs an active member whose role grants `store:earnings.read`:
+   * `404` for anyone who is not an active member and for an unknown shop, `403` without the permission.
+   */
+  async getHeldOrders(storeId: string, params?: HeldOrdersParams, options?: RequestOptions): Promise<HeldOrdersPage> {
+    return this.client.get<HeldOrdersPage>(
+      `/listings/onboarding/stores/${encodeURIComponent(storeId)}/held-orders`,
+      params as Record<string, string | number | boolean | undefined> | undefined,
       options,
     )
   }

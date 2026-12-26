@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.86.0
+
+### Minor Changes
+
+- c39bc8d: Each `InventoryItem` from `stores.getInventory` has `views_7d` and `saves_7d`: how many times the piece was viewed and saved to a wishlist in the last 7 days (`0` when none).
+
 ## 5.85.0
 
 ### Minor Changes

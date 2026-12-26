@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.85.0
+
+### Minor Changes
+
+- 71310e3: `stores.getInventory` takes `sort` (`recent` the default, `newest`, `price_asc`, `price_desc`, `name`; new type `InventorySort`), and each `InventoryItem` has `category_name` (the name of `category_id`) and `last_order_at` (when the newest paid order holding the piece was placed, or `null`). Without `sort` the order is unchanged.
+
 ## 5.84.0
 
 ### Minor Changes

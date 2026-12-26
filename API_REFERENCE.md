@@ -1039,6 +1039,13 @@ The ID number is never returned.
 **Body:** `{ document_id }`, a private document with `purpose: 'identity_document'` owned by the caller.
 **Response:** `200 IdentityCheck` with `status: 'review'`.
 
+### `DELETE /listings/documents/:documentId` - Delete a private document
+
+`sdk.documents.delete(documentId)` deletes a document the signed-in user uploaded and returns `{ ok: true }`. Afterwards `documents.get(id)` answers 404.
+**Errors:** `404` when the document is not the caller's (or a second call), `409 document_locked` when a decision rests on it (dispute evidence already attached, an identity document on file while verification is pending or verified or while an identity check is in review or passed, a `wholesale_verification` photo once the application is sent), `503 documents_unavailable` when nothing could be deleted (retry).
+
+---
+
 ### `POST /listings/documents` - Upload for an identity check
 
 `sdk.documents.upload({ file, purpose: 'identity_document', subjectId })` accepts an identity check id as `subjectId`, besides a retail store id. The check must be the caller's and `pending`, `review` or `failed`. Send the returned document id to `identity.submitManual`.

@@ -33,6 +33,14 @@ describe('DocumentsModule', () => {
     expect(await documents.get('doc_abc')).toBe(file)
     expect(apiClient.getFile).toHaveBeenCalledWith('/listings/documents/doc_abc', undefined, undefined)
   })
+
+  it('deletes with DELETE /listings/documents/:id, encoding the id', async () => {
+    vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })
+    expect(await documents.delete('doc_abc')).toEqual({ ok: true })
+    expect(apiClient.delete).toHaveBeenCalledWith('/listings/documents/doc_abc', undefined, undefined)
+    await documents.delete('doc_a/b')
+    expect(vi.mocked(apiClient.delete).mock.calls[1]![0]).toBe('/listings/documents/doc_a%2Fb')
+  })
 })
 
 describe('isDocumentId', () => {

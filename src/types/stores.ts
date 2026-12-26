@@ -192,3 +192,27 @@ export interface SellerVerification {
   /** True when the document on file is a URL rather than a private document. */
   legacy_document: boolean
 }
+
+// ── Saved replies ──
+
+/** A canned reply of a shop's inbox. */
+export interface SavedReply {
+  id: string
+  /** 1-40 characters. */
+  title: string
+  /** 1-1000 characters; may contain placeholders, stored as typed. */
+  text: string
+  /** 0-based order in the list. */
+  position: number
+  use_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface SavedReplyInput {
+  title: string
+  text: string
+}
+
+/** Placeholders a client fills in before sending; the server does not expand them. */
+export type SavedReplyPlaceholder = '{first name}' | '{store link}' | '{piece}' | '{order number}'

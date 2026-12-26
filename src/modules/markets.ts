@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { MarketRegionsResponse, MarketsResponse, RequestOptions } from '../types'
+import type { MarketFeesResponse, MarketRegionsResponse, MarketsResponse, RequestOptions } from '../types'
 
 export class MarketsModule {
   constructor(private readonly client: APIClient) {}
@@ -27,5 +27,18 @@ export class MarketsModule {
   async regions(code: string, options?: RequestOptions): Promise<MarketRegionsResponse> {
     const marketCode = encodeURIComponent(code.trim().toUpperCase())
     return this.client.get<MarketRegionsResponse>(`/markets/${marketCode}/regions`, undefined, options)
+  }
+
+  /**
+   * What a seller is charged in one market: the retail and bale commission and VAT, as basis points
+   * and minor units, so a terms screen can state the fee ("2.3% + KES 15 a sale") without a constant
+   * of its own. Format the amounts with the market's currency.
+   *
+   * `code` is an ISO 3166-1 alpha-2 market code (`"KE"`); it is uppercased before sending. Public and
+   * cacheable. A market without a fee configuration rejects with a 404.
+   */
+  async fees(code: string, options?: RequestOptions): Promise<MarketFeesResponse> {
+    const marketCode = encodeURIComponent(code.trim().toUpperCase())
+    return this.client.get<MarketFeesResponse>(`/markets/${marketCode}/fees`, undefined, options)
   }
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
 import { MarketsModule } from './markets'
-import type { IdentityDocumentType, Market, MarketBusinessTaxId, MarketIdentityDocument, MarketRegionsResponse, MarketsResponse } from '../types'
+import type { IdentityDocumentType, Market, MarketBusinessTaxId, MarketFeesResponse, MarketIdentityDocument, MarketRegionsResponse, MarketsResponse } from '../types'
 
 describe('MarketsModule', () => {
   let apiClient: APIClient
@@ -147,6 +147,33 @@ describe('MarketsModule', () => {
       vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Market not found'))
 
       await expect(marketsModule.regions('ZZ')).rejects.toThrow('Market not found')
+    })
+  })
+
+  describe('fees', () => {
+    const body: MarketFeesResponse = {
+      version: 1,
+      market_code: 'KE',
+      currency: 'KES',
+      retail: { commission: { rate_bps: 230, fixed_minor: 1500, fixed_max_rate_bps: 500, cap_minor: null } },
+      bale: { commission: { rate_bps: 400, fixed_minor: 5000, fixed_max_rate_bps: null, cap_minor: 300000 } },
+      vat: { enabled: false, rate_bps: 1600 },
+      updated_at: '2026-01-01T00:00:00Z',
+    }
+
+    it('calls GET /markets/:code/fees with the code uppercased and trimmed', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(body)
+
+      await expect(marketsModule.fees(' ke ')).resolves.toBe(body)
+      expect(apiClient.get).toHaveBeenCalledWith('/markets/KE/fees', undefined, undefined)
+    })
+
+    it('encodes the code so it cannot escape the path segment', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(body)
+
+      await marketsModule.fees('ke/../admin')
+
+      expect(apiClient.get).toHaveBeenCalledWith('/markets/KE%2F..%2FADMIN/fees', undefined, undefined)
     })
   })
 })

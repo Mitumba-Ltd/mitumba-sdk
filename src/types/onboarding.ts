@@ -18,6 +18,37 @@ export interface StoreChecklist {
   checklist: ChecklistItem[]
 }
 
+/** One order whose payout is still pending. See `OnboardingModule.getHeldOrders`. */
+export interface HeldOrder {
+  /** The order (retail) or bale order (wholesale). */
+  order_id: string
+  kind: 'retail' | 'wholesale'
+  title: string
+  photo_url: string | null
+  /** First name only. */
+  buyer_first_name: string | null
+  /** ISO 8601; null when no delivery is recorded. */
+  delivered_at: string | null
+  /** Minor units, as `OnboardingState.payout_waiting.amount_minor`. */
+  amount_minor: number
+  currency: 'KES'
+}
+
+/** A page of a shop's held orders. */
+export interface HeldOrdersPage {
+  store_id: string
+  kind: 'retail' | 'wholesale'
+  orders: HeldOrder[]
+  /** Pass back as `cursor` for the next page; null on the last page. */
+  next_cursor: string | null
+}
+
+export interface HeldOrdersParams {
+  /** 1 to 50, default 20. */
+  limit?: number
+  cursor?: string
+}
+
 export interface ChecklistItem {
   id: ChecklistItemId
   status: ChecklistItemStatus

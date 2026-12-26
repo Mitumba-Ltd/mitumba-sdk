@@ -936,7 +936,12 @@ type WholesaleApplication = {
 ### `GET /listings/onboarding/stores/:storeId/checklist` - A shop's setup progress, for its team
 
 `sdk.onboarding.getStoreChecklist(storeId)` returns `{ store_id, kind: 'retail' | 'wholesale', checklist: ChecklistItem[] }`: the owning account's checklist, statuses only, for a member of the shop's team (the read-only view on Home). Any active member, any role, may read it. A step behind a permission the member's role lacks is left out: `payout` needs `store:earnings.read` and `identity` needs `store:store.close`. `GET /listings/onboarding` is unchanged and still answers about the caller's own account.
+
 **Errors:** `401`, `404 not_found` for anyone who is not an active member of the shop, a removed member, an unknown shop and a closed retail shop.
+
+### `GET /listings/onboarding/stores/:storeId/held-orders` - The orders behind a shop's waiting money
+
+`sdk.onboarding.getHeldOrders(storeId, { limit?, cursor? })` returns `{ store_id, kind, orders: HeldOrder[], next_cursor }`: the orders whose payout is still pending, newest first, 1 to 50 per page (default 20). Each order is `{ order_id, kind, title, photo_url, buyer_first_name, delivered_at, amount_minor, currency }`; `amount_minor` is in minor units. Needs an active member whose role grants `store:earnings.read`: `404` for a non-member or unknown shop, `403` `store_forbidden` without the permission, `400` for a bad `limit` or `cursor`.
 
 ### `POST /listings/onboarding/payout-name-check` - Name match, tier 1
 

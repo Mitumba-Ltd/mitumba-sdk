@@ -70,6 +70,21 @@ describe('OnboardingModule', () => {
     })
   })
 
+  describe('getHeldOrders', () => {
+    it('calls GET /listings/onboarding/stores/:id/held-orders with the id encoded and the page parameters', async () => {
+      const body = { store_id: 's/1', kind: 'retail', orders: [], next_cursor: null }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(body)
+      await expect(onboarding.getHeldOrders('s/1', { limit: 10, cursor: 'abc' })).resolves.toEqual(body)
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/onboarding/stores/s%2F1/held-orders', { limit: 10, cursor: 'abc' }, undefined)
+    })
+
+    it('sends no parameters by default and rejects with 403 without the earnings permission', async () => {
+      vi.spyOn(apiClient, 'get').mockRejectedValue({ status: 403, code: 'store_forbidden' })
+      await expect(onboarding.getHeldOrders('s1')).rejects.toMatchObject({ status: 403 })
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/onboarding/stores/s1/held-orders', undefined, undefined)
+    })
+  })
+
   describe('get', () => {
     it('calls GET /listings/onboarding', async () => {
       const state = { kind: 'none', draft: null, checklist: [], identity: { tier: 0, required_tier: 0, latest: null, name_check: { status: 'none', source: null, first_payout_cap_kes: null, manual_review_needed: false } }, payout_waiting: null }

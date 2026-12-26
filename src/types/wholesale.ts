@@ -695,7 +695,27 @@ export interface RestockList {
   /** The bale categories it restocks from, best first. */
   categories: Array<{ id: string; name: string }>
   /** Up to 24. */
-  data: BaleFeedItem[]
+  data: RestockBale[]
+}
+
+/** How the shop's own pieces in the matching category have sold. */
+export interface RestockFit {
+  /** The shop's category the tag is about. */
+  category_id: string
+  /** E.g. `Sneakers`. */
+  category_name: string
+  /** Pieces of it the shop has sold. */
+  sold: number
+  /** The middle number of days from listing to first sale (whole days, at least 1); null when none has a sale on record. */
+  median_days: number | null
+}
+
+/** A bale offered to restock a shop. */
+export interface RestockBale extends BaleFeedItem {
+  /** Null when the shop has sold nothing in a category that restocks from this bale's category. */
+  fit: RestockFit | null
+  /** `Gikomba, Nairobi`: the bale's depot name and county, else the store's main depot. Null when unknown. */
+  place: string | null
 }
 
 /** A photo of an option value's sample pieces. */

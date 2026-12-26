@@ -1012,6 +1012,14 @@ onboarding.checkPayoutName(options?): Promise<{
 
 Proof photos use the private documents upload with `purpose: 'wholesale_verification'` and `subject_id: store_id`; at least 3 count toward `sections.proof`. The `identity` section is done when the owner's check reaches tier 2.
 
+### `GET /listings/wholesale/mine/bales` - The store's own bales
+
+**Auth:** Protected. `store:listings.read` (`wholesale.myBales`).  
+**Response:** `{ data: MyBale[], low_stock_threshold }`. Each `MyBale` is a `Bale` with `cover_image_url` (first photo or `null`), `order_count` (paid orders, finished or open; unpaid and cancelled ones are not counted), `open_order_count` (of those, not yet completed) and `low_stock` (on sale, 1 or more available and no more than `low_stock_threshold`).  
+**Errors:** `store_forbidden` (403), `store_required` (400), `not_found` (404)
+
+---
+
 ### `GET /listings/wholesale/store`
 
 The store it returns also carries `review_status: 'draft' | 'pending' | 'approved' | 'rejected'` and `review_note: string | null` (`WholesaleStore`).

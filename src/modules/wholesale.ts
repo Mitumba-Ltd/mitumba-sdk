@@ -1,6 +1,6 @@
 import { APIClient } from '../client'
 import type {
-  WholesaleStore, WholesaleDepot, Bale, BaleDetail, BaleFeedItem, BaleStatus,
+  WholesaleStore, WholesaleDepot, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
   CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
@@ -212,9 +212,12 @@ export class WholesaleModule {
     return this.client.delete<{ ok: true }>(`/listings/bales/${id}`, undefined, options)
   }
 
-  /** Get all bales for the current user's wholesale store. */
-  async myBales(options?: RequestOptions): Promise<{ data: Bale[] }> {
-    return this.client.get<{ data: Bale[] }>('/listings/wholesale/mine/bales', undefined, options)
+  /**
+   * Get all bales for the current user's wholesale store. Each has a cover photo, how many orders it has had and
+   * whether it is running low; the result carries the low-stock threshold.
+   */
+  async myBales(options?: RequestOptions): Promise<MyBalesResult> {
+    return this.client.get<MyBalesResult>('/listings/wholesale/mine/bales', undefined, options)
   }
 
   // ── Bale Images ──

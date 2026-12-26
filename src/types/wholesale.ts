@@ -116,6 +116,24 @@ export interface Bale {
   mix: null
 }
 
+/** A bale as the store's own list shows it. See `WholesaleModule.myBales`. */
+export interface MyBale extends Bale {
+  /** The first photo, or null. */
+  cover_image_url: string | null
+  /** Paid orders for this bale, finished or open; unpaid and cancelled orders are not counted. */
+  order_count: number
+  /** Of those, the ones not yet completed. */
+  open_order_count: number
+  /** On sale, with at least 1 available and no more than `low_stock_threshold`. */
+  low_stock: boolean
+}
+
+export interface MyBalesResult {
+  data: MyBale[]
+  /** The most available units that still count as running low. */
+  low_stock_threshold: number
+}
+
 /** A value of a bale option, with its sample photo. */
 export interface BaleOptionValue {
   id: string

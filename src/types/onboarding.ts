@@ -176,6 +176,11 @@ export interface OnboardingAccount {
   display_name: string | null
   /** The county the caller sells from, as a display name (for example "Kisumu"), or null when unknown. */
   county: string | null
+  /**
+   * The legal name the caller gave as the owner (a wholesaler's own legal name, else the name on their first business):
+   * the name payouts must be registered in. Null before one was given. Absent only when the backend predates the field.
+   */
+  legal_name?: string | null
 }
 
 export interface OnboardingShop {

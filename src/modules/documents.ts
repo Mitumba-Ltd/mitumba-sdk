@@ -22,4 +22,13 @@ export class DocumentsModule {
   async get(documentId: string, options?: RequestOptions): Promise<FileResponse> {
     return this.client.getFile(`/listings/documents/${encodeURIComponent(documentId)}`, undefined, options)
   }
+
+  /**
+   * Delete a private document the signed-in user uploaded. Refused with 409 document_locked when a decision
+   * rests on it (attached dispute evidence, a document on file for verification, a sent application).
+   * A second call answers 404.
+   */
+  async delete(documentId: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`/listings/documents/${encodeURIComponent(documentId)}`, undefined, options)
+  }
 }

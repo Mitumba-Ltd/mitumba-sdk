@@ -14,6 +14,14 @@ const node = (id: string, name: string, children: CategoryTreeNode[] = [], over:
   status: 'active', image_url: null, listing_count: 0, audience_counts: {}, children, ...over,
 })
 
+describe('default_package_size', () => {
+  it('is an optional PackageSize on each node', () => {
+    const sized = node('shoes', 'Shoes', [], { default_package_size: 'medium' })
+    expect(sized.default_package_size).toBe('medium')
+    expect(node('tops', 'Tops').default_package_size).toBeUndefined()
+  })
+})
+
 const TREE: CategoryTreeNode[] = [
   node('fashion', 'Fashion', [
     node('shoes', 'Shoes', [node('sneakers', 'Sneakers'), node('school-shoes', 'School shoes')]),

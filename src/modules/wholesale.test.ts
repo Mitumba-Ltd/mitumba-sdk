@@ -217,6 +217,19 @@ describe('WholesaleModule', () => {
       await wholesale.getBaleOrder('bo_1')
       expect(apiClient.get).toHaveBeenCalledWith('/listings/bale-orders/bo_1', undefined, undefined)
     })
+
+    it("types the store's payout state, depot and tag data", async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({
+        id: 'bo_1', events: [],
+        payout: { state: 'buyer_window', amount_kes: 39010, releasable_from: '2026-12-05T08:00:00.000Z', paid_at: null },
+        depot: { name: 'Gikomba depot', address: 'Row 4', county: 'Nairobi' },
+        tags: { order_ref: 'bo_1', count: 2, bale_title: 'Jeans', variant_label: 'Grade A', weight_kg: 45, fulfillment: 'pickup', from: { name: 'Gikomba depot', address: 'Row 4', county: 'Nairobi' }, to: null },
+      })
+      const order = await wholesale.getBaleOrder('bo_1')
+      expect(order.payout?.state).toBe('buyer_window')
+      expect(order.depot?.county).toBe('Nairobi')
+      expect(order.tags?.count).toBe(2)
+    })
   })
 
   describe('transitionBaleOrder', () => {

@@ -31,11 +31,25 @@ export interface WholesaleSectionState {
   missing: string[]
 }
 
+/** The parts of a wholesale application a reviewer can leave a note on. */
+export type WholesaleReviewPart = 'business' | 'store' | 'depot' | 'proof' | 'agreement'
+
+/** A reviewer's note on one part. `saved_again` turns true when the seller saves that part, or changes its photos, after the refusal. */
+export interface WholesalePartNote {
+  note: string
+  saved_again: boolean
+}
+
 export interface WholesaleApplication {
   store_id: string | null
   review_status: WholesaleApplicationStatus
   /** The reviewer's reason when rejected. */
   review_note: string | null
+  /**
+   * One note per part the reviewer flagged, each with whether the seller has saved that part again since. Null
+   * when the reviewer left no part notes (then `review_note` is the whole reason). Absent from older responses.
+   */
+  review_part_notes?: Partial<Record<WholesaleReviewPart, WholesalePartNote>> | null
   submitted_at: string | null
   /** The saved business section, or null before one is saved. */
   business: {

@@ -40,4 +40,10 @@ describe('admin list filters and wholesale review', () => {
     await expect(admin.rejectWholesaleStore('ws/1', 'KRA PIN mismatch')).resolves.toEqual({ ok: true, review_status: 'rejected' })
     expect(client.post).toHaveBeenCalledWith('/admin/wholesale/stores/ws%2F1/reject', { reason: 'KRA PIN mismatch' }, undefined)
   })
-})
+
+  it('asks for changes with a note for each part, encoding the id', async () => {
+    vi.spyOn(client, 'post').mockResolvedValue({ ok: true, review_status: 'rejected' })
+    const input = { reason: 'Please fix these.', part_notes: { business: 'KRA PIN mismatch', proof: 'Photos are blurred' } }
+    await expect(admin.rejectWholesaleApplication('ws/1', input)).resolves.toEqual({ ok: true, review_status: 'rejected' })
+    expect(client.post).toHaveBeenCalledWith('/admin/wholesale/stores/ws%2F1/reject', input, undefined)
+  })})

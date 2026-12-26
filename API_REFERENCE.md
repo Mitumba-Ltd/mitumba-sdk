@@ -823,6 +823,7 @@ A buyer asks wholesalers for a price on bales; each answers with a quote or decl
     - Errors: `400 invalid_validity`, `variant_unavailable`, `below_minimum`; `404 request_not_found` (also for a request not sent to the store); `409 request_closed`, `not_enough_stock`; `422 quote_mismatch`, `above_listing_price` (with `listing_kes`).
   - `POST /listings/wholesale/requests/:id/decline` (`store:orders.fulfil`) takes `{ note? }` and returns `{ id, target_status: 'declined' }`. It takes back the store's live quote. A store that declined may quote later while the request is open.
 - **Notifications:** `bale_request.received` (store team), `bale_request.quote_received` and `bale_request.expired` (buyer), `bale_request.quote_accepted` and `bale_request.quote_superseded` (store team).
+- **Request list extras.** `myQuoteRequests` also gives each request `cheapest_quote` (`{ id, store_id, store_name, unit_kes, total_kes, valid_until }` of the cheapest live quote, or null), `image_url` (the first photo of the bale asked about, else of the cheapest quote's bale, or null) and `declined` (wholesalers that declined; the detail has it too).
 - **SDK:** `wholesale.requestQuotes`, `myQuoteRequests`, `quoteRequest`, `cancelQuoteRequest`, `acceptQuote`, `quoteRequestsForStore`, `sendQuote`, `declineQuoteRequest`; `CreateBaleOrderInput.quote_id`.
 
 ### Bale cart and checkout

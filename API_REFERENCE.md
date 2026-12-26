@@ -1388,7 +1388,8 @@ interface Market {
   payments: { method_types: string[] } // buyer-visible rails, never a provider name
   fulfilment_methods: string[]
   business_tax_id?: { label: string; example: string; pattern: string } // e.g. "KRA PIN"; pattern is a regex source matched after trim + upper-case
-  identity_documents?: { id: 'national_id' | 'alien_id' | 'passport'; label: string }[] // accepted identity documents, in display order; id is the document_type of an identity check
+  identity_documents?: { id: 'national_id' | 'alien_id' | 'passport'; label: string }[] // accepted identity documents
+  agreement_versions?: { seller_terms: string; wholesale_terms: string; privacy: string; biometric_consent: string } // current version of each agreement a person accepts, in display order; id is the document_type of an identity check
 }
 ```
 

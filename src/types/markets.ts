@@ -51,6 +51,18 @@ export interface MarketIdentityDocument {
   label: string
 }
 
+/** The current version of each agreement a person accepts in a market, as recorded when they accept it. */
+export interface MarketAgreementVersions {
+  /** Send as `agreements.seller_terms` when opening a retail shop. */
+  seller_terms: string
+  /** Send as `agreements.wholesale_terms` in the wholesale application. */
+  wholesale_terms: string
+  /** Send as `consent_version` when an identity check starts. */
+  privacy: string
+  /** Send as `biometric_consent_version` for a selfie check. */
+  biometric_consent: string
+}
+
 export interface Market {
   code: string
   slug: string
@@ -82,6 +94,11 @@ export interface Market {
    * "government-issued ID" when absent.
    */
   identity_documents?: MarketIdentityDocument[]
+  /**
+   * The current version of each agreement a person accepts in the market. Always returned by the backend; optional
+   * here so a build against an older backend still types. Fall back to the last known version when absent.
+   */
+  agreement_versions?: MarketAgreementVersions
 }
 
 export interface MarketsResponse {

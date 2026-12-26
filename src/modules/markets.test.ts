@@ -67,6 +67,24 @@ describe('MarketsModule', () => {
       expect(older.identity_documents).toBeUndefined()
     })
 
+    it('returns the agreement versions when the backend sends them, and types without them', async () => {
+      const market: Market = {
+        code: 'KE', slug: 'ke', name: 'Kenya', status: 'active',
+        currency: { code: 'KES', minor_unit: 2, symbol: 'KSh', locale: 'en-KE' },
+        locale: { default: 'en-KE', timezone: 'Africa/Nairobi' },
+        phone: { calling_code: '+254', national_length: [9], example: '+254712345678' },
+        regions: { label: 'County', plural: 'Counties' },
+        payments: { method_types: ['mobile_money'] },
+        fulfilment_methods: ['doorstep'],
+        agreement_versions: { seller_terms: '2026-12', wholesale_terms: '2026-12', privacy: '2026-12', biometric_consent: '2026-12' },
+      }
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ version: 1, markets: [market], updated_at: '' } satisfies MarketsResponse)
+      const result = await marketsModule.list()
+      expect(result.markets[0]?.agreement_versions?.privacy).toBe('2026-12')
+      const older: Market = { ...market, agreement_versions: undefined }
+      expect(older.agreement_versions).toBeUndefined()
+    })
+
     it('forwards request options', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ version: 1, markets: [], updated_at: '' })
       const controller = new AbortController()

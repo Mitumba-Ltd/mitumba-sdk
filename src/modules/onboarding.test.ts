@@ -16,6 +16,7 @@ const application: WholesaleApplication = {
   store_id: 'ws_1',
   review_status: 'draft',
   review_note: null,
+  review_part_notes: { proof: { note: 'Photos are blurred.', saved_again: false } },
   submitted_at: null,
   business: null,
   store: null,

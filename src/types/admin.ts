@@ -1067,3 +1067,11 @@ export interface RejectIdentityCheckInput {
   result_code: IdentityResultCode
   reason: string
 }
+
+/** The body that refuses a wholesale application. At least one of `reason` or a non-blank part note is required. */
+export interface RejectWholesaleApplicationInput {
+  /** The overall reason, 1 to 1000 characters. With part notes only, it is the notes joined in part order. */
+  reason?: string
+  /** A note for each part that needs changing, each at most 500 characters. */
+  part_notes?: Partial<Record<'business' | 'store' | 'depot' | 'proof' | 'agreement', string>>
+}

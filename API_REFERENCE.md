@@ -918,6 +918,7 @@ type WholesaleApplication = {
   store_id: string | null
   review_status: 'draft' | 'pending' | 'approved' | 'rejected'
   review_note: string | null               // the reviewer's reason when rejected
+  review_part_notes?: Partial<Record<'business' | 'store' | 'depot' | 'proof' | 'agreement', { note: string; saved_again: boolean }>> | null  // one note per flagged part; null when none
   submitted_at: string | null
   business: { type: 'individual' | 'registered'; name: string; kra_pin: string | null; registration_number: string | null; owner_role: string | null; owner_legal_name: string | null } | null
   sections: Record<'business' | 'identity' | 'store' | 'depot' | 'proof' | 'agreement', { done: boolean; missing: string[] }>
@@ -987,6 +988,8 @@ onboarding.checkPayoutName(options?): Promise<{
 
 **Body:** none
 **Response:** `200 WholesaleApplication` with `review_status: 'pending'`. A rejected application is resubmitted the same way.
+
+**Notes per part.** A refused application can carry `review_part_notes`: `{ note, saved_again }` for each of `business`, `store`, `depot`, `proof` and `agreement` the reviewer flagged (`null` when none; `review_note` stays the overall reason). `saved_again` turns true when the seller saves that part with `saveWholesale` (business, store, depots, agreements) or adds or deletes a proof photo. The notes stay after the application is sent again, are replaced by a new refusal, and are cleared on approval. Operators write them with `admin.rejectWholesaleApplication(storeId, { reason?, part_notes? })` (`POST /admin/wholesale/stores/:id/reject`; at least one of `reason` or a non-blank part note, else `400 reason_required`; each part note at most 500 characters).
 **Errors:** `422 incomplete`. The `APIError` body carries `sections`.
 
 Proof photos use the private documents upload with `purpose: 'wholesale_verification'` and `subject_id: store_id`; at least 3 count toward `sections.proof`. The `identity` section is done when the owner's check reaches tier 2.

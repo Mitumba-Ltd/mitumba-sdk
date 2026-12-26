@@ -15,7 +15,7 @@ import type {
   CreateAttributeValueInput, CreatedAttributeValue, SetCategoryAttributeInput, TypedAttributeValues, UpdateAttributeValueInput,
   AdminCategorySuggestion, DecideCategorySuggestionInput, ModerationListing,
   SearchSynonym, SearchRanking, SearchRankingWeights, SearchReport,
-  AdminIdentityCheck, ApproveIdentityCheckInput, IdentityCheckListStatus, RejectIdentityCheckInput,
+  AdminIdentityCheck, ApproveIdentityCheckInput, IdentityCheckListStatus, RejectIdentityCheckInput, RejectWholesaleApplicationInput,
   FileResponse, PlatformSetting, PlatformSettingDetail, ChangePlatformSettingInput, ChangePlatformSettingResult, SendTestNotificationResult,
 } from '../types'
 
@@ -819,6 +819,14 @@ export class AdminModule {
     return this.client.post<{ ok: true; review_status: 'rejected' }>(`/admin/wholesale/stores/${encodeURIComponent(storeId)}/reject`, { reason }, options)
   }
 
+  /**
+   * Refuse a wholesale application with an overall reason, a note for each part that needs changing, or both.
+   * The seller sees each part note on its part (`WholesaleApplication.review_part_notes`). With part notes only,
+   * the overall reason is the notes joined in part order.
+   */
+  async rejectWholesaleApplication(storeId: string, input: RejectWholesaleApplicationInput, options?: RequestOptions): Promise<{ ok: true; review_status: 'rejected' }> {
+    return this.client.post<{ ok: true; review_status: 'rejected' }>(`/admin/wholesale/stores/${encodeURIComponent(storeId)}/reject`, input, options)
+  }
   // ── Broadcast ──
 
   async broadcast(input: { title: string; body: string; segment?: 'all' | 'sellers' | 'buyers' }, options?: RequestOptions): Promise<{ ok: true; segment: string; recipients: number }> {

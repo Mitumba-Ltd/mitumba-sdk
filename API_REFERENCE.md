@@ -491,6 +491,14 @@ A draft is seen only by the shop's team until it is published.
 **Errors:** `invalid_input` (400), `store_forbidden` (403), `not_found` (404)
 
 ---
+### `POST /listings/stores/:storeId/listings/bulk` - Change many pieces at once
+
+**Auth:** Protected. `store:listings.manage` (`stores.bulkUpdateListings`).  
+**Body:** `{ listing_ids: string[] (1 to 50, each once), status?: 'active' | 'sold' | 'removed', price?: number }`, at least one of `status` and `price`. The price is whole currency units, 0 to 10,000,000.  
+**Response:** `{ results: [{ id, ok, status?, error? }], updated }`, in the order sent. Each piece follows the rules of `PUT /listings/:id` (price) and `PATCH /listings/:id/status` (status); one refusal does not block the others. With both fields the price applies first. A piece's `error` is `not_found`, `listing_immutable`, `invalid_input`, `use_variants`, `invalid_transition` or `not_ready`. The request is `200` for any valid body, even if every piece was refused.  
+**Errors:** `invalid_input` (400), `store_forbidden` (403), `not_found` (404)
+
+---
 ### `GET | PUT | DELETE /listings/stores/:storeId/away` - Away mode
 
 **Auth:** Protected. `store:settings.manage` (`stores.getAway`, `stores.setAway`, `stores.returnFromAway`).  

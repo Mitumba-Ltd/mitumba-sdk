@@ -130,7 +130,14 @@ export interface MyBale extends Bale {
   weight_kg_min: number | null
   /** The heaviest variant on sale, in kg. */
   weight_kg_max: number | null
+  /** Times the bale's page was opened since views were recorded. */
+  view_count: number
+  /** And in the last 7 days. */
+  views_7d: number
 }
+
+/** How `wholesale.myBales` orders the list. Ties keep the newest first. */
+export type MyBalesSort = 'newest' | 'views' | 'orders' | 'stock' | 'price_asc' | 'price_desc'
 
 export interface MyBalesResult {
   data: MyBale[]

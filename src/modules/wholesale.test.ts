@@ -156,10 +156,18 @@ describe('WholesaleModule', () => {
 
   describe('myBales', () => {
     it('calls GET /listings/wholesale/mine/bales', async () => {
-      const body = { data: [{ id: 'b1', cover_image_url: null, order_count: 3, open_order_count: 1, low_stock: true, weight_kg_min: 45, weight_kg_max: 60 }], low_stock_threshold: 2 }
+      const body = { data: [{ id: 'b1', cover_image_url: null, order_count: 3, open_order_count: 1, low_stock: true, weight_kg_min: 45, weight_kg_max: 60, view_count: 0, views_7d: 0 }], low_stock_threshold: 2 }
       vi.spyOn(apiClient, 'get').mockResolvedValue(body)
       expect(await wholesale.myBales()).toEqual(body)
       expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/mine/bales', undefined, undefined)
+    })
+
+    it('sends the sort as a query parameter and keeps the request options', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [{ id: 'b1', view_count: 5, views_7d: 2 }], low_stock_threshold: 2 })
+      const signal = new AbortController().signal
+      const result = await wholesale.myBales({ sort: 'views', signal })
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/mine/bales', { sort: 'views' }, { signal })
+      expect(result.data[0]?.views_7d).toBe(2)
     })
   })
 

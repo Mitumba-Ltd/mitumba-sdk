@@ -2,7 +2,7 @@ import { APIClient } from '../client'
 import type {
   WholesaleStore, WholesaleDepot, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
-  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
+  CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, MyBalesSort, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
@@ -214,10 +214,13 @@ export class WholesaleModule {
 
   /**
    * Get all bales for the current user's wholesale store. Each has a cover photo, how many orders it has had and
-   * whether it is running low; the result carries the low-stock threshold.
+   * whether it is running low, and how often its page was opened; the result carries the low-stock threshold. `sort`
+   * orders the list: `newest` (default), `views` (last 7 days), `orders`, `stock` (fewest available first),
+   * `price_asc` or `price_desc`; an unknown value is `400 invalid_input`.
    */
-  async myBales(options?: RequestOptions): Promise<MyBalesResult> {
-    return this.client.get<MyBalesResult>('/listings/wholesale/mine/bales', undefined, options)
+  async myBales(options?: RequestOptions & { sort?: MyBalesSort }): Promise<MyBalesResult> {
+    const { sort, ...request } = options ?? {}
+    return this.client.get<MyBalesResult>('/listings/wholesale/mine/bales', sort ? { sort } : undefined, options ? request : undefined)
   }
 
   // ── Bale Images ──

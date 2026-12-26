@@ -56,6 +56,20 @@ describe('OnboardingModule', () => {
     vi.spyOn(apiClient, 'setSession').mockResolvedValue(undefined)
   }
 
+  describe('getStoreChecklist', () => {
+    it('calls GET /listings/onboarding/stores/:id/checklist with the id encoded', async () => {
+      const body = { store_id: 's/1', kind: 'retail', checklist: [{ id: 'phone', status: 'done', required: true }] }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(body)
+      await expect(onboarding.getStoreChecklist('s/1')).resolves.toEqual(body)
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/onboarding/stores/s%2F1/checklist', undefined, undefined)
+    })
+
+    it('rejects with 404 for someone who is not on the team', async () => {
+      vi.spyOn(apiClient, 'get').mockRejectedValue({ status: 404, code: 'not_found' })
+      await expect(onboarding.getStoreChecklist('s1')).rejects.toMatchObject({ status: 404 })
+    })
+  })
+
   describe('get', () => {
     it('calls GET /listings/onboarding', async () => {
       const state = { kind: 'none', draft: null, checklist: [], identity: { tier: 0, required_tier: 0, latest: null, name_check: { status: 'none', source: null, first_payout_cap_kes: null, manual_review_needed: false } }, payout_waiting: null }

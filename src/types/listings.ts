@@ -116,6 +116,10 @@ export interface InventoryItem {
   category_name: string
   /** ISO 8601: when the newest paid order holding this piece was placed, or null if it was never ordered. */
   last_order_at: string | null
+  /** Views of the piece in the last 7 days. */
+  views_7d: number
+  /** Times it was saved to a wishlist in the last 7 days. */
+  saves_7d: number
 }
 
 /** A live variant as the inventory shows it. Change it with `listings.updateVariants`. */

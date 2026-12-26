@@ -313,6 +313,17 @@ describe('StoresModule inventory', () => {
   })
 })
 
+describe('StoresModule inventory activity fields', () => {
+  it('passes the per-item activity through unchanged', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const stores = new StoresModule(apiClient)
+    const item = { id: 'a', category_name: 'Dresses', last_order_at: null, views_7d: 12, saves_7d: 3 }
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [item], counts: { draft: 0, active: 1, sold: 0, removed: 0 }, page: 1, page_size: 24, has_more: false })
+    const page = await stores.getInventory('s1')
+    expect(page.data[0]).toMatchObject({ views_7d: 12, saves_7d: 3 })
+  })
+})
+
 describe('StoresModule bulk listing update', () => {
   it('posts the ids and the change to the shop, with the id encoded, and returns the per-piece results', async () => {
     const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })

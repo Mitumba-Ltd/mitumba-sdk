@@ -487,7 +487,7 @@ A draft is seen only by the shop's team until it is published.
 
 **Auth:** Protected. `store:listings.read` (`stores.getInventory`).  
 **Query:** `status?` (`draft` | `active` | `sold` | `removed` | `all`, default `all`: every status except removed), `q?` (part of the title), `page?`, `sort?` (`recent` default: last changed first; `newest`: last listed first; `price_asc`; `price_desc`; `name`: title, case-insensitive)  
-**Response:** `InventoryPage` `{ data: InventoryItem[], counts: { draft, active, sold, removed }, page, page_size: 24, has_more }`. Each item has `id`, `title`, `price`, `condition`, `size`, `stock_quantity`, `status`, `category_id`, `city_id`, `created_at`, `updated_at`, `package_size`, `package_source`, `image_url`, `media`, `photo_count`. Most recently changed first.   Each item also has `category_name` (the name of `category_id`) and `last_order_at` (ISO 8601, the newest paid order holding the piece, or `null`).
+**Response:** `InventoryPage` `{ data: InventoryItem[], counts: { draft, active, sold, removed }, page, page_size: 24, has_more }`. Each item has `id`, `title`, `price`, `condition`, `size`, `stock_quantity`, `status`, `category_id`, `city_id`, `created_at`, `updated_at`, `package_size`, `package_source`, `image_url`, `media`, `photo_count`. Most recently changed first.   Each item also has `category_name` (the name of `category_id`) and `last_order_at` (ISO 8601, the newest paid order holding the piece, or `null`), `views_7d` and `saves_7d` (views and wishlist saves in the last 7 days; `0` when none).
 **Errors:** `invalid_input` (400), `store_forbidden` (403), `not_found` (404)
 
 ---

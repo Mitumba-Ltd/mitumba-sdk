@@ -44,6 +44,23 @@ describe('OrdersModule', () => {
       expect(order.next_step).toEqual({ holder: 'shop', step: 'get_ready', deadline: '2026-11-20T08:00:00.000Z' })
       expect(order.items?.[0]?.price).toBe(1200)
     })
+
+    it("types how it was paid, the commission rate, the payout destination and the hand-over point on the shop's view", async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({
+        id: 'ord_123',
+        payment: { method_type: 'mobile_money', network: 'mpesa', paid_at: '2026-11-01T09:30:00.000Z' },
+        commission_rate: 0.08,
+        payout_to: { method: 'mpesa_mobile', method_name: 'M-Pesa', label: 'M-Pesa 0712 *** 345', state: 'active' },
+        pickup_point: { name: 'Modern Coast Nairobi', address: 'Accra Rd', opening_hours: 'Mon-Sat 7:00-19:00' },
+        handed_over_at: '2026-11-02T08:15:00.000Z',
+      })
+      const order = await ordersModule.getById('ord_123')
+      expect(order.payment?.method_type).toBe('mobile_money')
+      expect(order.commission_rate).toBe(0.08)
+      expect(order.payout_to?.method_name).toBe('M-Pesa')
+      expect(order.pickup_point?.opening_hours).toBe('Mon-Sat 7:00-19:00')
+      expect(order.handed_over_at).toBe('2026-11-02T08:15:00.000Z')
+    })
   })
 
   describe('cancel', () => {

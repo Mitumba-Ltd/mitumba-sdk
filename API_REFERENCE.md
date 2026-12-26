@@ -1649,6 +1649,11 @@ The shop's view (the seller, or a team member) also carries:
 | `items` | `OrderItem[]` | Every line: `{ listing_id, title, image_url, quantity, price }`. `price` is the unit price in whole units. |
 | `settlement` | `ShopSettlement \| null` | `{ currency, lines: { kind, amount_minor }[], receive_minor, final }`: what the shop receives. `final` is `false` for an estimate, `true` once the payout exists. `null` for a cancelled order. |
 | `next_step` | `ShopNextStep` | `{ holder, step, deadline }`: who the order waits on (`shop`, `courier`, `buyer`, `mitumba`, `done`), the one next step, and its deadline or `null`. |
+| `payment` | `ShopOrderPayment \| null` | `{ method_type: 'mobile_money' \| 'card' \| null, network, paid_at }`: how the buyer paid; `null` before payment. |
+| `commission_rate` | `number \| null` | The commission as a share of the item price, frozen at checkout (`0.08` is 8%); `null` when no fees were charged. |
+| `payout_to` | `ShopOrderPayoutTo \| null` | `{ method, method_name, label, state }`: where the shop's payouts go now, masked; `null` when none is set. |
+| `pickup_point` | `ShopOrderPickupPoint \| null` | `{ name, address, opening_hours }`: where the shop hands the parcel over; `null` when the order has none. |
+| `handed_over_at` | `string \| null` | When the parcel was handed over (counter receipt, else the first in-transit scan); `null` before. |
 
 ---
 

@@ -304,6 +304,8 @@ describe('StoresModule inventory', () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue(page)
     expect(await stores.getInventory('s 1', { status: 'draft', q: 'jacket', page: 2 })).toEqual(page)
     expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s%201/inventory', { status: 'draft', q: 'jacket', page: 2 }, undefined)
+    await stores.getInventory('s1', { sort: 'price_asc' })
+    expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s1/inventory', { sort: 'price_asc' }, undefined)
     await stores.getInventory('s1')
     expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s1/inventory', undefined, undefined)
     vi.spyOn(apiClient, 'get').mockRejectedValue(new APIError(403, { error: 'store_forbidden' }))

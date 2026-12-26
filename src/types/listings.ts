@@ -112,6 +112,10 @@ export interface InventoryItem {
   photo_count: number
   /** Its live variants. A piece without options has one, with no values. */
   variants: InventoryVariant[]
+  /** The name of `category_id`, e.g. `Dresses`. */
+  category_name: string
+  /** ISO 8601: when the newest paid order holding this piece was placed, or null if it was never ordered. */
+  last_order_at: string | null
 }
 
 /** A live variant as the inventory shows it. Change it with `listings.updateVariants`. */
@@ -127,12 +131,17 @@ export interface InventoryVariant {
   status: 'on_sale' | 'not_offered'
 }
 
+/** `recent`: last changed first (default). `newest`: last listed first. `name`: title, case-insensitive. */
+export type InventorySort = 'recent' | 'newest' | 'price_asc' | 'price_desc' | 'name'
+
 export interface InventoryParams {
   /** One status, or `all` (the default): every status except `removed`. */
   status?: ListingStatus | 'all'
   /** Matches part of the title. */
   q?: string
   page?: number
+  /** Default `recent`. */
+  sort?: InventorySort
 }
 
 export interface InventoryPage {

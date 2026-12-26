@@ -839,6 +839,26 @@ export interface BaleQuoteRequest {
   live_quotes: number | null
   /** The order placed from the accepted quote while it holds it, else null. */
   order_id: string | null
+  /** How many wholesalers declined (null where not counted). */
+  declined: number | null
+  /** The cheapest quote still live. Filled on `myQuoteRequests`; null when none, and on the other answers. */
+  cheapest_quote: BaleQuoteRequestCheapest | null
+  /** The first photo of the bale asked about, else of the cheapest quote's bale. Filled on `myQuoteRequests`; null when none. */
+  image_url: string | null
+}
+
+/** The cheapest live quote on a request, as the list shows it. */
+export interface BaleQuoteRequestCheapest {
+  /** The quote's id. */
+  id: string
+  store_id: string
+  store_name: string
+  /** Whole KES per bale. */
+  unit_kes: number
+  /** `unit_kes` times the quantity. */
+  total_kes: number
+  /** ISO time. */
+  valid_until: string
 }
 
 /** A request with its quotes and the wholesalers it went to, for the buyer. */

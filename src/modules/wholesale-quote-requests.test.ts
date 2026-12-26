@@ -7,7 +7,8 @@ import type { BaleQuote, BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerm
 const request: BaleQuoteRequest = {
   id: 'req_1', kind: 'category', status: 'open', subject: 'Tops & blouses', bale_id: null, variant_id: null, category_id: 'bale-ladies-tops',
   grade_value_id: null, qty_bales: 2, qty_kg: null, destination_county: 'Kisumu', needed_by: '2026-12-30', note: null, est_value_kes: 30_000,
-  expires_at: '2026-12-19T08:00:00.000Z', created_at: '2026-12-12T08:00:00.000Z', accepted_quote_id: null, targets: 5, quotes: 0, live_quotes: 0, order_id: null,
+  expires_at: '2026-12-19T08:00:00.000Z', created_at: '2026-12-12T08:00:00.000Z', accepted_quote_id: null, targets: 5, quotes: 0, live_quotes: 0, order_id: null, declined: 1,
+  cheapest_quote: { id: "q1", store_id: "ws1", store_name: "Store One", unit_kes: 17000, total_kes: 34000, valid_until: "2026-12-14T08:00:00.000Z" }, image_url: null,
 }
 
 const quote: BaleQuote = {

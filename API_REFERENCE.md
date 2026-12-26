@@ -867,7 +867,7 @@ A buyer fills a bale cart, separate from the retail cart, and checks out picked 
   - The profile is not a seller account.
   - A bale order of KES 100,000 or more needs one: `409 buyer_profile_required` with `from_kes`.
 - **Restock.** `GET /listings/stores/:storeId/restock` (`store:listings.read`) returns `{ enabled, reason, categories, data }`.
-  - `data` holds up to 24 bale summaries with `image_url`, `store` and `landed`, on the bale categories that restock what the shop sells. Sold pieces count most. Within a category, where the caller's county is known, the cheapest `landed.per_kg_kes` comes first.
+  - `data` holds up to 24 bale summaries with `image_url`, `store`, `landed`, `fit` (`{ category_id, category_name, sold, median_days }` or null: how the shop's own pieces in the matching category sold) and `place` (`Gikomba, Nairobi`, or null), on the bale categories that restock what the shop sells. Sold pieces count most. Within a category, where the caller's county is known, the cheapest `landed.per_kg_kes` comes first.
   - `reason` is `what_you_sell`, or `new_shop` for a shop with no pieces yet, which gets the newest bales.
   - `enabled` is false, with an empty list, when `seller_restock` is off.
 - **SDK:** `wholesale.placements`, `forYou`, `buyerProfile`, `saveBuyerProfile`, `restock`; `SearchResponse.wholesale`, `SearchResponse.wholesale_strip`; `SearchWholesaleHit.landed`; `WholesaleForYou`; `BALE_BUYER_PROFILE_FROM_KES`.

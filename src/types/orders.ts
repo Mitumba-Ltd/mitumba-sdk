@@ -192,6 +192,42 @@ export interface ShopOrderFields {
   /** `null` for a cancelled order. */
   settlement: ShopSettlement | null
   next_step: ShopNextStep
+  /** How the buyer paid and when it arrived. `null` before payment. */
+  payment: ShopOrderPayment | null
+  /** The commission as a share of the item price, frozen at checkout (`0.08` is 8%). `null` when no fees were charged. */
+  commission_rate: number | null
+  /** Where the shop's payouts go now (a masked label, never a number). `null` when none is set. */
+  payout_to: ShopOrderPayoutTo | null
+  /** Where the shop hands the parcel over, with its opening hours as text. `null` when the order has no such point. */
+  pickup_point: ShopOrderPickupPoint | null
+  /** When the parcel was handed over: the counter receipt time, else the first in-transit scan. `null` before. */
+  handed_over_at: string | null
+}
+
+export interface ShopOrderPayment {
+  method_type: 'mobile_money' | 'card' | null
+  /** The mobile money network, e.g. `mpesa`. */
+  network: string | null
+  /** ISO time the payment arrived. */
+  paid_at: string
+}
+
+export interface ShopOrderPayoutTo {
+  /** e.g. `mpesa_mobile`. */
+  method: string
+  /** e.g. `M-Pesa`. */
+  method_name: string
+  /** Masked, e.g. `M-Pesa 0712 ••• 345`. */
+  label: string
+  /** `cooling_off`: added recently and not usable for a payout yet. */
+  state: 'active' | 'cooling_off'
+}
+
+export interface ShopOrderPickupPoint {
+  name: string
+  address: string | null
+  /** Opening hours as text, e.g. `Mon-Sat 7:00-19:00`. */
+  opening_hours: string | null
 }
 
 /** Why the shop cancels a paid order. */

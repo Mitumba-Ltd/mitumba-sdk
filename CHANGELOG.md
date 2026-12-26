@@ -1,5 +1,18 @@
 # @mitumba/sdk
 
+## 5.93.0
+
+### Minor Changes
+
+- d599cdc: The store team's view of one bale order (`wholesale.getBaleOrder`) has `payout` (its state, amount and release time), `depot` (the depot the bales leave from) and `tags` (what a parcel tag is printed from). The buyer's view does not carry them.
+- a94d21f: `BaleQuoteRequest` has `declined` (wholesalers that declined), `cheapest_quote` (`BaleQuoteRequestCheapest`: the cheapest live quote with its store, filled on `wholesale.myQuoteRequests()`) and `image_url` (the bale's first photo, same list), each `null` where not known.
+- 51fb673: `wholesale.myBales()` takes `sort` (`newest`, `views`, `orders`, `stock`, `price_asc`, `price_desc`), and each `MyBale` has `view_count` and `views_7d`.
+- e2d04fe: Each category node (`categories.tree`, `categories.get`) has `default_package_size`: the package size a piece of that category usually has, so a form can preselect it.
+- 275aadb: With `role: 'seller'`, each `OrderHistoryEntry` has `arrives_at`, `paid_out_at` and `refunded_at` (ISO times or `null`): the dates a board card notes.
+- 2308697: Each `StoreBaleQuoteRequest` from `wholesale.quoteRequestsForStore()` has `others_asked`: how many other wholesalers the request went to (a count; they are never named).
+- d91c26b: Each bale in `wholesale.restock()` has `fit` (`RestockFit`: the shop's own sold pieces in the matching category, `sold` and `median_days`, or `null`) and `place` (the wholesaler's depot and county, e.g. `Gikomba, Nairobi`, or `null`). `RestockList.data` is now `RestockBale[]`, which extends `BaleFeedItem`.
+- 350685c: The shop's view of an order (`orders.getById`) has `payment` (how the buyer paid), `commission_rate`, `payout_to` (where the shop's payouts go, masked), `pickup_point` (where the parcel is handed over, with its opening hours) and `handed_over_at`, each `null` when not known.
+
 ## 5.92.0
 
 ### Minor Changes

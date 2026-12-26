@@ -792,6 +792,7 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
   - `parcel`: null for pickup and until the parcel opens after payment, else `{ id, status, carrier, carrier_name, waybill_number, tracking_number, tracking_url, tracking_website }`. `status` is `created`, `awaiting_dropoff`, `in_transit`, `out_for_delivery`, `action_required`, `delivered`, `returned`, `cancelled` or `lost`.
   - Store views (the store team) add `freight_reimbursement_kes` and `parcel_step`: `handover` (counter carrier: record the waybill and fare), `ready` (API carrier: mark the parcel ready), `wait` (the parcel is not open yet), or null.
 - **Dispatch.** `POST /listings/bale-orders/:id/transition` with `dispatch` answers `409 follows_parcel` for a courier order: the parcel moves the order.
+  - `GET /listings/bale-orders/:id` for the store team also has `payout` (`{ state, amount_kes, releasable_from, paid_at }`, the states of the earnings list, or null), `depot` (`{ name, address, county }` or null) and `tags` (`{ order_ref, count, bale_title, variant_label, weight_kg, fulfillment, from, to }`: what a parcel tag is printed from, one per bale).
 - **SDK:** `wholesale.createBaleOrder` (`CreateBaleOrderInput.delivery_quote_id`, `address_id`; `CreatedBaleOrder.freight_kes`); `BaleOrder.freight_kes`, `delivery`, `parcel`, `parcel_step`, `freight_reimbursement_kes`; `BaleOrderDelivery`, `BaleOrderParcel`, `BaleOrderParcelStatus`, `BaleParcelStep`.
 
 ### Requests for quotes

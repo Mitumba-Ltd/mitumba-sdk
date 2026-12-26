@@ -546,6 +546,47 @@ export interface BaleOrder {
   freight_reimbursement_kes?: number
   /** What the shop does next with the parcel; null when nothing. Store views only. */
   parcel_step?: BaleParcelStep | null
+  /** Where the order's payout stands; `null` until one exists. Store views of one order only (`getBaleOrder`). */
+  payout?: BaleOrderPayout | null
+  /** The depot the bales leave from; `null` when the bale has none. Store views of one order only. */
+  depot?: BaleOrderDepot | null
+  /** What a parcel tag is printed from. Store views of one order only. */
+  tags?: BaleOrderTags
+}
+
+/** The states of a bale payout, as `wholesale.earnings` gives them. */
+export type BaleOrderPayoutState = 'buyer_window' | 'awaiting_release' | 'on_hold' | 'sending' | 'paid' | 'failed'
+
+export interface BaleOrderPayout {
+  state: BaleOrderPayoutState
+  /** Whole KES. */
+  amount_kes: number
+  /** When a waiting payout may be released (ISO): 48 hours after it was created. */
+  releasable_from: string
+  /** When it reached the store's destination; `null` until it has. */
+  paid_at: string | null
+}
+
+export interface BaleOrderDepot {
+  name: string
+  address: string | null
+  /** The county's name, when the depot has one. */
+  county: string | null
+}
+
+/** The facts a tag is printed from: one tag per bale. */
+export interface BaleOrderTags {
+  /** The order's id, for the tag and the waybill. */
+  order_ref: string
+  /** How many tags to print: one per bale. */
+  count: number
+  bale_title: string
+  variant_label: string | null
+  weight_kg: number | null
+  fulfillment: BaleFulfillment
+  from: BaleOrderDepot | null
+  /** Courier orders only. */
+  to: { name: string | null; county: string | null; hub_name: string | null } | null
 }
 
 /**

@@ -1694,6 +1694,7 @@ Each entry is an `Order` plus:
 | `checkout_id` | `string \| null` | The checkout the order belongs to, or `null` for an order placed outside a checkout. |
 | `invoice_number` | `string \| null` | That checkout's invoice number. |
 | `next_step` | `ShopNextStep` | With `role=seller` only: what the order needs next, as on `GET /orders/:id`. |
+| `arrives_at`, `paid_out_at`, `refunded_at` | `string \| null` | With `role=seller` only: when the parcel is expected (handover plus the quote's latest transit days; null once delivered or without an estimate), when the payout reached the shop, and when the buyer's refund was sent. ISO 8601; null until it happened. |
 
 With `role=seller`, the list holds only orders that have been paid: an order that is `created` or `payment_pending`, or one cancelled before it was paid, is not listed. With `store_id`, a team member whose role reads orders gets the shop's whole list.
 

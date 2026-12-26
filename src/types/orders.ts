@@ -113,6 +113,12 @@ export interface OrderHistoryEntry extends Order {
   invoice_number: string | null
   /** With `role: 'seller'`: what the order needs next, from the shop's side. */
   next_step?: ShopNextStep
+  /** With `role: 'seller'`: when the parcel is expected (ISO 8601), the handover plus the delivery quote's latest transit days. `null` once delivered, or without an estimate. */
+  arrives_at?: string | null
+  /** With `role: 'seller'`: when the payout reached the shop's destination. `null` until it has. */
+  paid_out_at?: string | null
+  /** With `role: 'seller'`: when the buyer's refund was sent. `null` until it was. */
+  refunded_at?: string | null
 }
 
 /** Who an order is waiting on, from the shop's side. */

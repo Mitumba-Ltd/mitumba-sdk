@@ -531,6 +531,12 @@ export interface CategoryNodeSummary {
   listing_count: number
   /** The same count by audience. Only audiences with pieces appear. */
   audience_counts: Partial<Record<Audience, number>>
+  /**
+   * The package size a piece of this category usually has: the node's own default, else its nearest ancestor's,
+   * else `small`. The size a listing gets when its seller sets none, so a form can preselect it. Absent in an answer
+   * served from cache before it existed.
+   */
+  default_package_size?: PackageSize
 }
 
 export interface CategoryTreeNode extends CategoryNodeSummary {

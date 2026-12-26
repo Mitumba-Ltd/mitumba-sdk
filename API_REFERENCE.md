@@ -1015,7 +1015,7 @@ Proof photos use the private documents upload with `purpose: 'wholesale_verifica
 ### `GET /listings/wholesale/mine/bales` - The store's own bales
 
 **Auth:** Protected. `store:listings.read` (`wholesale.myBales`).  
-**Response:** `{ data: MyBale[], low_stock_threshold }`. Each `MyBale` is a `Bale` with `cover_image_url` (first photo or `null`), `order_count` (paid orders, finished or open; unpaid and cancelled ones are not counted), `open_order_count` (of those, not yet completed) and `low_stock` (on sale, 1 or more available and no more than `low_stock_threshold`).  
+**Response:** `{ data: MyBale[], low_stock_threshold }`. Each `MyBale` is a `Bale` with `cover_image_url` (first photo or `null`), `order_count` (paid orders, finished or open; unpaid and cancelled ones are not counted), `open_order_count` (of those, not yet completed) and `low_stock` (on sale, 1 or more available and no more than `low_stock_threshold`), `weight_kg_min` and `weight_kg_max` (the lightest and heaviest variant on sale, in kg; `null` when none is on sale; use them instead of the deprecated `weight_kg`, and `grade_value_id` instead of `grade`).  
 **Errors:** `store_forbidden` (403), `store_required` (400), `not_found` (404)
 
 ---

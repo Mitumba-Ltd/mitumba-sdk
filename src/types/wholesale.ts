@@ -126,6 +126,10 @@ export interface MyBale extends Bale {
   open_order_count: number
   /** On sale, with at least 1 available and no more than `low_stock_threshold`. */
   low_stock: boolean
+  /** The lightest variant on sale, in kg; null when no variant is on sale. Replaces the deprecated `weight_kg` on this list. */
+  weight_kg_min: number | null
+  /** The heaviest variant on sale, in kg. */
+  weight_kg_max: number | null
 }
 
 export interface MyBalesResult {

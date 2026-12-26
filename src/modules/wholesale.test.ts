@@ -156,7 +156,7 @@ describe('WholesaleModule', () => {
 
   describe('myBales', () => {
     it('calls GET /listings/wholesale/mine/bales', async () => {
-      const body = { data: [{ id: 'b1', cover_image_url: null, order_count: 3, open_order_count: 1, low_stock: true }], low_stock_threshold: 2 }
+      const body = { data: [{ id: 'b1', cover_image_url: null, order_count: 3, open_order_count: 1, low_stock: true, weight_kg_min: 45, weight_kg_max: 60 }], low_stock_threshold: 2 }
       vi.spyOn(apiClient, 'get').mockResolvedValue(body)
       expect(await wholesale.myBales()).toEqual(body)
       expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/mine/bales', undefined, undefined)

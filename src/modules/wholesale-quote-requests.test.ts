@@ -109,7 +109,7 @@ describe('WholesaleModule: requests for quotes', () => {
   describe('store side', () => {
     const storeRequest: StoreBaleQuoteRequest = {
       ...request, targets: null, quotes: null, live_quotes: null, order_id: null,
-      buyer: { display_name: 'Achieng', business_name: null, county: 'Kisumu' }, target_status: 'pending', decline_note: null, my_quote: null, can_answer: true,
+      buyer: { display_name: 'Achieng', business_name: null, county: 'Kisumu' }, target_status: 'pending', decline_note: null, others_asked: 4, my_quote: null, can_answer: true,
     }
 
     it('GETs the store\'s requests with filters and the store header', async () => {

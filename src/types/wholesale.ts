@@ -872,6 +872,8 @@ export interface StoreBaleQuoteRequest extends Omit<BaleQuoteRequest, 'targets' 
   buyer: { display_name: string; business_name: string | null; county: string }
   target_status: BaleQuoteTargetStatus
   decline_note: string | null
+  /** How many other wholesalers the request went to (0 when it went to this store only). A count; they are never named. */
+  others_asked: number
   /** The store's current quote on it (not replaced ones), or null. */
   my_quote: BaleQuote | null
   /** Whether the store can still quote or decline. */

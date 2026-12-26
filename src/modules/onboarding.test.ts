@@ -113,6 +113,18 @@ describe('OnboardingModule', () => {
       expect([county, kind, none.shop]).toEqual(['Kisumu', 'retail', null])
     })
 
+    it('returns where payouts go, masked, or null', async () => {
+      const base = { kind: 'retail', draft: null, checklist: [], identity: { tier: 0, required_tier: 0, latest: null, name_check: { status: 'none', source: null, first_payout_cap_kes: null, manual_review_needed: false } }, payout_waiting: null } as const
+      const destination = { method: 'mpesa_mobile', method_name: 'M-Pesa', label: 'M-Pesa 0712 \u2022\u2022\u2022 345', state: 'cooling_off' } as const
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ ...base, payout_destination: destination })
+      const result = await onboarding.get()
+      const shown: string | undefined = result.payout_destination?.label
+      expect(shown).toBe('M-Pesa 0712 \u2022\u2022\u2022 345')
+      expect(result.payout_destination?.state).toBe('cooling_off')
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ ...base, payout_destination: null })
+      expect((await onboarding.get()).payout_destination).toBeNull()
+    })
+
     it('rejects with 401', async () => {
       vi.spyOn(apiClient, 'get').mockRejectedValue(new APIError(401, { error: 'unauthorized', message: 'Sign in.' }))
       await expect(onboarding.get()).rejects.toMatchObject({ status: 401 })

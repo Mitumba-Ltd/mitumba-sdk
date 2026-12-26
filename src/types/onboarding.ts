@@ -163,12 +163,28 @@ export interface OnboardingState {
   }
   /** Money due to the seller that is held until a missing step is done. */
   payout_waiting: { amount_minor: number; currency: 'KES' } | null
+  /**
+   * Where payouts go: the shop's default destination (or the one about to become it), as its team sees it, with a masked
+   * label. Null before one is added. Absent only when the backend predates the field.
+   */
+  payout_destination?: OnboardingPayoutDestination | null
   /** Present when `kind` is `wholesale` or a wholesale draft exists. */
   wholesale?: WholesaleApplication | null
   /** Who the caller is. Absent only when the backend predates the field. */
   account?: OnboardingAccount
   /** The shop the caller owns, or null when they own none. Absent only when the backend predates the field. */
   shop?: OnboardingShop | null
+}
+
+export interface OnboardingPayoutDestination {
+  /** The payout method, for example `mpesa_mobile`. */
+  method: string
+  /** What the method is called, for example `M-Pesa`. */
+  method_name: string
+  /** The masked label, for example `M-Pesa 0712 ••• 345`. The full number is never returned. */
+  label: string
+  /** `cooling_off`: added recently and not yet usable for a payout. */
+  state: 'active' | 'cooling_off'
 }
 
 export interface OnboardingAccount {

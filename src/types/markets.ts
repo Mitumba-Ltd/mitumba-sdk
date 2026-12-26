@@ -126,3 +126,29 @@ export interface MarketRegionsResponse {
   regions: MarketRegion[]
   updated_at: string
 }
+
+/** How a market's seller commission is worked out on the items' amount of one order. */
+export interface MarketCommissionSchedule {
+  /** Basis points of the items' amount: `230` is 2.3%. */
+  rate_bps: number
+  /** A fixed part, in the currency's minor units: `1500` is KES 15. */
+  fixed_minor: number
+  /** When set, the fixed part is at most this many basis points of the items' amount. */
+  fixed_max_rate_bps: number | null
+  /** When set, the whole commission never exceeds this many minor units. */
+  cap_minor: number | null
+}
+
+/** `GET /markets/:code/fees`: what a seller is charged in one market. */
+export interface MarketFeesResponse {
+  version: 1
+  /** UPPERCASE ISO 3166-1 alpha-2, e.g. `"KE"`. */
+  market_code: string
+  /** ISO 4217 alpha-3. Every amount in this response is in this currency's minor units. */
+  currency: string
+  retail: { commission: MarketCommissionSchedule }
+  bale: { commission: MarketCommissionSchedule }
+  /** VAT on Mitumba's fees; `enabled` is false until Mitumba is registered in the market. */
+  vat: { enabled: boolean; rate_bps: number }
+  updated_at: string
+}

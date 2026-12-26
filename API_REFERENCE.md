@@ -1424,6 +1424,35 @@ interface MarketRegion {
 
 Helpers from the package root: `findRegion(regions, name)` matches the canonical name after trimming (otherwise exact, so nothing is guessed) and `regionById(regions, id)` matches the slug.
 
+### `GET /markets/:code/fees` — What a seller is charged in a market
+
+The seller commission (retail and bale) and VAT of one market, in basis points and minor units, so a terms screen states the fee without a constant of its own. Format the amounts with the market's currency.
+
+**SDK:** `sdk.markets.fees(code)` — the code is trimmed and uppercased before sending  
+**Auth:** Public  
+**Cache:** Safe to cache for a few minutes (`Cache-Control: public, max-age=300`)  
+**Response:** `MarketFeesResponse`  
+**Errors:** `404 { "error": "market_not_found" }` for a market without a fee configuration.
+
+```typescript
+interface MarketFeesResponse {
+  version: 1
+  market_code: string // UPPERCASE ISO 3166-1 alpha-2, e.g. "KE"
+  currency: string // ISO 4217; every amount is in this currency's minor units
+  retail: { commission: MarketCommissionSchedule }
+  bale: { commission: MarketCommissionSchedule }
+  vat: { enabled: boolean; rate_bps: number } // false until Mitumba is registered in the market
+  updated_at: string // ISO 8601
+}
+
+interface MarketCommissionSchedule {
+  rate_bps: number // 230 = 2.3% of the items' amount
+  fixed_minor: number // 1500 = KES 15
+  fixed_max_rate_bps: number | null // the fixed part is at most this share of the items, when set
+  cap_minor: number | null // the whole commission never exceeds this, when set
+}
+```
+
 ---
 
 ## Cart Module (`/listings/cart`)

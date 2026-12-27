@@ -1,5 +1,0 @@
----
-'@mitumba/sdk': minor
----
-
-A waiting list for a market that is not open yet. `markets.joinWaitlist({ market_code, email | phone, consent_version })` (`POST /listings/market-waitlist`, public, limited per client) answers `{ status: 'added' | 'already_on_list' }`; `markets.joinWaitlistAsAccount({ market_code, consent_version, via? })` (`POST /listings/market-waitlist/me`) uses the signed-in account's verified contact; `markets.leaveWaitlist(token)` (`POST /listings/market-waitlist/unsubscribe`) is for the link in a message. Refusals: `market_not_found` (404), `market_open` (409), `invalid_phone` and `invalid_input` (400), `no_verified_contact` (409), `rate_limited` (429), `waitlist_unavailable` (503) and `invalid_token` (400). New `MARKET_WAITLIST_CONSENT_VERSION` and types `JoinMarketWaitlistInput`, `JoinMarketWaitlistAsAccountInput`, `MarketWaitlistResult`, `MarketWaitlistErrorCode`, `MarketWaitlistCount`. `admin.marketWaitlistCounts()` (`GET /admin/market-waitlist`, `admin:read`) answers `{ data: MarketWaitlistCount[] }`: counts per market, never a contact. Adopt it after the server that has these routes is deployed.

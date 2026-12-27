@@ -259,6 +259,65 @@ export interface AuthCapabilities {
   phone_signup_enabled?: boolean
   email_2fa_enabled: boolean
   password_min_length: number
+  /**
+   * Passkeys may be used to sign in on their own (no password, no username). Optional so a client built
+   * against an older server reads `undefined`; only `true` turns the feature on. The device must also
+   * support passkeys: check that on the client before drawing the button.
+   */
+  passkey_first_factor?: boolean
+}
+
+/** A passkey registered for sign-in. Key material is never returned. */
+export interface Passkey {
+  id: string
+  /** The label the user gave it. */
+  name: string
+  created_at: string
+  last_used_at: string | null
+  transports: string[]
+  device_type: 'single_device' | 'multi_device' | null
+  /** True when the passkey is synced between the user's devices. */
+  backed_up: boolean
+}
+
+/** Start of registering a passkey. Needs a second factor used in the last 10 minutes (403 `step_up_required`). */
+export interface PasskeyRegistrationOptions {
+  /** Hand back to `register()` with the credential. Valid for `expires_in` seconds, once. */
+  registration_id: string
+  options: PublicKeyCredentialCreationOptionsJSON
+  expires_in: number
+}
+
+/** Start of a passkey sign-in. No account is named: the device offers the passkeys it holds. */
+export interface PasskeyAuthenticationOptions {
+  /** Hand back to `authenticate()` with the credential. Valid for `expires_in` seconds, once. */
+  attempt_id: string
+  options: PublicKeyCredentialRequestOptionsJSON
+  expires_in: number
+}
+
+/** The other things a device may be asked to do with biometric unlock. */
+export type BiometricUnlockApp = 'seller' | 'buyer'
+
+export interface EnableBiometricUnlockInput {
+  /** A stable id of this installation, 8 to 128 characters of letters, digits and `._:-`. */
+  device_id: string
+  app: BiometricUnlockApp
+  device_name?: string
+}
+
+/** A device on the account with biometric unlock switched on. */
+export interface AccountDevice {
+  device_id: string
+  app: BiometricUnlockApp
+  device_name: string | null
+  biometric_unlock: {
+    enabled: true
+    enabled_at: string
+    /** The second factor the session had used when unlock was enabled (`totp`, `sms`, `passkey`, ...). */
+    step_up_strength: string
+    step_up_at: string
+  }
 }
 
 export interface RegenerateBackupCodesResult {

@@ -145,6 +145,7 @@ export { APIClient, APIError, isSessionEnded, isMarketUnresolved, isMarketLocked
 export { MemoryTokenStore, IDBTokenStore, createTokenStore } from './token-store'
 export type { TokenStore } from './token-store'
 export { AuthModule } from './modules/auth'
+export { PasskeysApi, DevicesApi } from './modules/passkeys'
 export { AppApprovalModule, approverMessages } from './modules/app-approval'
 export { OpsCompanionModule, normaliseOpsCode, opsCompanionMessages } from './modules/ops-companion'
 export { OAuthModule, isConsentRequired } from './modules/oauth'

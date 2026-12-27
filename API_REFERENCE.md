@@ -203,6 +203,24 @@ Codes have six digits and last 10 minutes, with 5 tries. A code can be resent af
 
 `GET /auth/me` returns `phone_verified_at: string | null` and `email_verified_at: string | null`. `GET /auth/capabilities` returns `phone_signup_enabled: boolean`. `POST /auth/onboarding/complete` answers `409 phone_unverified` when a verified phone is required and the `phone` sent is not the verified one.
 
+### Passkeys and biometric unlock
+
+`GET /auth/capabilities` returns `passkey_first_factor?: boolean`; draw the passkey button only when it is `true` and the device supports passkeys. The SDK moves the server's JSON; the ceremony (`navigator.credentials`, or the platform passkey module) is the app's.
+
+| Method | Route | Notes |
+|---|---|---|
+| `auth.passkeys.registrationOptions()` | `POST /auth/passkeys/registration/options` | Needs a second factor used in the last 10 minutes, else 403 `step_up_required`. 409 `passkey_limit` at 10. |
+| `auth.passkeys.register(registrationId, credential, name?)` | `POST /auth/passkeys/registration/verify` | Returns the `Passkey`. 400 `expired` or `invalid_passkey`, 409 `already_registered`. |
+| `auth.passkeys.authenticationOptions()` | `POST /auth/passkeys/authentication/options` | Public. No account named: the device offers its passkeys. |
+| `auth.passkeys.authenticate(attemptId, credential, { remember? })` | `POST /auth/passkeys/authentication/verify` | Stores the session, or returns `TwoFactorRequired` when the platform asks for a second factor after the passkey. 401 `passkey_not_recognised`, 403 `account_suspended`, 429. A passkey sign-in counts as a second factor. |
+| `auth.passkeys.list()` / `rename(id, name)` / `remove(id)` | `GET`, `PATCH`, `DELETE /auth/passkeys[/:id]` | `remove` needs a second factor used in the last 10 minutes. |
+| `auth.devices.list()` | `GET /auth/devices` | Devices with biometric unlock on. |
+| `auth.devices.enableBiometricUnlock({ device_id, app, device_name? })` | `POST /auth/devices/biometric-unlock` | Needs a second factor used in the last 5 minutes. |
+| `auth.devices.disableBiometricUnlock(app, deviceId)` | `DELETE /auth/devices/biometric-unlock/:app/:deviceId` | 404 when it was not on. |
+
+Biometric unlock is a record, not a credential: it never counts as a second factor, and the server ends it on sign-out, remote sign-out, password change and phone change.
+
+
 ---
 
 ### `POST /auth/2fa/login` — Verify 2FA during login

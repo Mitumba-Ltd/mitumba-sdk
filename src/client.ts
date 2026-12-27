@@ -86,6 +86,8 @@ function isSessionEndpoint(path: string): boolean {
   return path === '/auth/login'
     || path === '/auth/register'
     || path === '/auth/refresh'
+    || path === '/auth/passkeys/authentication/options'
+    || path === '/auth/passkeys/authentication/verify'
     || path === '/auth/iam/login'
     || path === '/auth/iam/login/2fa'
     || path === '/auth/iam/login/passkey/start'

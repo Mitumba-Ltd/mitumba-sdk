@@ -23,6 +23,8 @@ export interface Store {
   sti_score?: number
   follower_count?: number
   is_following?: boolean
+  /** Whether the shop's market takes orders yet (active in the market registry), on getBySlug. */
+  market_orderable?: boolean
   /** Whether the shop takes new orders now. False while it is away or paused (on getBySlug). */
   accepting_orders?: boolean
   /** When an away shop takes orders again, or null. */

@@ -24,7 +24,8 @@ export class CartModule {
    *
    * @throws {APIError} `400 variant_required` (choose the options first), `404 variant_not_found`,
    * `409 variant_unavailable`, `400 below_minimum` (with `minimum`), `400 exceeds_stock` (with `max`),
-   * `409 store_away` / `store_paused`.
+   * `409 store_away` / `store_paused`, `409 market_not_active` (the shop's market takes no orders yet; see `market_orderable`),
+   * `422 market_unresolved`.
    */
   async addLine(listingId: string, line: CartLineInput, options?: RequestOptions): Promise<{ ok: true; already_in_cart: boolean; quantity: number; variant_id: string }> {
     return this.client.post<{ ok: true; already_in_cart: boolean; quantity: number; variant_id: string }>(`/listings/cart/${encodeURIComponent(listingId)}`, line, options)

@@ -1,3 +1,5 @@
+import type { MarketRefusal } from './markets'
+
 import type { IdentityCheck } from './identity'
 import type { WholesaleApplicationStatus } from './wholesale'
 
@@ -217,6 +219,9 @@ export interface SlugCheck {
   /** Two alternatives when the slug is taken. */
   suggestions: string[]
 }
+
+/** Opening a shop or saving an application is refused with this body when the owner's market cannot be resolved. */
+export type OnboardingMarketRefusal = MarketRefusal
 
 export interface OpenRetailShopInput {
   legal_name: string

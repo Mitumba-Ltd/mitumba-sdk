@@ -139,6 +139,19 @@ export interface MarketCommissionSchedule {
   cap_minor: number | null
 }
 
+/**
+ * Why a request was refused for want of a market. `market_unresolved` (422): the server could not tell which
+ * market the request belongs to (an unknown phone prefix, or an order, store or city with no market), and it
+ * never guesses one. `market_not_supported` (409): the market is known but cannot transact yet.
+ */
+export type MarketRefusalCode = 'market_unresolved' | 'market_not_supported'
+
+/** The error body of a market refusal. */
+export interface MarketRefusal {
+  error: MarketRefusalCode
+  message?: string
+}
+
 /** `GET /markets/:code/fees`: what a seller is charged in one market. */
 export interface MarketFeesResponse {
   version: 1

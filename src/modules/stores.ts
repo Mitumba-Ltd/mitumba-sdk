@@ -18,7 +18,9 @@ import type {
   PayoutDestinationsState,
   ReceivedStoreInvitation,
   RequestOptions,
+  SectionCounts,
   SellerVerification,
+  ShopKind,
   RequestStoreLimitInput,
   SavedReply,
   SavedReplyInput,
@@ -157,6 +159,17 @@ export class StoresModule {
    */
   async getMyShops(options?: RequestOptions): Promise<{ data: MyShop[] }> {
     return this.client.get<{ data: MyShop[] }>('/listings/shops/mine', undefined, options)
+  }
+
+  /**
+   * What waits in each section of one shop, in a single cheap call for the All sections hub and the dock: orders by
+   * who holds them, unread threads, drafts, quotes to answer and collections today. `kind` is the mode the app is in.
+   * The answer may be reused for 15 seconds.
+   *
+   * Errors: 400 invalid_input (another kind); 404 not_found (a shop the caller does not work in).
+   */
+  async getSectionCounts(kind: ShopKind, storeId: string, options?: RequestOptions): Promise<SectionCounts> {
+    return this.client.get<SectionCounts>(`/listings/shops/${kind}/${encodeURIComponent(storeId)}/counts`, undefined, options)
   }
 
   /**

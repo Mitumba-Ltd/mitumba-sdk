@@ -267,3 +267,28 @@ export interface DecideShopLimitResult {
   status: 'approved' | 'rejected'
   approved_limit?: number
 }
+
+/** Who holds an order up: the shop, the courier, the buyer or Mitumba. */
+export type SectionHolder = 'shop' | 'courier' | 'buyer' | 'mitumba'
+
+/**
+ * What waits in each section of the active shop, from `stores.getSectionCounts`. A figure is null when the
+ * caller's role may not open that section, or when it does not exist in that mode.
+ */
+export interface SectionCounts {
+  kind: ShopKind
+  store_id: string
+  /** Open orders by who holds them up; `to_handle` equals `by_holder.shop`. Needs `store:orders.read`. */
+  orders: { to_handle: number; by_holder: Record<SectionHolder, number> } | null
+  /** Threads with something unread. Retail only; needs `store:messages.reply`. */
+  unread_threads: number | null
+  /** Draft pieces (retail) or draft bales (wholesale). Needs `store:listings.read`. */
+  drafts: number | null
+  /** Open quote requests waiting for the store's answer. Wholesale only. */
+  quotes_to_answer: number | null
+  /** Parcels the carrier collects today, in the store's market time zone. Wholesale only. */
+  collections_today: number | null
+  /** When the counts were read (ISO 8601). The answer may be reused for 15 seconds. */
+  as_of: string
+}
+

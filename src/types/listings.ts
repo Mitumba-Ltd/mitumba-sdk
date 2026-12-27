@@ -91,6 +91,14 @@ export interface Listing {
   store_accepting_orders?: boolean
   store_away_until?: string | null
   store_paused_until?: string | null
+  /** The market the piece trades in (its shop's), or null when it could not be found. On every listing read of the listings service. */
+  market_code?: string | null
+  /**
+   * Whether that market takes orders yet (active in the market registry). `false`: show the piece as not orderable here yet
+   * and do not offer Add to cart or Buy now; adding it to the cart is refused with `market_not_active` (409). Absent from an
+   * older server: treat as orderable, the server still refuses.
+   */
+  market_orderable?: boolean
 }
 
 /** One piece in a shop's inventory, as its team sees it. */

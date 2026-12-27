@@ -19,6 +19,8 @@ import type {
   RequestOptions,
   SellerVerification,
   RequestStoreLimitInput,
+  SavedReply,
+  SavedReplyInput,
   ShopEarnings,
   ShopPayout,
   ShopPayoutEntriesPage,
@@ -36,8 +38,76 @@ import type {
   UpdateStoreInput,
 } from '../types'
 
-export class StoresModule {
+/** A shop's saved replies: `sdk.stores.savedReplies`. Every method needs `store:messages.reply`. */
+export class SavedRepliesModule {
   constructor(private readonly client: APIClient) {}
+
+  /**
+   * The shop's saved replies, ordered by `position`.
+   *
+   * Errors: 403 forbidden; 404 not_found.
+   */
+  async list(storeId: string, options?: RequestOptions): Promise<{ data: SavedReply[] }> {
+    return this.client.get<{ data: SavedReply[] }>(this.path(storeId), undefined, options)
+  }
+
+  /**
+   * Add a reply at the end of the list. A shop keeps at most 50.
+   *
+   * Errors: 400 invalid_input; 403 forbidden; 404 not_found; 409 limit_reached.
+   */
+  async create(storeId: string, input: SavedReplyInput, options?: RequestOptions): Promise<SavedReply> {
+    return this.client.post<SavedReply>(this.path(storeId), input, options)
+  }
+
+  /**
+   * Change a reply's title, its text or both.
+   *
+   * Errors: 400 invalid_input; 403 forbidden; 404 not_found.
+   */
+  async update(storeId: string, replyId: string, input: Partial<SavedReplyInput>, options?: RequestOptions): Promise<SavedReply> {
+    return this.client.patch<SavedReply>(`${this.path(storeId)}/${encodeURIComponent(replyId)}`, input, options)
+  }
+
+  /**
+   * Delete a reply. The ones after it move up.
+   *
+   * Errors: 403 forbidden; 404 not_found.
+   */
+  async remove(storeId: string, replyId: string, options?: RequestOptions): Promise<void> {
+    return this.client.delete<void>(`${this.path(storeId)}/${encodeURIComponent(replyId)}`, undefined, options)
+  }
+
+  /**
+   * Put the replies in a new order. `replyIds` holds every reply id of the shop once. Answers the full list.
+   *
+   * Errors: 400 invalid_input (ids missing, repeated or unknown); 403 forbidden; 404 not_found.
+   */
+  async reorder(storeId: string, replyIds: string[], options?: RequestOptions): Promise<{ data: SavedReply[] }> {
+    return this.client.put<{ data: SavedReply[] }>(`${this.path(storeId)}/order`, { replyIds }, options)
+  }
+
+  /**
+   * Count one use of a reply (it was chosen to fill the reply box).
+   *
+   * Errors: 403 forbidden; 404 not_found.
+   */
+  async recordUse(storeId: string, replyId: string, options?: RequestOptions): Promise<void> {
+    return this.client.post<void>(`${this.path(storeId)}/${encodeURIComponent(replyId)}/uses`, undefined, options)
+  }
+
+  private path(storeId: string): string {
+    return `/listings/stores/${encodeURIComponent(storeId)}/saved-replies`
+  }
+}
+
+export class StoresModule {
+  /** The shop's saved replies for its inbox. */
+  public readonly savedReplies: SavedRepliesModule
+
+  constructor(private readonly client: APIClient) {
+    this.savedReplies = new SavedRepliesModule(client)
+  }
 
   /**
    * Get a store by its URL slug.

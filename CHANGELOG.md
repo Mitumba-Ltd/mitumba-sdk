@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.105.0
+
+### Minor Changes
+
+- ed239bd: Add `auth.passkeys` (registrationOptions, register, authenticationOptions, authenticate, list, rename, remove) for signing in with a passkey as the first factor, `auth.devices` (list, enableBiometricUnlock, disableBiometricUnlock) for biometric unlock records, and `passkey_first_factor` on `AuthCapabilities`.
+
 ## 5.104.0
 
 ### Minor Changes

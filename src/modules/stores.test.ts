@@ -65,6 +65,15 @@ describe('StoresModule', () => {
     })
   })
 
+  describe('getSectionCounts', () => {
+    it('calls GET /listings/shops/:kind/:storeId/counts', async () => {
+      const counts = { kind: 'wholesale', store_id: 'ws 1', orders: null, unread_threads: null, drafts: 1, quotes_to_answer: 2, collections_today: 0, as_of: '2027-01-10T09:00:00.000Z' }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(counts)
+      await expect(storesModule.getSectionCounts('wholesale', 'ws 1')).resolves.toEqual(counts)
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/shops/wholesale/ws%201/counts', undefined, undefined)
+    })
+  })
+
   describe('getFollowing', () => {
     it('calls GET /listings/stores/following', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], page: 1, page_size: 24 })

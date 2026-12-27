@@ -1,4 +1,5 @@
 import { APIClient } from '../client'
+import { DevicesApi, PasskeysApi } from './passkeys'
 import type {
   RegisterInput,
   LoginInput,
@@ -36,7 +37,15 @@ function isAuthTokens(result: unknown): result is AuthTokens {
 }
 
 export class AuthModule {
-  constructor(private readonly client: APIClient) {}
+  /** Passkeys as a first sign-in factor: register, sign in, list, rename, remove. */
+  readonly passkeys: PasskeysApi
+  /** Devices on the account that have biometric unlock switched on. */
+  readonly devices: DevicesApi
+
+  constructor(private readonly client: APIClient) {
+    this.passkeys = new PasskeysApi(client)
+    this.devices = new DevicesApi(client)
+  }
 
   /**
    * Register a new account.

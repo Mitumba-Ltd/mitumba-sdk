@@ -43,6 +43,16 @@ export function isSessionEnded(error: unknown): error is APIError & { body: Sess
   return error instanceof APIError && error.status === 401 && error.code === 'session_revoked' && parseSessionEnded(error.body) !== null
 }
 
+/** Whether a caught error is `422 market_unresolved`: the server could not tell the account's (or the entity's) market. Show the market chooser, then retry. */
+export function isMarketUnresolved(error: unknown): error is APIError {
+  return error instanceof APIError && error.status === 422 && error.code === 'market_unresolved'
+}
+
+/** Whether a caught error is `409 market_locked`: a verified phone number has decided the account's market, so it cannot be set. */
+export function isMarketLocked(error: unknown): error is APIError {
+  return error instanceof APIError && error.status === 409 && error.code === 'market_locked'
+}
+
 function isExpiringSoon(token: string, thresholdSeconds: number): boolean {
   try {
     const payload = JSON.parse(atob(token.split('.')[1]))

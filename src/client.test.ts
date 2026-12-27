@@ -674,3 +674,17 @@ describe('APIClient IAM-aware token lifecycle', () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('market refusals', () => {
+  it('recognises market_unresolved (422) and market_locked (409) and nothing else', async () => {
+    const { APIError, isMarketLocked, isMarketUnresolved } = await import('./client')
+    const unresolved = new APIError(422, { error: 'market_unresolved', message: 'x' })
+    const locked = new APIError(409, { error: 'market_locked', message: 'x' })
+    expect(isMarketUnresolved(unresolved)).toBe(true)
+    expect(isMarketUnresolved(locked)).toBe(false)
+    expect(isMarketLocked(locked)).toBe(true)
+    expect(isMarketLocked(unresolved)).toBe(false)
+    expect(isMarketUnresolved(new APIError(409, { error: 'market_unresolved', message: 'x' }))).toBe(false)
+    expect(isMarketUnresolved(new Error('market_unresolved'))).toBe(false)
+  })
+})

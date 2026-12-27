@@ -18,8 +18,9 @@ export interface EmailRegisterInput {
   /**
    * The market code the sign-up page resolved (UPPERCASE ISO 3166-1 alpha-2, one of the codes `GET /markets`
    * returns): the market the visitor chose, else the visitor's country. The server needs it and never picks
-   * one: a missing or unknown code is refused with `422 market_unresolved` and no account is created. When the
-   * account later verifies a phone number, the number's market replaces this one.
+   * one. Send it when the page resolved one; with none, the account is created without a market and the app asks for
+   * it at launch (`auth.setMarket`). An unknown code is refused with `422 market_unresolved` and no account is created.
+   * When the account later verifies a phone number, the number's market replaces this one.
    */
   market?: string
 }
@@ -31,8 +32,14 @@ export interface PhoneRegisterInput {
 /** A phone register or OTP send is refused with this body when the number's calling code belongs to no market. */
 export type PhoneRegisterMarketRefusal = MarketRefusal
 
-/** An email register is refused with this body when `market` is missing or is not a market in the registry. */
+/** An email register is refused with this body when `market` is not a market in the registry. */
 export type EmailRegisterMarketRefusal = MarketRefusal
+
+/** `PATCH /auth/me/market` is refused with `market_locked` (409) after a verified phone decided the market, `market_unresolved` (422) for a code not in the registry. */
+export interface SetMarketRefusal {
+  error: 'market_locked' | 'market_unresolved'
+  message?: string
+}
 
 export type RegisterInput = EmailRegisterInput | PhoneRegisterInput
 
@@ -201,8 +208,13 @@ export interface UserProfile {
   email_verified: boolean
   /** When the phone number was verified by a code, or null while it is not verified. */
   phone_verified_at: string | null
-  /** The market of the account: the market of its verified phone number (a code from `markets.list`). Null until a phone is verified. */
+  /**
+   * The market of the account (a code from `markets.list`): the market of its verified phone number, else the one chosen at
+   * sign-up or at launch. Null when the account has none yet: show the market chooser and call `auth.setMarket`.
+   */
   market_code: string | null
+  /** True once a verified phone number has decided the market: `auth.setMarket` is then refused with `409 market_locked`. Absent from a server that predates it. */
+  market_locked?: boolean
   /** When the email address was verified, or null while it is not verified. */
   email_verified_at: string | null
   totp_enabled: boolean

@@ -11,7 +11,18 @@ describe('AuthModule', () => {
     apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
     // Mock the post method of APIClient
     vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
+    vi.spyOn(apiClient, 'patch').mockResolvedValue(undefined)
     authModule = new AuthModule(apiClient)
+  })
+
+  describe('setMarket', () => {
+    it('calls PATCH /auth/me/market with the code and returns the profile', async () => {
+      const profile = { id: 'u1', market_code: 'KE' }
+      vi.mocked(apiClient.patch).mockResolvedValueOnce(profile)
+
+      expect(await authModule.setMarket('KE')).toEqual(profile)
+      expect(apiClient.patch).toHaveBeenCalledWith('/auth/me/market', { market: 'KE' }, undefined)
+    })
   })
 
   describe('register', () => {

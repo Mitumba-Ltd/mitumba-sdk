@@ -168,6 +168,15 @@ export class AuthModule {
   }
 
   /**
+   * Set the signed-in account's market (a code from `markets.list`). Allowed only while no verified phone has decided it:
+   * after that it rejects with `409 market_locked` (`isMarketLocked`), and a code not in the registry with
+   * `422 market_unresolved`. Returns the updated profile.
+   */
+  async setMarket(market: string, options?: RequestOptions): Promise<UserProfile> {
+    return this.client.patch<UserProfile>('/auth/me/market', { market }, options)
+  }
+
+  /**
    * Get the current authenticated user's profile.
    */
   async me(options?: RequestOptions): Promise<UserProfile> {

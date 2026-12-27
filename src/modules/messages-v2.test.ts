@@ -38,6 +38,18 @@ describe('MessagesModule v2 HTTP surface', () => {
     await expect(messages.listStoreThreads('s')).rejects.toBeInstanceOf(APIError)
   })
 
+  it('lists the buyer threads with filter, search and cursor', async () => {
+    const data = { ...page, counts: { all: 0, unread: 0, orders: 0, listings: 0 }, unread_total: 0 }
+    const get = vi.spyOn(client, 'get').mockResolvedValue(envelope(data))
+    expect(await messages.listBuyerThreads({ filter: 'orders', q: 'shop', cursor: 'c', limit: 20 })).toEqual(data)
+    expect(get).toHaveBeenCalledWith('/notify/v2/inboxes/buyer/threads', { filter: 'orders', q: 'shop', cursor: 'c', limit: 20 }, undefined)
+    await messages.listBuyerThreads()
+    expect(get).toHaveBeenLastCalledWith('/notify/v2/inboxes/buyer/threads', undefined, undefined)
+    await expect(messages.listBuyerThreads({ limit: 0 })).rejects.toThrow(RangeError)
+    get.mockResolvedValue(envelope(page))
+    await expect(messages.listBuyerThreads()).rejects.toBeInstanceOf(APIError)
+  })
+
   it('lists inboxes and buyer/store conversations with encoded paths and cursors', async () => {
     const get = vi.spyOn(client, 'get')
       .mockResolvedValueOnce(envelope({ buyer: { kind: 'buyer', buyer: { id: 'buyer' } }, stores: [] }))

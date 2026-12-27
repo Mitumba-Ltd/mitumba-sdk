@@ -13,6 +13,7 @@ import type {
   LegacyLinkResolution,
   LegacyMessageArchiveSummary,
   LegacyMessagePage,
+  ListBuyerThreadsParams,
   ListConversationsParams,
   ListStoreThreadsParams,
   ListThreadMessagesParams,
@@ -32,6 +33,7 @@ import type {
   ResolveThreadResult,
   SendThreadMessageInput,
   SendThreadMessageResult,
+  BuyerThreadPage,
   StoreResolveThreadInput,
   StoreThreadPage,
   ThreadCard,
@@ -201,6 +203,17 @@ export class MessagesModule {
     validateLimit(params)
     const value = await this.client.get<unknown>(`/notify/v2/inboxes/stores/${encode(storeId)}/threads`, query(params), options)
     return unwrap<StoreThreadPage>(value, (data) => isPage(data) && isRecord((data as StoreThreadPage).counts))
+  }
+
+  /**
+   * List every thread of the signed-in buyer across all shops, one item per thread, newest activity first,
+   * with the tab counts and the buyer's unread total. Each item carries the `shop`. `filter` is all, unread,
+   * orders or listings; `q` searches the shop name, the subject and message text.
+   */
+  async listBuyerThreads(params: ListBuyerThreadsParams = {}, options?: RequestOptions): Promise<BuyerThreadPage> {
+    validateLimit(params)
+    const value = await this.client.get<unknown>('/notify/v2/inboxes/buyer/threads', query(params), options)
+    return unwrap<BuyerThreadPage>(value, (data) => isPage(data) && isRecord((data as BuyerThreadPage).counts))
   }
 
   /** Get one authorized buyer/store conversation. */

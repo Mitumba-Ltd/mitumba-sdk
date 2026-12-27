@@ -1,4 +1,4 @@
-import { MitumbaClientConfig, APIErrorResponse, FileResponse, RequestOptions, WebSocketLike } from './types'
+import { MitumbaClientConfig, APIErrorResponse, FileResponse, RequestOptions, SessionEnded, WebSocketLike } from './types'
 import { RealtimeUnavailableError } from './types/messages-v2'
 import { TokenStore, createTokenStore } from './token-store'
 
@@ -17,6 +17,30 @@ export class APIError extends Error {
     this.details = data.details
     this.body = body
   }
+}
+
+const SESSION_ENDED_MESSAGE = 'You were signed out on another device. Please sign in again.'
+
+/** The reason in a refresh refusal's body, or null when the body is not a `session_revoked` answer. */
+function parseSessionEnded(value: unknown): (SessionEnded & { message: string }) | null {
+  if (!value || typeof value !== 'object') return null
+  const body = value as Record<string, unknown>
+  if (body.error !== 'session_revoked' || typeof body.ended_at !== 'string') return null
+  return {
+    reason: 'session_revoked',
+    device: typeof body.device === 'string' ? body.device : null,
+    ended_at: body.ended_at,
+    ended_by_device: typeof body.ended_by_device === 'string' ? body.ended_by_device : null,
+    message: typeof body.message === 'string' && body.message ? body.message : SESSION_ENDED_MESSAGE,
+  }
+}
+
+/**
+ * Whether a caught error is "this device was signed out from another one", and narrows it to carry the
+ * reason in `error.body`: `device`, `ended_at` and `ended_by_device`.
+ */
+export function isSessionEnded(error: unknown): error is APIError & { body: SessionEnded & { error: 'session_revoked'; message: string } } {
+  return error instanceof APIError && error.status === 401 && error.code === 'session_revoked' && parseSessionEnded(error.body) !== null
 }
 
 function isExpiringSoon(token: string, thresholdSeconds: number): boolean {
@@ -84,7 +108,7 @@ function normalizeAPIErrorResponse(value: unknown, fallbackMessage?: string): AP
 }
 
 class InvalidRefreshCredentialsError extends Error {
-  constructor() {
+  constructor(readonly ended: (SessionEnded & { message: string }) | null = null) {
     super('Refresh credentials are invalid.')
     this.name = 'InvalidRefreshCredentialsError'
   }
@@ -238,8 +262,7 @@ export class APIClient {
         // is refused after a 401 below. Report it the same way, rather than as a raw internal error
         // the caller cannot recognise. Transient failures (offline, 5xx) still propagate unchanged.
         if (!(error instanceof InvalidRefreshCredentialsError)) throw error
-        this.config.onAuthExpired?.()
-        throw new APIError(401, { error: 'session_expired', message: 'Session expired. Please log in again.' })
+        throw this.sessionOver(error)
       }
     }
 
@@ -324,8 +347,7 @@ export class APIClient {
           await this.handleTokenRefresh(options?.signal)
         } catch (error) {
           if (!(error instanceof InvalidRefreshCredentialsError)) throw error
-          this.config.onAuthExpired?.()
-          throw new APIError(401, { error: 'session_expired', message: 'Session expired. Please log in again.' })
+          throw this.sessionOver(error)
         }
         headers.set('Authorization', `Bearer ${this.config.token}`)
         // Replay failures deliberately propagate unchanged. A successful refresh is not an
@@ -353,6 +375,18 @@ export class APIClient {
     return response
   }
 
+  /** Tells the app the session is over, with the reason when the server gave one, and builds the error to throw. */
+  private sessionOver(refused: InvalidRefreshCredentialsError): APIError {
+    const ended = refused.ended
+    if (!ended) {
+      this.config.onAuthExpired?.()
+      return new APIError(401, { error: 'session_expired', message: 'Session expired. Please log in again.' })
+    }
+    const { message, ...reason } = ended
+    this.config.onAuthExpired?.(reason)
+    return new APIError(401, { error: 'session_revoked', message }, { error: 'session_revoked', ...ended })
+  }
+
   private async handleTokenRefresh(signal?: AbortSignal): Promise<void> {
     if (this.isRefreshing && this.refreshPromise) {
       return this.refreshPromise
@@ -370,8 +404,16 @@ export class APIClient {
         })
 
         if (response.status === 400 || response.status === 401) {
+          // A session signed out from another device says so in the refusal; any other body is just a refusal.
+          let refusal: unknown = null
+          try {
+            refusal = await response.json()
+          } catch {
+            refusal = null
+          }
+          const ended = parseSessionEnded(refusal)
           await this.clearToken()
-          throw new InvalidRefreshCredentialsError()
+          throw new InvalidRefreshCredentialsError(ended)
         }
         if (!response.ok) {
           let decoded: unknown

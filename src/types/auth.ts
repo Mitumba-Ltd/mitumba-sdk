@@ -619,3 +619,18 @@ export interface AnswerApprovalInput {
 }
 
 export type ApprovalAnswer = { status: 'approved' } | { status: 'refused'; reason: 'wrong_number' | 'denied' }
+
+/**
+ * Why a session ended, when the server says so: the device was signed out from another device. Comes with the
+ * 401 `session_revoked` of a token refresh, and is passed to `onAuthExpired`.
+ */
+export interface SessionEnded {
+  reason: 'session_revoked'
+  /** The device the ended session was on, as the session list names it; null when none was recorded. */
+  device: string | null
+  /** When the session was ended (ISO 8601). */
+  ended_at: string
+  /** The device that ended it; null when it was a security alert or the device is unknown. */
+  ended_by_device: string | null
+}
+

@@ -1,5 +1,6 @@
 import type { TokenStore } from './token-store'
 import type { WebSocketFactory } from './types/messages-v2'
+import type { SessionEnded } from './types/auth'
 
 export interface MitumbaClientConfig {
   baseUrl: string
@@ -25,9 +26,10 @@ export interface MitumbaClientConfig {
 
   /**
    * Callback invoked when the refresh token is invalid/expired and the user
-   * needs to re-authenticate. Only fires when session is truly dead.
+   * needs to re-authenticate. Only fires when session is truly dead. When the server says the session was
+   * signed out from another device, the reason is passed (see `SessionEnded`); otherwise nothing is.
    */
-  onAuthExpired?: () => void
+  onAuthExpired?: (ended?: SessionEnded) => void
 
   /**
    * Optional isomorphic WebSocket factory. Defaults to globalThis.WebSocket when available.

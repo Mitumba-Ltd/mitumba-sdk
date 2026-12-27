@@ -759,6 +759,42 @@ export interface StoreThreadPage extends CursorPage<StoreThreadItem> {
   unread_total: number
 }
 
+/** Parameters for the buyer-wide thread list. Same fields as the store-wide list. */
+export interface ListBuyerThreadsParams {
+  /** Tab filter. Defaults to `all`. */
+  filter?: StoreThreadFilter
+  /** Search text, up to 64 characters: shop name, subject, or message text in the buyer's own threads. */
+  q?: string
+  /** Opaque next-page cursor; only valid with the same `filter` and `q`. */
+  cursor?: MessagingCursor
+  /** Page size from 1 through 100. Defaults to 30. */
+  limit?: number
+}
+
+/** The shop on a buyer thread row. */
+export interface BuyerThreadShop {
+  /** Stable shop identifier. */
+  id: string
+  name: string
+  slug: string
+  /** Shop logo (https), or null (show initials). */
+  logo_url: string | null
+  /** One upper-case letter from the shop name, or "S". */
+  initials: string
+}
+
+/** One thread of the buyer, as a list row. */
+export interface BuyerThreadItem extends Omit<StoreThreadItem, 'buyer'> {
+  shop: BuyerThreadShop
+}
+
+/** A page of the buyer's threads with the tab counts. */
+export interface BuyerThreadPage extends CursorPage<BuyerThreadItem> {
+  counts: StoreThreadCounts
+  /** Unread messages and notices across every thread of the buyer. */
+  unread_total: number
+}
+
 /** Thread preference patch for one perspective. */
 export interface UpdateThreadPreferencesInput {
   /** Archive or restore the thread for this perspective. */

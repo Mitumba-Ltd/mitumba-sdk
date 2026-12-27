@@ -1938,6 +1938,7 @@ messages.listMessagingInboxes(options?)
 messages.listConversations(params?, options?)
 messages.listStoreConversations(storeId, params?, options?)
 messages.listStoreThreads(storeId, { filter?, q?, cursor?, limit? }, options?)  // one item per thread of the store, newest first, with tab counts
+messages.listBuyerThreads({ filter?, q?, cursor?, limit? }, options?)  // one item per thread of the signed-in buyer, with the shop, newest first, with tab counts
 messages.getConversation(perspective, conversationId, options?)
 messages.resolveThread(perspective, input, { idempotencyKey, ...options })
 messages.listThreads(perspective, conversationId, params?, options?)

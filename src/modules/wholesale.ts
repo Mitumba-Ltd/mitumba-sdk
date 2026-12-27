@@ -1,6 +1,6 @@
 import { APIClient } from '../client'
 import type {
-  WholesaleStore, WholesaleDepot, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
+  WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
   CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, MyBalesSort, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
@@ -50,14 +50,14 @@ export class WholesaleModule {
   }
 
   /**
-   * Set the county a depot dispatches from, or clear it with `null`. The depot must belong to the
-   * caller's wholesale store.
+   * Change a depot's county and/or its opening hours: a field left out stays as it is, `null` clears it. The depot
+   * must belong to the caller's wholesale store.
    *
    * Auth: store team with `store:settings.manage`.
-   * Errors: 400 invalid_input (body is not `{ region_id }`); 400 invalid_region; 401 unauthorized; 403 forbidden;
+   * Errors: 400 invalid_input (no field sent, a bad time, a close not after the open, no open day, or an unknown key); 400 invalid_region; 401 unauthorized; 403 forbidden;
    * 404 depot_not_found.
    */
-  async updateDepot(id: string, input: { region_id: string | null }, options?: RequestOptions): Promise<DepotRegion> {
+  async updateDepot(id: string, input: UpdateDepotInput, options?: RequestOptions): Promise<DepotRegion> {
     return this.client.patch<DepotRegion>(`/listings/wholesale/store/depots/${id}`, input, options)
   }
 

@@ -1,6 +1,6 @@
 import { APIClient } from '../client'
 import type {
-  BlockedIp, SystemStats, AdminUserListItem, AdminUserDetail, AdminStoreListItem,
+  BlockedIp, MarketWaitlistCount, SystemStats, AdminUserListItem, AdminUserDetail, AdminStoreListItem,
   AdminStoreDetail, AdminVerificationItem, StiEvent, AdminListingItem,
   AdminOrderListItem, AdminOrderDetail, AdminPayoutItem, AdminRefundItem, AdminRefundSendResult, AdminRefundStatus, AdminReport,
   AdminShopLimitRequestsPage, AdminShopTeam, DecideShopLimitInput, DecideShopLimitResult, StoreLimitRequestStatus,
@@ -61,6 +61,14 @@ export class AdminModule {
   }
 
   // ── Stats ──
+
+  /**
+   * How many people wait for each market that is not open yet: counts per market and kind, never a contact.
+   * Auth: operator with `admin:read`.
+   */
+  async marketWaitlistCounts(options?: RequestOptions): Promise<{ data: MarketWaitlistCount[] }> {
+    return this.client.get<{ data: MarketWaitlistCount[] }>('/admin/market-waitlist', undefined, options)
+  }
 
   async getSystemStats(options?: RequestOptions): Promise<SystemStats> {
     return this.client.get<SystemStats>('/admin/stats', undefined, options)

@@ -62,6 +62,13 @@ describe('AdminModule', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/admin/stats', undefined, undefined)
   })
 
+  it('marketWaitlistCounts calls GET /admin/market-waitlist', async () => {
+    const body = { data: [{ market_code: 'XS', email: 1, phone: 0, total: 1, unsubscribed: 0 }] }
+    vi.spyOn(apiClient, 'get').mockResolvedValue(body)
+    await expect(admin.marketWaitlistCounts()).resolves.toEqual(body)
+    expect(apiClient.get).toHaveBeenCalledWith('/admin/market-waitlist', undefined, undefined)
+  })
+
   it('listUsers calls GET /admin/users', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], page: 1, page_size: 20 })
     await admin.listUsers({ q: 'jane', page: 2 })

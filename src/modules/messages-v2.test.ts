@@ -26,6 +26,18 @@ describe('MessagesModule v2 HTTP surface', () => {
     vi.restoreAllMocks()
   })
 
+  it('lists the store threads with an encoded path, filter, search and cursor', async () => {
+    const data = { ...page, counts: { all: 0, unread: 0, orders: 0, listings: 0 }, unread_total: 0 }
+    const get = vi.spyOn(client, 'get').mockResolvedValue(envelope(data))
+    expect(await messages.listStoreThreads('store/a', { filter: 'unread', q: 'amina', cursor: 'c', limit: 20 })).toEqual(data)
+    expect(get).toHaveBeenCalledWith('/notify/v2/inboxes/stores/store%2Fa/threads', { filter: 'unread', q: 'amina', cursor: 'c', limit: 20 }, undefined)
+    await messages.listStoreThreads('store/a')
+    expect(get).toHaveBeenLastCalledWith('/notify/v2/inboxes/stores/store%2Fa/threads', undefined, undefined)
+    await expect(messages.listStoreThreads('s', { limit: 101 })).rejects.toThrow(RangeError)
+    get.mockResolvedValue(envelope(page))
+    await expect(messages.listStoreThreads('s')).rejects.toBeInstanceOf(APIError)
+  })
+
   it('lists inboxes and buyer/store conversations with encoded paths and cursors', async () => {
     const get = vi.spyOn(client, 'get')
       .mockResolvedValueOnce(envelope({ buyer: { kind: 'buyer', buyer: { id: 'buyer' } }, stores: [] }))

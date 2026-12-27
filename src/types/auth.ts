@@ -15,6 +15,13 @@ export interface EmailRegisterInput {
   password: string // min 8 chars
   display_name?: string
   device?: string
+  /**
+   * The market code the sign-up page resolved (UPPERCASE ISO 3166-1 alpha-2, one of the codes `GET /markets`
+   * returns): the market the visitor chose, else the visitor's country. The server needs it and never picks
+   * one: a missing or unknown code is refused with `422 market_unresolved` and no account is created. When the
+   * account later verifies a phone number, the number's market replaces this one.
+   */
+  market?: string
 }
 
 export interface PhoneRegisterInput {
@@ -23,6 +30,9 @@ export interface PhoneRegisterInput {
 
 /** A phone register or OTP send is refused with this body when the number's calling code belongs to no market. */
 export type PhoneRegisterMarketRefusal = MarketRefusal
+
+/** An email register is refused with this body when `market` is missing or is not a market in the registry. */
+export type EmailRegisterMarketRefusal = MarketRefusal
 
 export type RegisterInput = EmailRegisterInput | PhoneRegisterInput
 

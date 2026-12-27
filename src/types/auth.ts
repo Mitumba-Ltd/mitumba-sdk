@@ -191,6 +191,8 @@ export interface UserProfile {
   email_verified: boolean
   /** When the phone number was verified by a code, or null while it is not verified. */
   phone_verified_at: string | null
+  /** The market of the account: the market of its verified phone number (a code from `markets.list`). Null until a phone is verified. */
+  market_code: string | null
   /** When the email address was verified, or null while it is not verified. */
   email_verified_at: string | null
   totp_enabled: boolean

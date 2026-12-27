@@ -13,6 +13,8 @@ export interface Store {
   banner_url: string | null
   city: string | null
   city_id: string | null
+  /** The market the shop trades in (a code from `markets.list`). Fixed when the shop opens. */
+  market_code: string
   subscription_tier: SubscriptionTier
   is_verified: number
   created_at: string

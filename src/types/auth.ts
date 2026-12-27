@@ -1,3 +1,5 @@
+import type { MarketRefusal } from './markets'
+
 export interface AuthTokens {
   access_token: string
   refresh_token: string
@@ -18,6 +20,9 @@ export interface EmailRegisterInput {
 export interface PhoneRegisterInput {
   phone: string // format: +254XXXXXXXXX
 }
+
+/** A phone register or OTP send is refused with this body when the number's calling code belongs to no market. */
+export type PhoneRegisterMarketRefusal = MarketRefusal
 
 export type RegisterInput = EmailRegisterInput | PhoneRegisterInput
 

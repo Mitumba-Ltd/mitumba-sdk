@@ -1,3 +1,4 @@
+import type { MarketRefusalCode } from './markets'
 /** An amount in a currency's minor units (cents for KES). */
 export interface CheckoutMoney {
   currency: string
@@ -80,6 +81,8 @@ export type CheckoutRefusal =
   /** A line is under its variant's minimum order. */
   | { error: 'below_minimum'; lines: Array<{ listing_id: string; variant_id: string; minimum: number }> }
   | { error: 'mixed_market_cart' | 'market_not_active' }
+  /** The market of the cart's city or shops could not be resolved (422), or is not supported yet (409). */
+  | { error: MarketRefusalCode }
   /** A shop in the cart is away, or paused after cancellations: each shop, why, and when it takes orders again. */
   | { error: 'store_away'; stores: Array<{ store_id: string; reason: 'store_away' | 'store_paused'; until: string }> }
   | { error: 'checkout_payment_in_progress'; checkout_id: string }

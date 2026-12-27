@@ -47,7 +47,7 @@ Protected endpoints require an `Authorization: Bearer <access_token>` header. Th
 | Email + Password | `{ email, password (min 8), display_name?, device? }` | `201 { access_token, refresh_token, expires_in: 900 }` |
 | Phone OTP | `{ phone }` _(format: `+254XXXXXXXXX`)_ | `200 { message: "OTP sent. Verify with POST /auth/otp/verify" }` |
 
-**Errors:** `invalid_input` (400), `email_taken` (409), `otp_rate_limited` (429), `otp_send_failed` (502)
+**Errors:** `invalid_input` (400), `email_taken` (409), `otp_rate_limited` (429), `otp_send_failed` (502), `market_unresolved` (422, the phone's calling code belongs to no market: the server never assumes one)
 
 ---
 
@@ -988,7 +988,7 @@ onboarding.checkPayoutName(options?): Promise<{
 }
 ```
 **Response:** `201 { store: { id, slug }, roles: ['buyer', 'seller'], refresh_required: true }`. When `refresh_required` is true, the method refreshes the session so the next calls carry the new role. A retry with the same key returns the first 201.
-**Errors:** `409 phone_unverified` (the phone must be the caller's verified phone), `409 slug_taken` with `suggestions`, `409 is_wholesaler`, `409 already_seller`, `400 invalid_input` with field details.
+**Errors:** `409 phone_unverified` (the phone must be the caller's verified phone), `409 slug_taken` with `suggestions`, `409 is_wholesaler`, `409 already_seller`, `400 invalid_input` with field details, `422 market_unresolved` (the owner's market cannot be resolved), `409 market_not_supported`.
 
 ### `POST /listings/onboarding/wholesale` - Save the wholesale application
 
@@ -1542,7 +1542,8 @@ interface CheckoutMoney { currency: string; minor_units: number }
 | 404 | `address_not_found` | |
 | 409 | `idempotency_conflict` | |
 | 409 | `listing_unavailable` | `listings: Array<{ listing_id, available }>` |
-| 409 | `mixed_market_cart`, `market_not_active` | |
+| 409 | `mixed_market_cart`, `market_not_active`, `market_not_supported` | |
+| 422 | `market_unresolved` | the market of the cart's city or shops could not be resolved; never defaulted |
 | 409 | `checkout_payment_in_progress` | `checkout_id` |
 | 409 | `delivery_quote_rejected` | `store_id` (string or null), `reason` |
 | 422 | `address_region_invalid` | |

@@ -26,6 +26,15 @@ describe('AuthModule', () => {
       expect(result).toEqual(mockResponse)
     })
 
+    it('sends the market the sign-up page resolved', async () => {
+      const input = { email: 'a@b.co', password: 'longenough', market: 'KE' }
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r', expires_in: 1 })
+
+      await authModule.register(input)
+
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/register', input, undefined)
+    })
+
     it('calls POST /auth/register with phone input', async () => {
       const input: RegisterInput = { phone: '+254700000000' }
       const mockResponse = { message: 'OTP sent.' }

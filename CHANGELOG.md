@@ -1,5 +1,14 @@
 # @mitumba/sdk
 
+## 5.98.0
+
+### Minor Changes
+
+- 138ab65: A wholesale depot has opening hours. `AddDepotInput.opening_hours` and `wholesale.updateDepot(id, { region_id?, opening_hours? })` (the new `UpdateDepotInput`: a field left out stays as it is, `null` clears it) take a week of `DayHours` (`{ open, close }`, 24-hour `HH:MM`, a day left out is closed), and `WholesaleDepot` and `DepotRegion` return `opening_hours` (`WeeklyHours`, every day present, closed days `null`) and `opening_hours_text` (`Mon-Sat 7:00-19:00`), both `null` when the depot has not said. New types: `Weekday`, `DayHours`, `WeeklyHours`, `UpdateDepotInput`. `updateDepot`'s `region_id` is now optional. `ui-request: depot-opening-hours`
+- bea1833: New `stores.getSectionCounts(kind, storeId)` (`GET /listings/shops/:kind/:storeId/counts`): what waits in each section of one shop in a single call, for an All sections hub and a dock. Answers `SectionCounts`: `orders` (`to_handle` and `by_holder` for shop, courier, buyer and mitumba), `unread_threads`, `drafts`, `quotes_to_answer`, `collections_today` and `as_of`; each figure is `null` when the role may not open that section or it does not exist in that mode. The answer may be reused for 15 seconds. New types `SectionCounts` and `SectionHolder`. Adopt it after the server that serves the route is deployed.
+- d58883d: Say why a session ended. When a device was signed out from another one, the token refresh is refused with `session_revoked` and the client throws `APIError` with `code: 'session_revoked'` (instead of `session_expired`), carrying `device`, `ended_at` and `ended_by_device` in `error.body`. `onAuthExpired` is now called with a `SessionEnded` argument when there is a reason and with none otherwise, so an existing handler keeps working. New type `SessionEnded` and `isSessionEnded(error)` to narrow a caught error. A device that signs itself out, a logout and any other refusal keep `session_expired`. Adopt it after the auth worker that sends `session_revoked` is deployed.
+- 35b4986: One list for retail and wholesale shops. New `stores.getMyShops()` (`GET /listings/shops/mine`) answers `{ data: MyShop[] }`: retail shops first, then wholesale stores, each with `kind`, `my_role`, `my_permissions`, `is_owner`, `figures` and `review_status` (null for retail). `StoreMembershipFields` gains `kind: 'retail'` and `MyWholesaleStore` gains `kind: 'wholesale'`. New types `ShopKind` and `MyShop`. Adopt it after the server that sends `kind` is deployed.
+
 ## 5.97.0
 
 ### Minor Changes

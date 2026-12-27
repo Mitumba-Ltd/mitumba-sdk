@@ -141,7 +141,7 @@ export class MitumbaClient {
 }
 
 export * from './types'
-export { APIClient, APIError } from './client'
+export { APIClient, APIError, isSessionEnded } from './client'
 export { MemoryTokenStore, IDBTokenStore, createTokenStore } from './token-store'
 export type { TokenStore } from './token-store'
 export { AuthModule } from './modules/auth'

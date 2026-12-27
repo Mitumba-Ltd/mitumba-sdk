@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { APIClient, APIError } from './client'
+import { APIClient, APIError, isSessionEnded } from './client'
 import { MemoryTokenStore } from './token-store'
 
 const BASE_URL = 'https://api.mitumba.test'
@@ -390,6 +390,62 @@ describe('token refresh failure classification', () => {
     vi.mocked(globalThis.fetch).mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ nope: true }) } as Response)
     await expect(client.ensureFreshToken()).rejects.toMatchObject({ code: 'refresh_response_invalid' })
     expect(client.getToken()).toBe(token)
+  })
+
+  describe('a session signed out from another device', () => {
+    const REVOKED = {
+      error: 'session_revoked',
+      message: 'You were signed out on another device. Please sign in again.',
+      device: 'Pixel 7, Android',
+      ended_at: '2027-01-10T09:30:00.000Z',
+      ended_by_device: 'Chrome on Windows',
+    }
+    const reason = { reason: 'session_revoked', device: 'Pixel 7, Android', ended_at: '2027-01-10T09:30:00.000Z', ended_by_device: 'Chrome on Windows' }
+
+    it('throws session_revoked with the reason, and tells onAuthExpired, when the proactive refresh is refused with it', async () => {
+      const onAuthExpired = vi.fn()
+      const store = new MemoryTokenStore()
+      const client = new APIClient({ baseUrl: BASE_URL, token: expiringToken(), refreshToken: 'revoked', tokenStore: store, onAuthExpired, maxRetries: 0 })
+      vi.mocked(globalThis.fetch).mockResolvedValueOnce({ ok: false, status: 401, json: async () => REVOKED } as Response)
+
+      const error = await client.get('/protected').catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(APIError)
+      expect(error).toMatchObject({ status: 401, code: 'session_revoked', message: REVOKED.message, body: { error: 'session_revoked', ...reason, message: REVOKED.message } })
+      expect(isSessionEnded(error)).toBe(true)
+      expect(onAuthExpired).toHaveBeenCalledExactlyOnceWith(reason)
+      expect(await store.getRefreshToken()).toBeNull()
+    })
+
+    it('does the same when the refresh that follows a 401 is refused with it, and falls back to the default message', async () => {
+      const onAuthExpired = vi.fn()
+      const client = new APIClient({ baseUrl: BASE_URL, token: 'live', refreshToken: 'revoked', tokenStore: new MemoryTokenStore(), onAuthExpired, maxRetries: 0 })
+      vi.mocked(globalThis.fetch)
+        .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ error: 'unauthorized' }) } as Response)
+        .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ ...REVOKED, message: '', device: null, ended_by_device: undefined }) } as Response)
+
+      const error = await client.get('/protected').catch((caught: unknown) => caught)
+      expect(error).toMatchObject({ code: 'session_revoked', message: 'You were signed out on another device. Please sign in again.' })
+      expect(onAuthExpired).toHaveBeenCalledExactlyOnceWith({ ...reason, device: null, ended_by_device: null })
+    })
+
+    it('keeps session_expired, and calls onAuthExpired with nothing, for any other refusal', async () => {
+      for (const body of [{ error: 'invalid_token' }, { error: 'session_revoked' }, 'not an object', null]) {
+        const onAuthExpired = vi.fn()
+        const client = new APIClient({ baseUrl: BASE_URL, token: expiringToken(), refreshToken: 'bad', tokenStore: new MemoryTokenStore(), onAuthExpired, maxRetries: 0 })
+        vi.mocked(globalThis.fetch).mockResolvedValueOnce({ ok: false, status: 401, json: async () => body } as Response)
+        const error = await client.get('/protected').catch((caught: unknown) => caught)
+        expect(error).toMatchObject({ status: 401, code: 'session_expired' })
+        expect(isSessionEnded(error)).toBe(false)
+        expect(onAuthExpired).toHaveBeenCalledExactlyOnceWith()
+      }
+    })
+
+    it('narrows only errors that carry the reason', () => {
+      expect(isSessionEnded(new Error('x'))).toBe(false)
+      expect(isSessionEnded(new APIError(401, { error: 'session_revoked', message: 'm' }))).toBe(false)
+      expect(isSessionEnded(new APIError(403, { error: 'session_revoked', message: 'm' }, REVOKED))).toBe(false)
+      expect(isSessionEnded(new APIError(401, { error: 'session_revoked', message: 'm' }, REVOKED))).toBe(true)
+    })
   })
 
   it.each([400, 401])('reports a proactive refresh refused with %i as an expired session', async (status) => {

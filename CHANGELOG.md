@@ -1,5 +1,13 @@
 # @mitumba/sdk
 
+## 5.97.0
+
+### Minor Changes
+
+- 0bf7063: Add `tags` to listings: `tags?: string[]` on `CreateListingInput`, `CreateDraftInput` and `UpdateListingInput` (up to 10, trimmed, lower-case, 30 characters each; on an edit they replace the piece's tags and `[]` clears them), `tags` on the listing detail and on `InventoryItem`, and `normalizeListingTags(values)` with `MAX_LISTING_TAGS` and `MAX_LISTING_TAG_LENGTH` to apply the same rules on a client. `ui-request: listing-tags`
+- 128cf8d: Documents the `market_unresolved` (422) and `market_not_supported` (409) error codes. New types `MarketRefusalCode` and `MarketRefusal` (from `./types/markets`), `PhoneRegisterMarketRefusal` (auth), `OnboardingMarketRefusal` (onboarding), and `CheckoutRefusal` gains `{ error: MarketRefusalCode }`. Additive: no existing type changes. A server answers `market_unresolved` instead of assuming a market when it cannot tell which one a request belongs to.
+- b6baacf: `stores.getMyStores` and `wholesale.myStores` rows carry `figures: ShopFigures`: `orders_to_handle`, `unread_threads`, `drafts`, `money_coming` (`MoneyComing[]`, one entry per currency in minor units), `quotes_to_answer` and `needs_attention`. Each figure is `null` when the caller's role in that shop may not open that section. New types `ShopFigures` and `MoneyComing`; `StoreMembershipFields` and `MyWholesaleStore` gain `figures`. Adopt it after the server that sends `figures` is deployed.
+
 ## 5.96.0
 
 ### Minor Changes

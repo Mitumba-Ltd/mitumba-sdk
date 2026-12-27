@@ -13,6 +13,7 @@ import type {
   InviteToStoreInput,
   InviteToStoreResult,
   Listing,
+  MyShop,
   PayoutDestinations,
   PayoutDestinationsState,
   ReceivedStoreInvitation,
@@ -147,6 +148,15 @@ export class StoresModule {
    */
   async getMyStores(options?: RequestOptions): Promise<{ data: Array<Store & StoreMembershipFields> }> {
     return this.client.get<{ data: Array<Store & StoreMembershipFields> }>('/listings/stores/mine', undefined, options)
+  }
+
+  /**
+   * Every shop the authenticated user works in, retail shops first and then wholesale stores, in one call. Each row
+   * has its `kind`, the caller's role and permissions, and what waits in it (`figures`). Use it for a shop switcher;
+   * `getMyStores` and `wholesale.myStores` answer the full rows of each kind.
+   */
+  async getMyShops(options?: RequestOptions): Promise<{ data: MyShop[] }> {
+    return this.client.get<{ data: MyShop[] }>('/listings/shops/mine', undefined, options)
   }
 
   /**

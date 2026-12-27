@@ -57,6 +57,14 @@ describe('StoresModule', () => {
     })
   })
 
+  describe('getMyShops', () => {
+    it('calls GET /listings/shops/mine', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })
+      await expect(storesModule.getMyShops()).resolves.toEqual({ data: [] })
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/shops/mine', undefined, undefined)
+    })
+  })
+
   describe('getFollowing', () => {
     it('calls GET /listings/stores/following', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], page: 1, page_size: 24 })

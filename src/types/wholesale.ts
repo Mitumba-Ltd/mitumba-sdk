@@ -633,6 +633,7 @@ export interface WholesaleEarnings {
 
 /** A wholesale store the caller works in, with their role in it. */
 export interface MyWholesaleStore {
+  kind: 'wholesale'
   id: string
   name: string
   slug: string

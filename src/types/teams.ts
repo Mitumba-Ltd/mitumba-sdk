@@ -48,8 +48,12 @@ export interface ShopFigures {
   needs_attention: boolean
 }
 
+/** Which kind of shop a row is: a retail shop or a wholesale store. */
+export type ShopKind = 'retail' | 'wholesale'
+
 /** A shop the caller works in, from `getMyStores`, with the caller's role in it. */
 export interface StoreMembershipFields {
+  kind: 'retail'
   my_role: StoreRole
   my_permissions: StorePermission[]
   is_owner: boolean
@@ -69,6 +73,23 @@ export interface StoreShareCardState {
   fingerprint: string | null
   current_fingerprint: string
   stale: boolean
+}
+
+/** One row of `stores.getMyShops`: a retail shop or a wholesale store the caller works in. */
+export interface MyShop {
+  kind: ShopKind
+  id: string
+  name: string
+  slug: string
+  logo_url: string | null
+  verified: boolean
+  /** The review state of a wholesale store; null for a retail shop. */
+  review_status: 'pending' | 'approved' | 'rejected' | null
+  my_role: StoreRole
+  my_permissions: StorePermission[]
+  is_owner: boolean
+  /** What waits in the shop. */
+  figures: ShopFigures
 }
 
 /** An uploaded share card. */

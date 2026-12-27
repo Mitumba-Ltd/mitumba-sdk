@@ -682,6 +682,83 @@ export interface ListThreadsParams extends ListConversationsParams {
   status?: 'open' | 'resolved'
 }
 
+/** Tab filter for the store-wide thread list. */
+export type StoreThreadFilter = 'all' | 'unread' | 'orders' | 'listings'
+
+/** Parameters for the store-wide thread list. */
+export interface ListStoreThreadsParams {
+  /** Tab filter. Defaults to `all`. */
+  filter?: StoreThreadFilter
+  /** Search text, up to 64 characters: buyer first name, subject, or message text in the store's own threads. */
+  q?: string
+  /** Opaque next-page cursor; only valid with the same `filter` and `q`. */
+  cursor?: MessagingCursor
+  /** Page size from 1 through 100. Defaults to 30. */
+  limit?: number
+}
+
+/** The buyer on a store thread row. Only the first name is exposed. */
+export interface StoreThreadBuyer {
+  /** Stable buyer account identifier. */
+  id: string
+  /** The buyer's first name, or null when none is set. */
+  first_name: string | null
+  /** Safe name to show: the first name, or "Buyer". */
+  display_name: string
+  /** Profile photo on a trusted Mitumba CDN origin, or null (show initials). */
+  avatar_url: string | null
+  /** One upper-case letter from the first name, or "B". */
+  initials: string
+}
+
+/** One thread of the store, as a list row. */
+export interface StoreThreadItem {
+  /** Thread id. */
+  id: string
+  /** Conversation (buyer and store pair) id. */
+  conversation_id: string
+  kind: 'general' | 'listing' | 'order'
+  subject: {
+    /** Order short reference, listing title, or "General". */
+    title: string
+    /** Order short reference, order threads only. */
+    short_id: string | null
+    listing_id: string | null
+    order_id: string | null
+    /** Listing photo (https), for listing and order threads. */
+    image_url: string | null
+  }
+  buyer: StoreThreadBuyer
+  /** Last message, or null when the thread has none. */
+  last_message: {
+    /** At most 140 characters; empty when the message was deleted. */
+    preview: string
+    /** `you` for the store's own message, `them` for the buyer's. */
+    sender: 'you' | 'them'
+    created_at: string
+  } | null
+  last_activity_at: string
+  /** Unread messages and notices for the store. */
+  unread_count: number
+  /** `reported` when the store has an open report on the thread, `closed` when resolved. */
+  status: 'open' | 'closed' | 'reported'
+}
+
+/** Thread counts per tab (ignoring the search text). */
+export interface StoreThreadCounts {
+  all: number
+  unread: number
+  orders: number
+  listings: number
+}
+
+/** A page of the store's threads with the tab counts. */
+export interface StoreThreadPage extends CursorPage<StoreThreadItem> {
+  counts: StoreThreadCounts
+  /** Unread messages and notices across every thread of the store. */
+  unread_total: number
+}
+
 /** Thread preference patch for one perspective. */
 export interface UpdateThreadPreferencesInput {
   /** Archive or restore the thread for this perspective. */

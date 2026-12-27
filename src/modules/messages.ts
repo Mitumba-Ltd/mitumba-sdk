@@ -14,6 +14,7 @@ import type {
   LegacyMessageArchiveSummary,
   LegacyMessagePage,
   ListConversationsParams,
+  ListStoreThreadsParams,
   ListThreadMessagesParams,
   ListThreadsParams,
   MessagePage,
@@ -32,6 +33,7 @@ import type {
   SendThreadMessageInput,
   SendThreadMessageResult,
   StoreResolveThreadInput,
+  StoreThreadPage,
   ThreadCard,
   ThreadId,
   UpdateConversationPreferencesInput,
@@ -188,6 +190,17 @@ export class MessagesModule {
     validateLimit(params)
     const value = await this.client.get<unknown>(`/notify/v2/inboxes/stores/${encode(storeId)}/conversations`, query(params), options)
     return unwrap<CursorPage<ConversationSummary>>(value, isPage)
+  }
+
+  /**
+   * List every thread of one store, one item per thread, newest activity first, with the tab counts and
+   * the store's unread total. `filter` is all, unread, orders or listings; `q` searches the buyer's first
+   * name, the subject and message text in the store's own threads.
+   */
+  async listStoreThreads(storeId: string, params: ListStoreThreadsParams = {}, options?: RequestOptions): Promise<StoreThreadPage> {
+    validateLimit(params)
+    const value = await this.client.get<unknown>(`/notify/v2/inboxes/stores/${encode(storeId)}/threads`, query(params), options)
+    return unwrap<StoreThreadPage>(value, (data) => isPage(data) && isRecord((data as StoreThreadPage).counts))
   }
 
   /** Get one authorized buyer/store conversation. */

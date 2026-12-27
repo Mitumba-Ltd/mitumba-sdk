@@ -390,7 +390,11 @@ export class StoresModule {
    * `results` (in the order sent; `error` names why a piece was refused). With both fields the price applies first.
    * `store:listings.manage`.
    *
-   * Errors: 400 invalid_input; 403 store_forbidden; 404 not_found.
+   * With `percent` (and optionally `round_to`) every price changes by that percent, rounded to the market's step; each result
+   * has `old_price` and `new_price`, and a piece that cannot be repriced is skipped with its code (`under_floor`, `over_maximum`,
+   * `unpriced`, `unchanged`, `use_variants`, `listing_immutable`, `not_found`) while the rest go ahead.
+   *
+   * Errors: 400 invalid_input (a bad percent, `percent` with `price` or `status`, a `round_to` the market does not offer); 403 store_forbidden; 404 not_found.
    */
   async bulkUpdateListings(storeId: string, input: BulkUpdateListingsInput, options?: RequestOptions): Promise<BulkUpdateListingsResult> {
     return this.client.post<BulkUpdateListingsResult>(`/listings/stores/${encodeURIComponent(storeId)}/listings/bulk`, input, options)

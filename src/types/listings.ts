@@ -168,6 +168,13 @@ export interface BulkUpdateListingsInput {
   status?: 'active' | 'sold' | 'removed'
   /** Whole currency units, 0 to 10,000,000. */
   price?: number
+  /**
+   * Change every piece's price by this whole percent, -90 to 100, not 0 (`-10` is ten percent off). Stands alone: not with
+   * `price` or `status`. A piece the change would take under the market's lowest live price is skipped (`under_floor`), not clamped.
+   */
+  percent?: number
+  /** With `percent`: round each new price to the nearest multiple of this, halves up. One of the market's steps; default 1. */
+  round_to?: number
 }
 
 export interface BulkUpdateListingResult {
@@ -175,14 +182,27 @@ export interface BulkUpdateListingResult {
   ok: boolean
   /** The piece's status afterwards, when `ok`. */
   status?: string
-  /** Why this piece was refused, when not `ok`: `not_found`, `listing_immutable`, `invalid_input`, `use_variants`, `invalid_transition` or `not_ready`. */
+  /**
+   * Why this piece was refused, when not `ok`: `not_found`, `listing_immutable`, `invalid_input`, `use_variants`,
+   * `invalid_transition` or `not_ready`; with `percent` also `unpriced`, `under_floor`, `over_maximum` or `unchanged`.
+   */
   error?: string
+  /** With `percent`: the price before. */
+  old_price?: number
+  /** With `percent`: the price after when `ok`; for `under_floor` and `over_maximum`, the price it would have had. */
+  new_price?: number
 }
 
 export interface BulkUpdateListingsResult {
   /** In the order the ids were sent. */
   results: BulkUpdateListingResult[]
   updated: number
+  /** With `percent`: the pieces left alone. */
+  skipped?: number
+  /** With `percent`: what was applied, echoed, and the market's lowest live price. */
+  percent?: number
+  round_to?: number
+  floor?: number
 }
 
 export interface ListingsFeedParams {

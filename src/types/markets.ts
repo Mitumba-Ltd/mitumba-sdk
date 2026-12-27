@@ -165,3 +165,52 @@ export interface MarketFeesResponse {
   vat: { enabled: boolean; rate_bps: number }
   updated_at: string
 }
+
+// ── The waiting list for a market that is not open yet ──
+
+/** The consent text a join was made under. Show the text of the version you send. */
+export type MarketWaitlistConsentVersion = 'v1'
+
+/** The current consent version. */
+export const MARKET_WAITLIST_CONSENT_VERSION: MarketWaitlistConsentVersion = 'v1'
+
+/** Join a market's list with an email address or a phone number of that market, not both. */
+export type JoinMarketWaitlistInput = {
+  /** A market that is not open yet (its `status` in `markets.list` is `coming_soon`). Case does not matter. */
+  market_code: string
+  consent_version: MarketWaitlistConsentVersion
+} & ({ email: string; phone?: never } | { phone: string; email?: never })
+
+/** Join with the signed-in account's own verified contact. */
+export interface JoinMarketWaitlistAsAccountInput {
+  market_code: string
+  consent_version: MarketWaitlistConsentVersion
+  /** Which verified contact to use. Left out: the verified phone, else the verified email. */
+  via?: 'email' | 'phone'
+}
+
+/** `added`: the contact is on the list now (including one that had unsubscribed). `already_on_list`: it was already. */
+export interface MarketWaitlistResult {
+  status: 'added' | 'already_on_list'
+}
+
+/**
+ * Why a join is refused: `market_not_found` (404), `market_open` (409, the market already takes orders),
+ * `invalid_phone` (400, not a number of that market), `invalid_input` (400), `no_verified_contact` (409, account join),
+ * `rate_limited` (429) and `waitlist_unavailable` (503).
+ */
+export type MarketWaitlistErrorCode =
+  | 'market_not_found' | 'market_open' | 'invalid_phone' | 'invalid_input' | 'no_verified_contact' | 'rate_limited' | 'waitlist_unavailable' | 'invalid_token'
+
+/** `admin.marketWaitlistCounts`: the people waiting for a market, counts only. Never a contact. */
+export interface MarketWaitlistCount {
+  market_code: string
+  /** Email contacts still subscribed. */
+  email: number
+  /** Phone contacts still subscribed. */
+  phone: number
+  /** `email` plus `phone`. */
+  total: number
+  /** Contacts that unsubscribed. */
+  unsubscribed: number
+}

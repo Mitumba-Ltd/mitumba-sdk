@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
 import { MarketsModule } from './markets'
-import type { IdentityDocumentType, Market, MarketBusinessTaxId, MarketFeesResponse, MarketIdentityDocument, MarketRegionsResponse, MarketsResponse } from '../types'
+import { MARKET_WAITLIST_CONSENT_VERSION } from '../types'
+import type { IdentityDocumentType, JoinMarketWaitlistInput, Market, MarketBusinessTaxId, MarketFeesResponse, MarketIdentityDocument, MarketRegionsResponse, MarketsResponse } from '../types'
 
 describe('MarketsModule', () => {
   let apiClient: APIClient
@@ -174,6 +175,47 @@ describe('MarketsModule', () => {
       await marketsModule.fees('ke/../admin')
 
       expect(apiClient.get).toHaveBeenCalledWith('/markets/KE%2F..%2FADMIN/fees', undefined, undefined)
+    })
+  })
+
+  describe('waiting list', () => {
+    it('joins with an email through the public endpoint', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 'added' })
+      const input = { market_code: 'XS', email: 'a@example.com', consent_version: MARKET_WAITLIST_CONSENT_VERSION } as const
+
+      await expect(marketsModule.joinWaitlist(input)).resolves.toEqual({ status: 'added' })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/market-waitlist', input, undefined)
+    })
+
+    it('joins with a phone number, and reports a contact already on the list', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 'already_on_list' })
+      const input = { market_code: 'XS', phone: '1234567', consent_version: 'v1' } as const
+
+      await expect(marketsModule.joinWaitlist(input)).resolves.toEqual({ status: 'already_on_list' })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/market-waitlist', input, undefined)
+    })
+
+    it("joins with the account's verified contact", async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 'added' })
+      const input = { market_code: 'XS', via: 'email', consent_version: 'v1' } as const
+
+      await marketsModule.joinWaitlistAsAccount(input)
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/market-waitlist/me', input, undefined)
+    })
+
+    it('leaves a list with the token of a message link', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 'unsubscribed' })
+
+      await expect(marketsModule.leaveWaitlist('id.sig')).resolves.toEqual({ status: 'unsubscribed' })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/market-waitlist/unsubscribe', { token: 'id.sig' }, undefined)
+    })
+
+    it('takes an email or a phone number, never both', () => {
+      // @ts-expect-error both an email and a phone number
+      const both: JoinMarketWaitlistInput = { market_code: 'XS', email: 'a@example.com', phone: '1', consent_version: 'v1' }
+      // @ts-expect-error neither
+      const neither: JoinMarketWaitlistInput = { market_code: 'XS', consent_version: 'v1' }
+      expect([both, neither]).toHaveLength(2)
     })
   })
 })

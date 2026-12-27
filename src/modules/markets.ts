@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { MarketFeesResponse, MarketRegionsResponse, MarketsResponse, RequestOptions } from '../types'
+import type { JoinMarketWaitlistAsAccountInput, JoinMarketWaitlistInput, MarketFeesResponse, MarketRegionsResponse, MarketsResponse, MarketWaitlistResult, RequestOptions } from '../types'
 
 export class MarketsModule {
   constructor(private readonly client: APIClient) {}
@@ -40,5 +40,34 @@ export class MarketsModule {
   async fees(code: string, options?: RequestOptions): Promise<MarketFeesResponse> {
     const marketCode = encodeURIComponent(code.trim().toUpperCase())
     return this.client.get<MarketFeesResponse>(`/markets/${marketCode}/fees`, undefined, options)
+  }
+
+  /**
+   * Ask to be told when Mitumba opens in a market that is not open yet ("Notify me"). Send an email address or a
+   * phone number of that market, with the consent version of the text you showed.
+   *
+   * Public, no sign-in needed, and limited per client (429 `rate_limited`). Resolves `added` or `already_on_list`.
+   * Rejects with 404 `market_not_found`, 409 `market_open`, 400 `invalid_phone` or `invalid_input`.
+   */
+  async joinWaitlist(input: JoinMarketWaitlistInput, options?: RequestOptions): Promise<MarketWaitlistResult> {
+    return this.client.post<MarketWaitlistResult>('/listings/market-waitlist', input, options)
+  }
+
+  /**
+   * The same for a signed-in account, using its own verified contact: the verified phone, else the verified
+   * email, or the one named by `via`. Rejects with 409 `no_verified_contact` when it has none.
+   *
+   * Auth: signed in.
+   */
+  async joinWaitlistAsAccount(input: JoinMarketWaitlistAsAccountInput, options?: RequestOptions): Promise<MarketWaitlistResult> {
+    return this.client.post<MarketWaitlistResult>('/listings/market-waitlist/me', input, options)
+  }
+
+  /**
+   * Leave a list from the link in a message: `token` is the link's `t` value. Public. The contact is erased; the same
+   * link twice is harmless. Rejects with 400 `invalid_token` for a link that is not genuine.
+   */
+  async leaveWaitlist(token: string, options?: RequestOptions): Promise<{ status: 'unsubscribed' }> {
+    return this.client.post<{ status: 'unsubscribed' }>('/listings/market-waitlist/unsubscribe', { token }, options)
   }
 }

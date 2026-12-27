@@ -62,6 +62,8 @@ export interface Listing {
   flaw_photo_position?: number | null
   /** Present on `GET /listings/:id`: what comes with the piece. */
   includes?: string[]
+  /** Present on `GET /listings/:id`: the seller's tags, in the order typed. `[]` when none. */
+  tags?: string[]
   /** Present on `GET /listings/:id`: the seller's size chart, or null. */
   size_chart?: SizeChart | null
   created_at: string
@@ -116,6 +118,8 @@ export interface InventoryItem {
   category_name: string
   /** ISO 8601: when the newest paid order holding this piece was placed, or null if it was never ordered. */
   last_order_at: string | null
+  /** The seller's tags, in the order typed. `[]` when none. */
+  tags: string[]
   /** Views of the piece in the last 7 days. */
   views_7d: number
   /** Times it was saved to a wishlist in the last 7 days. */
@@ -233,6 +237,8 @@ interface ListingInputFields {
   flaw_photo_position?: number | null
   /** Up to 10 things that come with the piece, e.g. `Original box`. An empty list clears them. */
   includes?: string[] | null
+  /** Up to 10 tags (`normalizeListingTags` applies the rules): trimmed, lower-case, 30 characters each. On an edit they replace the piece's tags and `[]` clears them. */
+  tags?: string[]
   /** A size chart (`listings.getSizeChartTemplate` gives one to start from). `null` clears it. */
   size_chart?: SizeChart | null
 }
@@ -285,6 +291,8 @@ export interface UpdateListingInput {
   flaw_photo_position?: number | null
   /** Up to 10 things that come with the piece, e.g. `Original box`. An empty list clears them. */
   includes?: string[] | null
+  /** Up to 10 tags (`normalizeListingTags` applies the rules): trimmed, lower-case, 30 characters each. On an edit they replace the piece's tags and `[]` clears them. */
+  tags?: string[]
   /** A size chart. `null` clears it. */
   size_chart?: SizeChart | null
 }

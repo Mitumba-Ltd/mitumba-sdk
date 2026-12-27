@@ -467,7 +467,7 @@ A draft is seen only by the shop's team until it is published.
 ### `PUT /listings/:id` — Update listing
 
 **Auth:** Protected. `store:listings.manage` in the listing's shop (`listings.update`).  
-**Body** (`UpdateListingInput`): any of `title`, `description`, `category_id`, `city_id`, `price`, `condition`, `size`, `stock_quantity`, `vazi_eligible`, `package_size`. A draft may hold a short title or a price of 0; a live piece keeps a title of 3+ characters and a price of at least KES 50.  
+**Body** (`UpdateListingInput`): any of `title`, `description`, `category_id`, `city_id`, `price`, `condition`, `size`, `stock_quantity`, `vazi_eligible`, `package_size`, `tags` (up to 10, lower-case, 30 characters each; replaces the piece's tags, `[]` clears them). A draft may hold a short title or a price of 0; a live piece keeps a title of 3+ characters and a price of at least KES 50.  
 **Errors:** `invalid_input` (400), `listing_immutable` (400, sold or removed), `store_forbidden` (403), `not_found` (404)
 
 ---
@@ -479,7 +479,7 @@ A draft is seen only by the shop's team until it is published.
 **Response:** `200 { ok: true, status }`  
 **Errors:** `invalid_transition` (400), `store_forbidden` (403), `not_found` (404), `not_ready` (422: publishing a draft needs a title of 3+ letters, a price of at least KES 50 and at least one photo; the message names what is missing; `notReadyToPublish(error)`)
 
-`GET /listings/:id` also returns `stock_quantity`, `package_size` and `package_source` (`seller` or `category_default`). Drafts, sold and removed pieces are readable by the shop's team with `store:listings.read`.
+`GET /listings/:id` also returns `tags` (the seller's tags, in the order typed, `[]` when none), `stock_quantity`, `package_size` and `package_source` (`seller` or `category_default`). Drafts, sold and removed pieces are readable by the shop's team with `store:listings.read`.
 
 ---
 

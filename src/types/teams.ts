@@ -83,6 +83,8 @@ export interface MyShop {
   slug: string
   logo_url: string | null
   verified: boolean
+  /** The market the shop trades in (a code from `markets.list`). */
+  market_code: string
   /** The review state of a wholesale store; null for a retail shop. */
   review_status: 'pending' | 'approved' | 'rejected' | null
   my_role: StoreRole

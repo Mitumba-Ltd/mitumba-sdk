@@ -28,6 +28,8 @@ export interface WholesaleStore {
   logo_url: string | null
   origins: string[]
   verified: boolean
+  /** The market the store trades in (a code from `markets.list`). */
+  market_code: string
   review_status: WholesaleApplicationStatus
   /** The reviewer's reason when `review_status` is `rejected`, otherwise null. */
   review_note: string | null
@@ -665,6 +667,8 @@ export interface MyWholesaleStore {
   slug: string
   logo_url: string | null
   verified: boolean
+  /** The market the store trades in (a code from `markets.list`). */
+  market_code: string
   review_status: 'pending' | 'approved' | 'rejected'
   my_role: StoreRole
   my_permissions: StorePermission[]

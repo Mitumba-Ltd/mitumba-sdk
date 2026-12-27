@@ -57,6 +57,18 @@ describe('WholesaleModule', () => {
       expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/store/depots/dep_1', { region_id: null }, undefined)
     })
 
+    it('sends opening hours on add and update, and returns the week with its one-line text', async () => {
+      const week = { mon: { open: '07:00', close: '19:00' }, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null }
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'dep_1', region_id: null, opening_hours: week, opening_hours_text: 'Mon 7:00-19:00' })
+      const added = await wholesale.addDepot({ name: 'Gikomba', opening_hours: { mon: { open: '07:00', close: '19:00' } } })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/store/depots', { name: 'Gikomba', opening_hours: { mon: { open: '07:00', close: '19:00' } } }, undefined)
+      expect(added.opening_hours_text).toBe('Mon 7:00-19:00')
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ id: 'dep_1', region_id: null, opening_hours: null, opening_hours_text: null })
+      const cleared = await wholesale.updateDepot('dep_1', { opening_hours: null })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/store/depots/dep_1', { opening_hours: null }, undefined)
+      expect(cleared).toEqual({ id: 'dep_1', region_id: null, opening_hours: null, opening_hours_text: null })
+    })
+
     it('passes invalid_region and depot_not_found through as an APIError', async () => {
       vi.spyOn(apiClient, 'patch').mockRejectedValueOnce(new APIError(400, { error: 'invalid_region', message: 'Choose one of the counties.' }))
       await expect(wholesale.updateDepot('dep_1', { region_id: 'atlantis' })).rejects.toMatchObject({ status: 400, code: 'invalid_region' })

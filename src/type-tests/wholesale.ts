@@ -1,4 +1,4 @@
-import type { BaleCart, BaleCartLine, BaleCartProblem, BaleCheckout, BaleCheckoutStatus, CreatedBaleCheckout, CreateBaleCheckoutInput, AddToBaleCartInput, BaleQuote, BaleQuoteFulfilment, BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteForBuyer, BaleQuoteStatus, StoreBaleQuoteRequest, SendBaleQuoteInput, CreateBaleQuoteRequestInput, Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleBlock, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
+import type { BaleCart, BaleCartLine, BaleCartProblem, BaleCheckout, BaleCheckoutStatus, CreatedBaleCheckout, CreateBaleCheckoutInput, AddToBaleCartInput, BaleQuote, BaleQuoteFulfilment, BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteForBuyer, BaleQuoteStatus, StoreBaleQuoteRequest, SendBaleQuoteInput, CreateBaleQuoteRequestInput, Bale, BaleDetail, BaleFeedItem, BaleLandedPrice, BaleVariant, WholesaleForYouBale, WholesaleFeedParams, RestockList, BaleDeliveryOption, BaleDeliveryQuoteInput, BaleDeliveryQuotes, AddDepotInput, WholesaleDepot, UpdateDepotInput, WeeklyHours, BaleOrder, BaleOrderDelivery, BaleOrderParcel, BaleParcelStep, CreateBaleOrderInput, CreatedBaleOrder, PlatformSettingGroup, SearchResponse, SearchWholesaleBlock, SearchWholesaleHit, SearchWholesaleStrip, WholesaleForYou, WholesalePlacements } from '../index'
 
 type Equal<Left, Right> =
   (<Value>() => Value extends Left ? 1 : 2) extends
@@ -107,3 +107,8 @@ export type CheckoutStatuses = Assert<Equal<BaleCheckoutStatus, 'awaiting_paymen
 export type CreatedOrderIds = Assert<Equal<CreatedBaleCheckout['order_ids'], string[]>>
 export type CheckoutLines = Assert<Equal<CreateBaleCheckoutInput['lines'][number]['fulfillment'], 'pickup' | 'courier'>>
 export type OrderCheckoutId = Assert<Equal<BaleOrder['checkout_id'], string | null>>
+
+// A depot's opening hours: a week with every day present (closed days null), and its one-line text.
+export type DepotHoursWeek = Assert<Equal<WholesaleDepot['opening_hours'], WeeklyHours | null>>
+export type DepotHoursText = Assert<Equal<WholesaleDepot['opening_hours_text'], string | null>>
+export type DepotUpdateMayOmitCounty = Assert<Equal<UpdateDepotInput, { region_id?: string | null; opening_hours?: Partial<WeeklyHours> | null }>>

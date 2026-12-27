@@ -770,8 +770,9 @@ A bale sits on a leaf of the bale category tree and has attributes, options and 
 ### Depots and bale delivery quotes
 
 - **Depot county.** A depot carries `region_id`: the county it dispatches from, a region id from `markets.regions('KE')`, or null when not set. `GET /listings/wholesale/store` returns it on each depot.
-  - `POST /listings/wholesale/store/depots` takes `{ name, address?, city_id?, region_id?, is_primary? }` and answers `201 { id, region_id }`.
-  - `PATCH /listings/wholesale/store/depots/:id` takes `{ region_id }` (a region id, or null to clear it) and answers `{ id, region_id }`. The depot must belong to the caller's store.
+  - `POST /listings/wholesale/store/depots` takes `{ name, address?, city_id?, region_id?, opening_hours?, is_primary? }` and answers `201 { id, region_id, opening_hours, opening_hours_text }`.
+  - `PATCH /listings/wholesale/store/depots/:id` takes `{ region_id?, opening_hours? }`, at least one (a field left out stays, null clears it), and answers `{ id, region_id, opening_hours, opening_hours_text }`. The depot must belong to the caller's store.
+  - **Opening hours.** `opening_hours` is `{ mon, tue, wed, thu, fri, sat, sun }`, each `{ open, close }` (24-hour `HH:MM`, close after open) or null for closed. A write may leave days out (closed) but needs one open day; reads return every day. `opening_hours_text` is the same on one line (`Mon-Sat 7:00-19:00`). Both are null when the depot has not said, and are on each depot of `GET /listings/wholesale/store`. A bad week is `400 invalid_input`.
   - Auth: store team with `store:settings.manage`.
   - Errors: `400 invalid_region` (not one of the market's region ids); `400 invalid_input`; `404 depot_not_found` (update).
 - **Quote delivery.** `POST /logistics/bale-quotes` (signed in) prices delivering `qty` bales of one variant before any order. Stock is not checked.

@@ -33,6 +33,18 @@ export interface WholesaleStore {
   review_note: string | null
 }
 
+/** A day of the week in a depot's opening hours. */
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+
+/** One day's opening window: 24-hour `HH:MM` times, `close` after `open`. */
+export interface DayHours {
+  open: string
+  close: string
+}
+
+/** A depot's opening hours for the week. A day is `null` when the depot is closed that day. */
+export type WeeklyHours = Record<Weekday, DayHours | null>
+
 export interface WholesaleDepot {
   id: string
   name: string
@@ -40,6 +52,10 @@ export interface WholesaleDepot {
   city_id: string | null
   /** The county the depot dispatches from (a region id from `markets.regions`), or null when not set. */
   region_id: string | null
+  /** The depot's opening hours, every day present, or null when it has not said. */
+  opening_hours: WeeklyHours | null
+  /** The same hours on one line, e.g. `Mon-Sat 7:00-19:00`, or null when it has not said. */
+  opening_hours_text: string | null
   is_primary: boolean
 }
 
@@ -351,13 +367,23 @@ export interface AddDepotInput {
   city_id?: string
   /** A region id from `markets.regions('KE')` (one of the 47 counties). Omitted or null leaves it unset. */
   region_id?: string | null
+  /** Opening hours. A day left out is closed; at least one day must be open. Omitted or null leaves them unset. */
+  opening_hours?: Partial<WeeklyHours> | null
   is_primary?: boolean
 }
 
-/** What `wholesale.addDepot` and `wholesale.updateDepot` answer: the depot id and its county. */
+/** What `wholesale.updateDepot` changes: its county, its opening hours, or both. A field left out stays as it is; `null` clears it. */
+export interface UpdateDepotInput {
+  region_id?: string | null
+  opening_hours?: Partial<WeeklyHours> | null
+}
+
+/** What `wholesale.addDepot` and `wholesale.updateDepot` answer: the depot id, its county and its opening hours. */
 export interface DepotRegion {
   id: string
   region_id: string | null
+  opening_hours: WeeklyHours | null
+  opening_hours_text: string | null
 }
 
 /** Where bales are delivered to: a saved address, or a point with an optional region. */

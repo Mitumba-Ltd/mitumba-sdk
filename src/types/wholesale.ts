@@ -1,4 +1,4 @@
-import type { StorePermission, StoreRole } from './teams'
+import type { ShopFigures, StorePermission, StoreRole } from './teams'
 import type { AttributeInput, ListingDetail } from './listings'
 import type { SearchWholesaleHit } from './search'
 import type { CheckoutMoney } from './checkouts'
@@ -642,6 +642,8 @@ export interface MyWholesaleStore {
   my_role: StoreRole
   my_permissions: StorePermission[]
   is_owner: boolean
+  /** What waits in the store. */
+  figures: ShopFigures
 }
 
 export interface BaleOrderEvent {

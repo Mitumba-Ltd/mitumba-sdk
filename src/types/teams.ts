@@ -23,12 +23,39 @@ export type StoreRole = 'owner' | 'manager' | 'fulfilment' | 'stock' | 'support'
 /** The roles an invitation can offer. */
 export type InvitableStoreRole = Exclude<StoreRole, 'owner'>
 
+/** An amount of money in one currency, in that currency's minor units. */
+export interface MoneyComing {
+  currency: string
+  amount_minor: number
+}
+
+/**
+ * What waits in a shop, from the shop lists. Each figure follows the caller's role in that shop: `null`
+ * means the role may not open that section, or the figure does not exist for this kind of shop.
+ */
+export interface ShopFigures {
+  /** Orders whose next step is the shop's (confirm, get ready, hand over, answer a dispute). Needs `store:orders.read`. */
+  orders_to_handle: number | null
+  /** Threads with something the shop has not read. Needs `store:messages.reply`. Always null for a wholesale store. */
+  unread_threads: number | null
+  /** Pieces (retail) or bales (wholesale) saved as drafts. Needs `store:listings.read`. */
+  drafts: number | null
+  /** Payouts waiting to be sent, one entry per currency. Needs `store:earnings.read`. */
+  money_coming: MoneyComing[] | null
+  /** Quote requests waiting for the store's answer. Wholesale only: null for a retail shop. */
+  quotes_to_answer: number | null
+  /** An order, an unread thread or a quote request is waiting on the shop. */
+  needs_attention: boolean
+}
+
 /** A shop the caller works in, from `getMyStores`, with the caller's role in it. */
 export interface StoreMembershipFields {
   my_role: StoreRole
   my_permissions: StorePermission[]
   is_owner: boolean
   listing_count: number
+  /** What waits in the shop. */
+  figures: ShopFigures
   /** The shop's share card against its current facts; null if the shop is closed. */
   share_card: StoreShareCardState | null
 }

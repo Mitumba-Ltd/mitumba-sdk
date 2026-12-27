@@ -85,6 +85,7 @@ export * from './types/iam'
 export * from './types/onboarding'
 export * from './types/identity'
 export * from './types/ops-companion'
+export * from './types/push'
 
 /** A successful response whose body is a file rather than JSON. */
 export interface FileResponse {
@@ -104,4 +105,15 @@ export interface RequestOptions {
    * refresh/session semantics through this escape hatch.
    */
   headers?: Record<string, string>
+  /**
+   * Sent as `Idempotency-Key`. Use one per queued write, made once with `createIdempotencyKey()` and kept
+   * until the write is confirmed: the server does the write once and answers a repeat with the first answer
+   * (24 hours). The SDK's own network retries reuse it. Only the writes the server lists accept it; elsewhere it is ignored.
+   */
+  idempotencyKey?: string
+  /**
+   * Sent as `If-Match` (quoted when it is not): the `updated_at` of the copy an edit was made from. A listing edit
+   * against a changed copy is refused with `409 listing_changed` carrying the server copy (`isStaleListingEdit`).
+   */
+  ifMatch?: string
 }

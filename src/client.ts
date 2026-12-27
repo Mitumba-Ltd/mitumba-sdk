@@ -1,4 +1,4 @@
-import { MitumbaClientConfig, APIErrorResponse, FileResponse, RequestOptions, SessionEnded, WebSocketLike } from './types'
+import { MitumbaClientConfig, APIErrorResponse, FileResponse, RequestOptions, SessionEnded, StaleListingEditBody, WebSocketLike } from './types'
 import { RealtimeUnavailableError } from './types/messages-v2'
 import { TokenStore, createTokenStore } from './token-store'
 
@@ -53,6 +53,26 @@ export function isMarketLocked(error: unknown): error is APIError {
   return error instanceof APIError && error.status === 409 && error.code === 'market_locked'
 }
 
+/** Whether a caught error is `422 idempotency_key_reused`: the key was already used for a different request. Make a new key. */
+export function isIdempotencyKeyReused(error: unknown): error is APIError {
+  return error instanceof APIError && error.status === 422 && error.code === 'idempotency_key_reused'
+}
+
+/** Whether a caught error is `409 idempotency_in_progress`: the first send of this key is still running. Wait a second and send the same key again. */
+export function isIdempotencyInProgress(error: unknown): error is APIError {
+  return error instanceof APIError && error.status === 409 && error.code === 'idempotency_in_progress'
+}
+
+/**
+ * Whether a caught error is `409 listing_changed`: a queued edit was made from an older copy. `error.body` carries
+ * `server_copy`, the current listing, for the "two prices, choose one" screen.
+ */
+export function isStaleListingEdit(error: unknown): error is APIError & { body: StaleListingEditBody } {
+  if (!(error instanceof APIError) || error.status !== 409 || error.code !== 'listing_changed') return false
+  const body = error.body as { server_copy?: unknown } | undefined
+  return typeof body?.server_copy === 'object' && body.server_copy !== null
+}
+
 function isExpiringSoon(token: string, thresholdSeconds: number): boolean {
   try {
     const payload = JSON.parse(atob(token.split('.')[1]))
@@ -95,6 +115,8 @@ function isSessionEndpoint(path: string): boolean {
     || path === '/auth/iam/activate'
     || path === '/auth/iam/refresh'
     || path === '/auth/iam/logout'
+    // The Reply action of a push: the reply token is its credential, and a locked phone must not try a refresh first.
+    || path === '/notify/push/reply'
 }
 
 function isErrorRecord(value: unknown): value is Record<string, unknown> {
@@ -289,6 +311,9 @@ export class APIClient {
     }
 
     const headers = new Headers(options?.headers)
+    // The same key goes out on every network retry below, which is what makes the retry safe.
+    if (options?.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
+    if (options?.ifMatch) headers.set('If-Match', /^(?:W\/)?"/u.test(options.ifMatch) ? options.ifMatch : `"${options.ifMatch}"`)
     if (body && !(body instanceof FormData)) {
       headers.set('Content-Type', 'application/json')
     }

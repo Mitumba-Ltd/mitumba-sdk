@@ -29,6 +29,8 @@ import { IamModule } from './modules/iam'
 import { MarketsModule } from './modules/markets'
 import { OnboardingModule } from './modules/onboarding'
 import { IdentityModule } from './modules/identity'
+import { PushModule } from './modules/push'
+import { AppModule } from './modules/app'
 
 export class MitumbaClient {
   public readonly api: APIClient
@@ -62,6 +64,10 @@ export class MitumbaClient {
   public readonly markets: MarketsModule
   public readonly onboarding: OnboardingModule
   public readonly identity: IdentityModule
+  /** Phone pushes: register the device, unregister on sign-out, reply from a notification. */
+  public readonly push: PushModule
+  /** App-level reads, such as the update policy. */
+  public readonly app: AppModule
 
   constructor(config: MitumbaClientConfig) {
     this.api = new APIClient(config)
@@ -94,6 +100,8 @@ export class MitumbaClient {
     this.markets = new MarketsModule(this.api)
     this.onboarding = new OnboardingModule(this.api)
     this.identity = new IdentityModule(this.api)
+    this.push = new PushModule(this.api)
+    this.app = new AppModule(this.api)
   }
 
   /**
@@ -141,7 +149,8 @@ export class MitumbaClient {
 }
 
 export * from './types'
-export { APIClient, APIError, isSessionEnded, isMarketUnresolved, isMarketLocked } from './client'
+export { APIClient, APIError, isSessionEnded, isMarketUnresolved, isMarketLocked, isIdempotencyKeyReused, isIdempotencyInProgress, isStaleListingEdit } from './client'
+export { createIdempotencyKey } from './idempotency'
 export { MemoryTokenStore, IDBTokenStore, createTokenStore } from './token-store'
 export type { TokenStore } from './token-store'
 export { AuthModule } from './modules/auth'
@@ -186,6 +195,8 @@ export { IamModule } from './modules/iam'
 export { MarketsModule } from './modules/markets'
 export { OnboardingModule } from './modules/onboarding'
 export { IdentityModule } from './modules/identity'
+export { PushModule } from './modules/push'
+export { AppModule } from './modules/app'
 export {
   activeMarkets,
   findMarket,

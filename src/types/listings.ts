@@ -323,6 +323,18 @@ export interface UpdateListingInput {
   tags?: string[]
   /** A size chart. `null` clears it. */
   size_chart?: SizeChart | null
+  /**
+   * The `updated_at` of the copy this edit was made from, for edits queued offline (the same as an
+   * `If-Match` header). If the listing changed since, nothing is applied and the answer is `409 listing_changed`.
+   */
+  base_updated_at?: string
+}
+
+/** The body of `409 listing_changed`: the edit was made from an older copy; `server_copy` is the current one. */
+export interface StaleListingEditBody {
+  error: 'listing_changed'
+  message: string
+  server_copy: Listing
 }
 
 /** Where a piece's package size came from: the seller, or its category's default. */

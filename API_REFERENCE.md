@@ -496,6 +496,7 @@ A draft is seen only by the shop's team until it is published.
 **Auth:** Protected. `store:listings.manage` (`stores.bulkUpdateListings`).  
 **Body:** `{ listing_ids: string[] (1 to 50, each once), status?: 'active' | 'sold' | 'removed', price?: number }`, at least one of `status` and `price`. The price is whole currency units, 0 to 10,000,000.  
 **Response:** `{ results: [{ id, ok, status?, error? }], updated }`, in the order sent. Each piece follows the rules of `PUT /listings/:id` (price) and `PATCH /listings/:id/status` (status); one refusal does not block the others. With both fields the price applies first. A piece's `error` is `not_found`, `listing_immutable`, `invalid_input`, `use_variants`, `invalid_transition` or `not_ready`. The request is `200` for any valid body, even if every piece was refused.  
+**By percent:** `percent` (whole, -90 to 100, not 0; alone, not with `price` or `status`) and `round_to` (one of the market's steps, default 1) reprice every piece by that percent, rounded to the nearest step, halves up. Each result has `old_price` and `new_price`; the answer adds `skipped`, `percent`, `round_to` and `floor` (the market's lowest live price). A piece is skipped, never clamped, with `under_floor`, `over_maximum`, `unpriced`, `unchanged`, `use_variants`, `listing_immutable` or `not_found`. A `round_to` the market does not offer is `400 invalid_input` with `reprice_steps`.  
 **Errors:** `invalid_input` (400), `store_forbidden` (403), `not_found` (404)
 
 ---

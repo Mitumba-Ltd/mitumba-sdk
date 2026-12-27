@@ -381,5 +381,19 @@ describe('StoresModule away mode', () => {
     expect(shopsNotTakingOrders(new APIError(409, { error: 'store_away' }))).toEqual([{ store_id: null, reason: 'store_away', until: null }])
     expect(shopsNotTakingOrders(new APIError(409, { error: 'listing_unavailable' }))).toEqual([])
     expect(shopsNotTakingOrders(new Error('offline'))).toEqual([])
+  
+  it('sends a percent and a rounding step and returns old and new prices, the skips and the floor', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const stores = new StoresModule(apiClient)
+    const result = {
+      results: [{ id: 'a', ok: true, status: 'active', old_price: 1000, new_price: 900 }, { id: 'b', ok: false, error: 'under_floor', old_price: 54, new_price: 49 }],
+      updated: 1, skipped: 1, percent: -10, round_to: 10, floor: 50,
+    }
+    vi.spyOn(apiClient, 'post').mockResolvedValue(result)
+    const input = { listing_ids: ['a', 'b'], percent: -10, round_to: 10 }
+    const answer = await stores.bulkUpdateListings('s1', input)
+    expect(apiClient.post).toHaveBeenCalledWith('/listings/stores/s1/listings/bulk', input, undefined)
+    expect(answer.results[1]).toMatchObject({ error: 'under_floor', new_price: 49 })
+    expect(answer.floor).toBe(50)
   })
 })

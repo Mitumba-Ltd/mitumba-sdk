@@ -37,6 +37,18 @@ describe('ListingsModule', () => {
       await listingsModule.create(input)
       expect(apiClient.post).toHaveBeenCalledWith('/listings', input, undefined)
     })
+
+    it('sends tags on create and edit, and reads them back on the detail', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({})
+      vi.spyOn(apiClient, 'put').mockResolvedValue({})
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'l1', tags: ['denim'] })
+      await listingsModule.create({ title: 'Test', category_id: 'cat1', city_id: 'nbi', price: 100, condition: 'new', tags: ['denim', 'vintage'] })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings', expect.objectContaining({ tags: ['denim', 'vintage'] }), undefined)
+      await listingsModule.update('l1', { tags: [] })
+      expect(apiClient.put).toHaveBeenCalledWith('/listings/l1', { tags: [] }, undefined)
+      const detail = await listingsModule.getById('l1')
+      expect(detail.tags).toEqual(['denim'])
+    })
   })
 
   describe('update', () => {

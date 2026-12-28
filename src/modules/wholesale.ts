@@ -9,7 +9,7 @@ import type {
   BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerms, BaleQuote, CreateBaleQuoteRequestInput, StoreBaleQuoteRequest,
   StoreBaleQuoteRequestsParams, SendBaleQuoteInput, BaleFulfillment,
   BaleCart, AddToBaleCartInput, AddedBaleCartLine, CreateBaleCheckoutInput, CreatedBaleCheckout, BaleCheckout,
-  RequestOptions,
+  StoreAway, RequestOptions,
 } from '../types'
 
 /**
@@ -64,6 +64,44 @@ export class WholesaleModule {
   /** Remove a depot. */
   async removeDepot(id: string, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.delete<{ ok: true }>(`/listings/wholesale/store/depots/${id}`, undefined, options)
+  }
+
+  /**
+   * Upload the wholesale store's logo (an image file). The new address is saved on the store at once.
+   *
+   * Auth: store team with `store:settings.manage`.
+   * Errors: 400 invalid_file; 401 unauthorized; 403 store_forbidden; 404 not_found.
+   */
+  async uploadLogo(storeId: string, file: Blob, options?: RequestOptions): Promise<{ url: string }> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return this.client.post<{ url: string }>(`${this.teamPath(storeId)}/logo`, formData, options)
+  }
+
+  // ── Away mode ──
+
+  /**
+   * The store's away state, and how many bale orders still need it. While away the store takes no new bale orders:
+   * adding its bales to the cart and checking out answer 409 `store_away`. `store:settings.manage`.
+   *
+   * Errors: 403 store_forbidden; 404 not_found.
+   */
+  async getAway(storeId: string, options?: RequestOptions): Promise<StoreAway> {
+    return this.client.get<StoreAway>(`${this.teamPath(storeId)}/away`, undefined, options)
+  }
+
+  /**
+   * Go away until `until` (an ISO date-time at most 30 days ahead). Only with no open bale orders. `store:settings.manage`.
+   *
+   * Errors: 400 invalid_input, invalid_away_date; 403 store_forbidden; 404 not_found; 409 store_has_open_orders (`body.open_orders`).
+   */
+  async setAway(storeId: string, until: string, options?: RequestOptions): Promise<StoreAway> {
+    return this.client.put<StoreAway>(`${this.teamPath(storeId)}/away`, { until }, options)
+  }
+
+  /** Come back before the return date. Nothing changes for a store that is not away. `store:settings.manage`. */
+  async returnFromAway(storeId: string, options?: RequestOptions): Promise<StoreAway> {
+    return this.client.delete<StoreAway>(`${this.teamPath(storeId)}/away`, undefined, options)
   }
 
   // ── Bale delivery ──
@@ -531,7 +569,11 @@ export class WholesaleModule {
     return this.client.delete<{ ok: true }>(`${this.teamPath(storeId)}/members/${encodeURIComponent(memberId)}`, undefined, options)
   }
 
-  /** Leave the store's team. The owner cannot leave their own store. */
+  /**
+   * Leave the store's team. The owner cannot leave their own store. Audited as `member.left`; needs no second factor.
+   *
+   * Errors: 404 member_not_found; 409 owner_cannot_leave.
+   */
   async leave(storeId: string, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.post<{ ok: true }>(`${this.teamPath(storeId)}/leave`, undefined, options)
   }

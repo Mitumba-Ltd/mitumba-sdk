@@ -358,3 +358,21 @@ describe('WholesaleModule', () => {
     })
   })
 })
+
+describe('WholesaleModule away mode and logo', () => {
+  it('reads, sets and ends away mode and uploads the logo on the store routes', async () => {
+    const away = { accepting_orders: false, away_until: '2027-01-10T00:00:00.000Z', away_since: '2027-01-01T00:00:00.000Z', paused_until: null, open_orders: 0 }
+    const client = { get: vi.fn().mockResolvedValue(away), put: vi.fn().mockResolvedValue(away), delete: vi.fn().mockResolvedValue(away), post: vi.fn().mockResolvedValue({ url: 'https://cdn/x.webp' }) }
+    const module = new WholesaleModule(client as never)
+    expect(await module.getAway('ws 1')).toBe(away)
+    expect(client.get).toHaveBeenCalledWith('/listings/wholesale/stores/ws%201/away', undefined, undefined)
+    await module.setAway('ws_1', away.away_until)
+    expect(client.put).toHaveBeenCalledWith('/listings/wholesale/stores/ws_1/away', { until: away.away_until }, undefined)
+    await module.returnFromAway('ws_1')
+    expect(client.delete).toHaveBeenCalledWith('/listings/wholesale/stores/ws_1/away', undefined, undefined)
+    const file = new Blob(['x'])
+    expect(await module.uploadLogo('ws_1', file)).toEqual({ url: 'https://cdn/x.webp' })
+    expect(client.post.mock.calls[0]![0]).toBe('/listings/wholesale/stores/ws_1/logo')
+    expect(client.post.mock.calls[0]![1]).toBeInstanceOf(FormData)
+  })
+})

@@ -65,6 +65,15 @@ describe('StoresModule', () => {
     })
   })
 
+  describe('getShopHistory', () => {
+    it('calls GET /listings/shops/history', async () => {
+      const history = { was_on_team: true, last_left: { kind: 'retail', id: 's1', name: 'Kibera Threads', at: '2027-01-01T00:00:00.000Z' }, closed_shops: [] }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(history)
+      await expect(storesModule.getShopHistory()).resolves.toEqual(history)
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/shops/history', undefined, undefined)
+    })
+  })
+
   describe('getSectionCounts', () => {
     it('calls GET /listings/shops/:kind/:storeId/counts', async () => {
       const counts = { kind: 'wholesale', store_id: 'ws 1', orders: null, unread_threads: null, drafts: 1, quotes_to_answer: 2, collections_today: 0, as_of: '2027-01-10T09:00:00.000Z' }

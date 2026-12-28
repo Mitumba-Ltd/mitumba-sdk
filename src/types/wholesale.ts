@@ -26,6 +26,7 @@ export interface WholesaleStore {
   tagline: string | null
   description: string | null
   logo_url: string | null
+  /** ISO 3166-1 alpha-2 codes ('GB', 'US'), upper case. Show `originName(code)`, never the code. Old free text is read as codes. */
   origins: string[]
   verified: boolean
   /** The market the store trades in (a code from `markets.list`). */
@@ -355,6 +356,7 @@ export interface SaveWholesaleStoreInput {
   tagline?: string
   description?: string
   logo_url?: string
+  /** ISO 3166-1 alpha-2 codes from `ORIGIN_COUNTRIES`, at most `MAX_ORIGINS`. An unknown code answers 400 `invalid_origin`. */
   origins?: string[]
   /**
    * Up to 8. Each is a URL or a private document id (`documents.upload` with purpose

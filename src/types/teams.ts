@@ -94,6 +94,26 @@ export interface MyShop {
   figures: ShopFigures
 }
 
+/** A shop an account used to work in or own. */
+export interface PastShop {
+  kind: ShopKind
+  id: string
+  name: string
+  /** When the account left the team, or when the shop was closed. */
+  at: string
+}
+
+/**
+ * What the account has done with shops, for the page it sees when it has none open. `was_on_team` is true once the
+ * account has been on any team (and left or been removed); `last_left` is the most recent team it left; `closed_shops`
+ * are the shops it owned that are now closed (a closed shop cannot be reopened).
+ */
+export interface ShopHistory {
+  was_on_team: boolean
+  last_left: PastShop | null
+  closed_shops: PastShop[]
+}
+
 /** An uploaded share card. */
 export interface StoreShareCard {
   url: string

@@ -13,7 +13,7 @@ import type {
   InviteToStoreInput,
   InviteToStoreResult,
   Listing,
-  MyShop,
+  MyShop, ShopHistory,
   PayoutDestinations,
   PayoutDestinationsState,
   ReceivedStoreInvitation,
@@ -423,6 +423,16 @@ export class StoresModule {
   /** Come back before the return date. Nothing changes for a shop that is not away. `store:settings.manage`. */
   async returnFromAway(storeId: string, options?: RequestOptions): Promise<StoreAway> {
     return this.client.delete<StoreAway>(`/listings/stores/${encodeURIComponent(storeId)}/away`, undefined, options)
+  }
+
+  /**
+   * The shops this account has left or closed: what the page for an account with no open shop says. Never an error for a
+   * new account: it answers `was_on_team: false`, `last_left: null` and no closed shops.
+   *
+   * Errors: 401 unauthorized.
+   */
+  async getShopHistory(options?: RequestOptions): Promise<ShopHistory> {
+    return this.client.get<ShopHistory>('/listings/shops/history', undefined, options)
   }
 
   // ── Team ──────────────────────────────────────────────────────────────────

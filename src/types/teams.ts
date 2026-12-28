@@ -196,8 +196,36 @@ export interface StoreAuditEntry {
 
 export interface StoreAuditPage {
   data: StoreAuditEntry[]
+  /** The page number answered; 1 when a `cursor` was sent. */
   page: number
   has_more: boolean
+  /**
+   * Send it as `cursor` to read the next page; null on the last. Absent from a server that predates cursor paging.
+   * A cursor holds its place: an entry written between two requests moves no page.
+   */
+  next_cursor?: string | null
+}
+
+/** What `getAuditLog` takes. All parts are optional and combine. */
+export interface StoreAuditParams {
+  /** The page of the older numbered paging. Prefer `cursor`: with page numbers an entry written meanwhile shifts every later page. */
+  page?: number
+  /** `next_cursor` of the page before. `400 invalid_cursor` for a value the log did not give out. */
+  cursor?: string
+  /** Entries a page, 1 to 50. Default 50. */
+  limit?: number
+  /** Only the entries made by this member (`StoreAuditEntry.actor_id`). */
+  actor_id?: string
+  /** Only these kinds of change (`getAuditActions`): one, or several (sent joined by commas). */
+  action?: string | string[]
+}
+
+/** A kind of change that exists in a shop's audit log, with the words for it. */
+export interface StoreAuditAction {
+  /** `StoreAuditEntry.action`, e.g. `listing.updated`. */
+  action: string
+  /** For a filter list, e.g. `Listing changed`. */
+  label: string
 }
 
 export type StoreLimitRequestStatus = 'pending' | 'approved' | 'rejected'

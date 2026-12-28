@@ -248,6 +248,13 @@ interface ListingInputFields {
    * The category's attributes by key (`getCategoryAttributes`). A value matching no list value is kept
    * as typed, except colour: map a custom name with `{ value: 'maroon', label: 'Wine red' }`.
    * A live piece needs every `required` one (`422 not_ready`).
+   *
+   * A brand or model the seller types because it is not in the list goes as the text itself:
+   * `{ brand: 'Kiatu Bora', model: 'Flex 2' }`. The server first looks for a list value by slug, label or alias (so "naiki" finds
+   * Nike), and keeps the text as written when it finds none; a typed brand counts as the brand a required brand asks for. A model
+   * is matched only among the models of a brand picked from the list, and kept as typed otherwise. A typed value is not
+   * filterable until an operator adds it to the list, which files every earlier piece under it. Reading the listing back
+   * (`attributes`) returns the typed text in the same shape.
    */
   attributes?: Record<string, AttributeInput>
   /** A size system the category offers for the audience; `size` must then be one of its values. */
@@ -585,6 +592,25 @@ export interface CategoryNodeSummary {
    * served from cache before it existed.
    */
   default_package_size?: PackageSize
+  /** How many subcategories sit directly under this node (0 for a leaf), for "12 subcategories" in a picker. Absent from a server that predates it. */
+  subcategory_count?: number
+}
+
+/** A category a shop listed in lately, as the picker's "Recent" row shows it, with when and how much the shop used it. */
+export interface RecentCategory {
+  category_id: string
+  name: string
+  slug: string
+  /** Ids root first with a trailing slash (`/fashion/shoes/sneakers/`). */
+  path: string
+  /** The node's picture, else its branch's. Null when none exists. */
+  image_url: string | null
+  /** The nodes above it, root first. */
+  breadcrumbs: CategoryCrumb[]
+  /** When the shop last listed a piece in it (ISO 8601). */
+  last_used_at: string
+  /** The shop's pieces in it, of any status but removed. */
+  listing_count: number
 }
 
 export interface CategoryTreeNode extends CategoryNodeSummary {

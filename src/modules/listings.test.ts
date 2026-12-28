@@ -51,6 +51,28 @@ describe('ListingsModule', () => {
     })
   })
 
+  describe('a brand or model typed by the seller', () => {
+    it('is sent as the text on create and edit, and read back in the same shape', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({})
+      vi.spyOn(apiClient, 'put').mockResolvedValue({})
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'l1', attributes: { brand: 'Kiatu Bora', model: 'Flex 2' } })
+      await listingsModule.create({ title: 'Test', category_id: 'sneakers', city_id: 'nbi', price: 100, condition: 'good', attributes: { brand: 'Kiatu Bora', model: 'Flex 2' } })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings', expect.objectContaining({ attributes: { brand: 'Kiatu Bora', model: 'Flex 2' } }), undefined)
+      await listingsModule.update('l1', { attributes: { brand: 'naiki', model: null } })
+      expect(apiClient.put).toHaveBeenCalledWith('/listings/l1', { attributes: { brand: 'naiki', model: null } }, undefined)
+      expect((await listingsModule.getById('l1')).attributes).toEqual({ brand: 'Kiatu Bora', model: 'Flex 2' })
+    })
+  })
+
+  describe('the category tree and a shop\'s recent categories', () => {
+    it('carries the subcategory count on each node', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [{ id: 'fashion', subcategory_count: 8, children: [{ id: 'shoes', subcategory_count: 8, children: [] }] }] })
+      const tree = await listingsModule.getCategoryTree()
+      expect(tree[0]!.subcategory_count).toBe(8)
+      expect(tree[0]!.children[0]!.subcategory_count).toBe(8)
+    })
+  })
+
   describe('update', () => {
     it('calls PUT /listings/:id', async () => {
       vi.spyOn(apiClient, 'put').mockResolvedValue({})

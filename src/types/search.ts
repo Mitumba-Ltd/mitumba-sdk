@@ -39,6 +39,8 @@ export interface SearchSwatch {
 }
 
 export interface SearchResult extends Omit<Listing, 'images'> {
+  // Like every listing card, a result says which market its piece is in (`market_code`) and whether that market takes orders yet
+  // (`market_orderable`, from the market registry, false when the market is unknown). `false`: do not offer Add to cart or Buy now.
   /** @deprecated No longer returned: results come ranked. */
   rank?: number
   /** Up to 5 colours of the listing's colour option. */

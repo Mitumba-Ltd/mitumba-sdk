@@ -349,6 +349,10 @@ describe('WholesaleModule', () => {
       expect(apiClient.delete).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/invitations/i1', undefined, undefined)
       await wholesale.getAuditLog('ws1', { page: 2 })
       expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/stores/ws1/audit', { page: 2 }, undefined)
+      await wholesale.getAuditLog('ws1', { cursor: 'c', limit: 10, actor_id: 'm1', action: ['a.b', 'c.d'] })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/wholesale/stores/ws1/audit', { cursor: 'c', limit: 10, actor_id: 'm1', action: 'a.b,c.d' }, undefined)
+      await wholesale.getAuditActions('ws1')
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/wholesale/stores/ws1/audit/actions', undefined, undefined)
     })
 
     it('names the wholesale store in request options, keeping other headers', () => {

@@ -1,4 +1,5 @@
 import { APIClient, APIError } from '../client'
+import { auditQuery } from './store-audit'
 import type {
   BulkUpdateListingsInput,
   BulkUpdateListingsResult,
@@ -6,6 +7,7 @@ import type {
   AddPayoutDestinationInput,
   CreateStoreInput,
   FollowedStore,
+  RecentCategory,
   InventoryPage,
   StoreAway,
   InventoryParams,
@@ -30,7 +32,7 @@ import type {
   ShopPayoutEntriesParams,
   Store,
   StoreAnalytics,
-  StoreAuditPage,
+  StoreAuditPage, StoreAuditParams, StoreAuditAction,
   StoreInvitationListItem,
   StoreLimitState,
   StoreMembers,
@@ -518,12 +520,34 @@ export class StoresModule {
   }
 
   /**
-   * The shop's audit log, newest first, 50 per page. `store:audit.read`.
+   * The shop's audit log, newest first. `store:audit.read`.
+   *
+   * Page by `cursor` (the `next_cursor` of the page before) and `limit` (1 to 50, default 50), and narrow it with `actor_id`
+   * (a member) and `action` (a kind of change from `getAuditActions`). A page number still works for older callers.
+   *
+   * Errors: 403 store_forbidden; 404 not_found; 400 invalid_cursor.
+   */
+  async getAuditLog(storeId: string, params?: StoreAuditParams, options?: RequestOptions): Promise<StoreAuditPage> {
+    return this.client.get<StoreAuditPage>(`${this.storePath(storeId)}/audit`, auditQuery(params), options)
+  }
+
+  /**
+   * The kinds of change in this shop's audit log, each with its label, for a filter list. `store:audit.read`.
    *
    * Errors: 403 store_forbidden; 404 not_found.
    */
-  async getAuditLog(storeId: string, params?: { page?: number }, options?: RequestOptions): Promise<StoreAuditPage> {
-    return this.client.get<StoreAuditPage>(`${this.storePath(storeId)}/audit`, params, options)
+  async getAuditActions(storeId: string, options?: RequestOptions): Promise<{ data: StoreAuditAction[] }> {
+    return this.client.get<{ data: StoreAuditAction[] }>(`${this.storePath(storeId)}/audit/actions`, undefined, options)
+  }
+
+  /**
+   * The categories this shop listed in most recently, newest use first, for the top of the category picker. Read from the shop's
+   * own pieces (any status but removed); a retired category is left out. `limit` 1 to 20, default 6. `store:listings.manage`.
+   *
+   * Errors: 403 store_forbidden; 404 not_found.
+   */
+  async getRecentCategories(storeId: string, params?: { limit?: number }, options?: RequestOptions): Promise<{ data: RecentCategory[] }> {
+    return this.client.get<{ data: RecentCategory[] }>(`${this.storePath(storeId)}/recent-categories`, params?.limit !== undefined ? { limit: params.limit } : undefined, options)
   }
 
   // ── Shop limit ────────────────────────────────────────────────────────────

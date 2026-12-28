@@ -278,6 +278,26 @@ describe('StoresModule teams and shop limits', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s1/audit', { page: 2 }, undefined)
   })
 
+  it('reads the audit log by cursor, with the member and kind filters, and lists the kinds', async () => {
+    await stores.getAuditLog('s1')
+    expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s1/audit', undefined, undefined)
+    await stores.getAuditLog('s 1', { cursor: 'abc', limit: 5, actor_id: 'm1', action: ['listing.updated', 'member.joined'] })
+    expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s%201/audit', { cursor: 'abc', limit: 5, actor_id: 'm1', action: 'listing.updated,member.joined' }, undefined)
+    await stores.getAuditLog('s1', { action: 'store.closed', actor_id: undefined })
+    expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s1/audit', { action: 'store.closed' }, undefined)
+    await stores.getAuditLog('s1', { action: [] })
+    expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s1/audit', {}, undefined)
+    await stores.getAuditActions('s1')
+    expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s1/audit/actions', undefined, undefined)
+  })
+
+  it('reads the categories the shop listed in lately', async () => {
+    await stores.getRecentCategories('s1')
+    expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s1/recent-categories', undefined, undefined)
+    await stores.getRecentCategories('s 1', { limit: 3 })
+    expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s%201/recent-categories', { limit: 3 }, undefined)
+  })
+
   it('invites, lists and revokes from the shop', async () => {
     const input = { address: 'a@example.com', role: 'support' as const }
     await stores.invite('s1', input)

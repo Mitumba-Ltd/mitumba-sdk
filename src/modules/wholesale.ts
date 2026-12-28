@@ -1,11 +1,12 @@
 import { APIClient } from '../client'
+import { auditQuery } from './store-audit'
 import type {
   WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
   CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, MyBalesSort, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
-  StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage,
+  StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage, StoreAuditParams, StoreAuditAction,
   BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerms, BaleQuote, CreateBaleQuoteRequestInput, StoreBaleQuoteRequest,
   StoreBaleQuoteRequestsParams, SendBaleQuoteInput, BaleFulfillment,
   BaleCart, AddToBaleCartInput, AddedBaleCartLine, CreateBaleCheckoutInput, CreatedBaleCheckout, BaleCheckout,
@@ -551,9 +552,25 @@ export class WholesaleModule {
     return this.client.delete<{ ok: true }>(`${this.teamPath(storeId)}/invitations/${encodeURIComponent(invitationId)}`, undefined, options)
   }
 
-  /** The store's audit log, newest first, 50 a page. `store:audit.read`. */
-  async getAuditLog(storeId: string, params?: { page?: number }, options?: RequestOptions): Promise<StoreAuditPage> {
-    return this.client.get<StoreAuditPage>(`${this.teamPath(storeId)}/audit`, params, options)
+  /**
+   * The store's audit log, newest first. `store:audit.read`.
+   *
+   * Page by `cursor` (the `next_cursor` of the page before) and `limit` (1 to 50, default 50), and narrow it with `actor_id`
+   * (a member) and `action` (a kind of change from `getAuditActions`). A page number still works for older callers.
+   *
+   * Errors: 403 store_forbidden; 404 not_found; 400 invalid_cursor.
+   */
+  async getAuditLog(storeId: string, params?: StoreAuditParams, options?: RequestOptions): Promise<StoreAuditPage> {
+    return this.client.get<StoreAuditPage>(`${this.teamPath(storeId)}/audit`, auditQuery(params), options)
+  }
+
+  /**
+   * The kinds of change in this store's audit log, each with its label, for a filter list. `store:audit.read`.
+   *
+   * Errors: 403 store_forbidden; 404 not_found.
+   */
+  async getAuditActions(storeId: string, options?: RequestOptions): Promise<{ data: StoreAuditAction[] }> {
+    return this.client.get<{ data: StoreAuditAction[] }>(`${this.teamPath(storeId)}/audit/actions`, undefined, options)
   }
 
   private teamPath(storeId: string): string {

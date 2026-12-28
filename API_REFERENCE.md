@@ -586,6 +586,7 @@ These are the home page categories, the second level of the category tree. A lis
 
 **Attributes on listings.** Creating or editing a listing takes `attributes` (by key) and `size_system_id`:
 - **Values:** a value is a slug, a label or a common spelling of a list value. Anything else is kept as typed.
+- **A brand not in the list:** send the text, `{ brand: 'Kiatu Bora' }`. It is kept as written, counts as the brand a required brand asks for, and comes back the same way on `GET /listings/:id` (`attributes`). It is not filterable until an operator adds it to the list, which files every earlier piece under it. A model typed under a typed brand is kept as written too.
 - **Colour:** a colour must map to the palette. Send a custom name as `{ value: 'maroon', label: 'Wine red' }`.
 - **Models:** a model is matched only among the chosen brand's models.
 - **Editing:** only the attributes sent change, and `null` removes one.
@@ -1235,7 +1236,9 @@ A shop has members, each with one role. Roles: `owner`, `manager`, `fulfilment`,
 - `GET /invitations` (`stores.getInvitations`) and `DELETE /invitations/:id` (`stores.revokeInvitation`): open invitations, with masked addresses. `404 invitation_not_found`.
 - `GET /listings/store-invitations` (`stores.getReceivedInvitations`): `ReceivedStoreInvitation[]`, with the shop, the role and its permissions.
 - `POST /listings/store-invitations/:id/accept` (`stores.acceptInvitation`) and `.../decline` (`stores.declineInvitation`). Accepting needs a verified phone number (`409 phone_not_verified`); the manager role also needs a recent second factor. Other errors: `409 membership_limit` (10 teams), `409 already_member`, `404 invitation_not_found`.
-- `GET /audit?page=` (`stores.getAuditLog`), `store:audit.read`: `StoreAuditPage`, newest first, 50 per page.
+- `GET /audit` (`stores.getAuditLog`; `wholesale.getAuditLog` for a wholesale store), `store:audit.read`: `StoreAuditPage`, newest first. Page with `cursor` (the `next_cursor` of the page before, null on the last) and `limit` (1 to 50, default 50); `page` still works. Filter with `actor_id` (a member) and `action` (a kind of change, or several joined by commas). `400 invalid_cursor` for a cursor the log did not give out. A cursor holds its place, so an entry written between two requests moves no page.
+- `GET /audit/actions` (`stores.getAuditActions`, `wholesale.getAuditActions`), `store:audit.read`: `{ data: [{ action, label }] }`, the kinds of change that exist in this shop's log, for the filter list.
+- `GET /recent-categories?limit=` (`stores.getRecentCategories`), `store:listings.manage`: `{ data: RecentCategory[] }`, the categories the shop listed in most recently (any status but removed; a retired category is left out), newest use first, 1 to 20 (default 6). Each has `category_id`, `name`, `slug`, `path`, `image_url`, `breadcrumbs`, `last_used_at`, `listing_count`. Nothing is stored for it: it is read from the shop's own pieces.
 
 ### Shop limit: `/listings/store-limit-request`
 
@@ -1609,7 +1612,7 @@ interface CheckoutMoney { currency: string; minor_units: number }
 | `page` | int | `1` | Page number |
 | `page_size` | int | `20` | Items per page (max 50) |
 
-**Response:** Paginated search results with relevance ranking.
+**Response:** Paginated search results with relevance ranking. Each result carries `market_code` (the market of its shop) and `market_orderable` (that market is active in the registry; `false` for a market that is unknown or not open: do not offer Add to cart or Buy now).
 
 ---
 

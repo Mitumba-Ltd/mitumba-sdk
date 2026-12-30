@@ -304,6 +304,22 @@ describe('ListingsModule drafts and publishing', () => {
   })
 })
 
+describe('recently viewed', () => {
+  it('records, reads and clears on the listings routes', async () => {
+    const api = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const module = new ListingsModule(api)
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ ok: true, stored: true, mode: 'server' })
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: [], mode: 'device', retention_days: 7 })
+    const del = vi.spyOn(api, 'delete').mockResolvedValue({ ok: true })
+    expect(await module.recordView('a/b')).toEqual({ ok: true, stored: true, mode: 'server' })
+    expect(await module.getRecentlyViewed()).toEqual({ data: [], mode: 'device', retention_days: 7 })
+    await module.clearRecentlyViewed()
+    expect(post).toHaveBeenCalledWith('/listings/recently-viewed/a%2Fb', undefined, undefined)
+    expect(get).toHaveBeenCalledWith('/listings/recently-viewed', undefined, undefined)
+    expect(del).toHaveBeenCalledWith('/listings/recently-viewed', undefined, undefined)
+  })
+})
+
 describe('deals', () => {
   it('reads the deals feed with its filters', async () => {
     const api = new APIClient({ baseUrl: 'https://api.mitumba.test' })

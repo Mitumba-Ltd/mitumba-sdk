@@ -1,16 +1,25 @@
 import { APIClient } from '../client'
-import type { CreateReviewInput, ReviewReply, ReviewableOrder, StoreReviewsPage, RequestOptions } from '../types'
+import type { CreateReviewInput, ReviewListParams, ReviewReply, ReviewableOrder, StoreReviewsPage, RequestOptions } from '../types'
 
 export class ReviewsModule {
   constructor(private readonly client: APIClient) {}
 
   /**
-   * List reviews for a store (public).
+   * List reviews for a store (public), optionally filtered (a page number, or filters: one rating, with photos, a topic).
+   * `total`, `avg_rating` and `rating_counts` are always over every review; `filtered_total` and `has_more` follow the filters.
+   *
+   * @throws {APIError} `400 invalid_input` for a bad filter.
    */
-  async list(storeId: string, page?: number, options?: RequestOptions): Promise<StoreReviewsPage> {
+  async list(storeId: string, params?: number | ReviewListParams, options?: RequestOptions): Promise<StoreReviewsPage> {
+    const filters: ReviewListParams = typeof params === 'number' ? { page: params } : params ?? {}
+    const query: Record<string, string | number> = {}
+    if (filters.page !== undefined) query.page = filters.page
+    if (filters.rating !== undefined) query.rating = filters.rating
+    if (filters.with_photos) query.with_photos = 1
+    if (filters.topic) query.topic = filters.topic
     return this.client.get<StoreReviewsPage>(
       `/listings/stores/${storeId}/reviews`,
-      page !== undefined ? { page } : undefined,
+      Object.keys(query).length > 0 ? query : undefined,
       options
     )
   }

@@ -644,7 +644,7 @@ On edit, an empty list or empty string clears the field.
 
 **Order lines.** `GET /orders/history` items, and `items` on `GET /orders/:id` (for the buyer as for the shop), carry `options` and `variant_label`; the shop's view also carries `variant_id` and `sku`. Invoices and receipts name each line with its options.
 
-**Reviews.** `GET /listings/stores/:storeId/reviews` items carry `bought`: `[{ listing_id, title, options, variant_label }]` for the order reviewed.
+**Reviews.** `GET /listings/stores/:storeId/reviews` items carry `bought`: `[{ listing_id, title, options, variant_label }]` for the order reviewed. Filters `?rating=1..5&with_photos=1&topic=fit|delivery` combine; the answer adds `filter_counts: { with_photos, fit, delivery }` (over all visible reviews) and `filtered_total`, and each review `photos: [{ url }]` and `topics`. `POST /listings/stores/:storeId/reviews` takes `photos` (up to 5 URLs from `POST /listings/uploads` of the same buyer; otherwise `400 invalid_photo`). SDK: `reviews.list(storeId, { rating, with_photos, topic, page })`.
 
 **Size charts.** Create and edit take `size_chart`: `{ system_id?, unit: 'cm' | 'in', columns, rows: [{ size, values }] }`, with 1 to 6 columns of up to 24 characters, 1 to 30 rows, each size once, and one value (a number above 0 up to 1000, or null) per column. `null` clears it; a chart that does not hold together is `400 invalid_input`. `GET /listings/:id` returns `size_chart` or null. `GET /listings/size-charts/:systemId/template` returns a chart to start from (`404` for One size). SDK: `listings.getSizeChartTemplate`.
 

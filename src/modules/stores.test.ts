@@ -427,3 +427,18 @@ describe('StoresModule away mode', () => {
     expect(shopsNotTakingOrders(new Error('offline'))).toEqual([])
   })
 })
+
+describe('store sections', () => {
+  it('reads the sections, and one section by key and page', async () => {
+    const api = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const module = new StoresModule(api)
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ sections: [], total: 0, more_sections: 0 })
+    await module.getSections('shop 1')
+    await module.getSection('shop 1', 'outerwear')
+    await module.getSection('shop 1', 'new', 2)
+    expect(get).toHaveBeenNthCalledWith(1, '/listings/stores/shop%201/sections', undefined, undefined)
+    expect(get).toHaveBeenNthCalledWith(2, '/listings/stores/shop%201/sections', { section: 'outerwear' }, undefined)
+    expect(get).toHaveBeenNthCalledWith(3, '/listings/stores/shop%201/sections', { section: 'new', page: 2 }, undefined)
+  })
+})
+

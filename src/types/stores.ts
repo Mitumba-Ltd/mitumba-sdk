@@ -1,3 +1,5 @@
+import type { Listing } from './listings'
+
 export type SubscriptionTier = 'free' | 'pro' | 'premium'
 
 export interface Store {
@@ -220,3 +222,45 @@ export interface SavedReplyInput {
 
 /** Placeholders a client fills in before sending; the server does not expand them. */
 export type SavedReplyPlaceholder = '{first name}' | '{store link}' | '{piece}' | '{order number}'
+
+// ── A shop's items in sections from the category tree ────────────────────────────────────────────
+
+/** The category a section stands for. */
+export interface StoreSectionCategory {
+  id: string
+  slug: string
+  name: string
+}
+
+/**
+ * One section of a shop's items: `new` (pieces listed in the last 7 days; name it in the client, e.g. "New this week") or a
+ * category of the platform's tree.
+ */
+export interface StoreSection {
+  /** `new` or a category id. */
+  key: string
+  /** Null for `new`. */
+  category: StoreSectionCategory | null
+  /** How many pieces the section holds. */
+  total: number
+  /** Up to 12 cards, newest first. */
+  data: Listing[]
+}
+
+export interface StoreSections {
+  /** `new` first when there are new pieces, then category sections biggest first, at most 8. Empty sections are left out. */
+  sections: StoreSection[]
+  /** The shop's pieces on sale. */
+  total: number
+  /** How many category sections did not fit. */
+  more_sections: number
+}
+
+/** One section in pages of 24, for "See all". */
+export interface StoreSectionPage {
+  section: { key: string; category: StoreSectionCategory | null; total: number }
+  data: Listing[]
+  page: number
+  page_size: number
+  has_more: boolean
+}

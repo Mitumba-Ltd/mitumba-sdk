@@ -15,6 +15,8 @@ import type {
   InviteToStoreInput,
   InviteToStoreResult,
   Listing,
+  StoreSectionPage,
+  StoreSections,
   MyShop, ShopHistory,
   PayoutDestinations,
   PayoutDestinationsState,
@@ -142,6 +144,28 @@ export class StoresModule {
     return this.client.get<{ data: Listing[] }>(
       `/listings/stores/${storeId}/listings`,
       page !== undefined ? { page } : undefined,
+      options
+    )
+  }
+
+  /**
+   * A shop's items in sections from the category tree (public): `new` first, then its categories, biggest first.
+   *
+   * @throws {APIError} `404 not_found` (no such shop).
+   */
+  async getSections(storeId: string, options?: RequestOptions): Promise<StoreSections> {
+    return this.client.get<StoreSections>(`/listings/stores/${encodeURIComponent(storeId)}/sections`, undefined, options)
+  }
+
+  /**
+   * One section of a shop's items in pages of 24 ("See all"). `key` is `new` or a section's category id.
+   *
+   * @throws {APIError} `404 not_found` (no such shop, or no pieces in that section); `400 invalid_input`.
+   */
+  async getSection(storeId: string, key: string, page?: number, options?: RequestOptions): Promise<StoreSectionPage> {
+    return this.client.get<StoreSectionPage>(
+      `/listings/stores/${encodeURIComponent(storeId)}/sections`,
+      { section: key, ...(page !== undefined ? { page } : {}) },
       options
     )
   }

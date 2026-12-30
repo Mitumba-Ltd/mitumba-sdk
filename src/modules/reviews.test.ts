@@ -23,6 +23,14 @@ describe('ReviewsModule', () => {
       await reviewsModule.list('store_1', 2)
       expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/store_1/reviews', { page: 2 }, undefined)
     })
+
+    it('sends the filters: one rating, with photos and a topic', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], total: 0, avg_rating: 0, rating_counts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, page: 1, page_size: 20, has_more: false })
+      await reviewsModule.list('store_1', { page: 3, rating: 5, with_photos: true, topic: 'fit' })
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/store_1/reviews', { page: 3, rating: 5, with_photos: 1, topic: 'fit' }, undefined)
+      await reviewsModule.list('store_1', { with_photos: false })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/store_1/reviews', undefined, undefined)
+    })
   })
 
   describe('create', () => {

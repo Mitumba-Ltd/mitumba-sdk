@@ -11,6 +11,23 @@ export interface Review {
   reply?: ReviewReply | null
   /** What the reviewer bought in the order reviewed, with its options ("Bought: Black, 42"). Empty without an order. */
   bought?: Array<{ listing_id: string; title: string | null; options: Array<{ label: string; value: string }>; variant_label: string }>
+  /** The buyer's photos, in order. */
+  photos?: Array<{ url: string }>
+  /** What the comment talks about. */
+  topics?: ReviewTopic[]
+}
+
+/** What a review's comment talks about, read from its words: fit (fit, size) or delivery (delivery, timing). */
+export type ReviewTopic = 'fit' | 'delivery'
+
+/** Filters of a store's reviews. They combine. */
+export interface ReviewListParams {
+  page?: number
+  /** Only reviews with this many stars. */
+  rating?: 1 | 2 | 3 | 4 | 5
+  /** Only reviews with photos. */
+  with_photos?: boolean
+  topic?: ReviewTopic
 }
 
 /** A shop's one public reply to a review. Editable for 24 hours after it is first written. */
@@ -31,6 +48,8 @@ export interface CreateReviewInput {
   /** The delivered/completed order being reviewed. Required: the server rejects a review without it,
    * and each order may be reviewed at most once. */
   order_id: string
+  /** Up to 5 photo URLs returned by `POST /listings/uploads` for the same buyer, in the order to show them. Others: `400 invalid_photo`. */
+  photos?: string[]
 }
 
 /** A page of a store's reviews, with aggregate rating data for the whole store. */
@@ -48,6 +67,10 @@ export interface StoreReviewsPage {
     4: number
     5: number
   }
+  /** How many reviews each filter would show, over every visible review whatever the filters. Absent from an older server. */
+  filter_counts?: { with_photos: number; fit: number; delivery: number }
+  /** How many reviews the chosen filters match (`total` stays the count of all). */
+  filtered_total?: number
   /** 1-based page number returned. */
   page: number
   /** Number of reviews per page. */

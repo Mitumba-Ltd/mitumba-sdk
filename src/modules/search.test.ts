@@ -135,3 +135,36 @@ describe('understoodChips', () => {
     expect(understoodChips({ ...understanding, conditions: [...understanding.conditions] })).toEqual(chips)
   })
 })
+
+describe('savedSearches', () => {
+  it('lists, optionally by market', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const module = new SearchModule(apiClient)
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] })
+    await module.savedSearches.list()
+    await module.savedSearches.list({ market: 'XX' })
+    expect(get).toHaveBeenNthCalledWith(1, '/search/saved', undefined, undefined)
+    expect(get).toHaveBeenNthCalledWith(2, '/search/saved', { market: 'XX' }, undefined)
+  })
+
+  it('creates with attributes and audience sent as one value each', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const module = new SearchModule(apiClient)
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {}, status: 'saved' })
+    await module.savedSearches.create({ market: 'XX', query: 'nike', filters: { attributes: { brand: 'nike' }, audience: ['boys', 'girls'], max_price: 3000 } })
+    expect(post).toHaveBeenCalledWith('/search/saved', { market: 'XX', query: 'nike', filters: { max_price: 3000, audience: 'boys,girls', attributes: 'brand:nike' } }, undefined)
+    await module.savedSearches.create({ market: 'XX', query: 'dress', alert_on: false })
+    expect(post).toHaveBeenLastCalledWith('/search/saved', { market: 'XX', query: 'dress', alert_on: false }, undefined)
+  })
+
+  it('updates and removes by id', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const module = new SearchModule(apiClient)
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: {} })
+    const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })
+    await module.savedSearches.update('a/b', { seen: true })
+    await module.savedSearches.remove('a/b')
+    expect(patch).toHaveBeenCalledWith('/search/saved/a%2Fb', { seen: true }, undefined)
+    expect(del).toHaveBeenCalledWith('/search/saved/a%2Fb', undefined, undefined)
+  })
+})

@@ -1,9 +1,49 @@
 import { APIClient } from '../client'
 import { withAudienceList } from './categories'
-import type { Collection, CollectionPage, CollectionPageParams, SearchParams, SearchResponse, SearchSuggestion, SearchUnderstanding, SearchHistoryItem, SaveSearchInput, TrendingTerm, RequestOptions } from '../types'
+import type { Collection, CollectionPage, CollectionPageParams, SearchParams, SearchResponse, SearchSuggestion, SearchUnderstanding, SearchHistoryItem, SaveSearchInput, TrendingTerm, SavedSearch, CreateSavedSearchInput, CreateSavedSearchResult, UpdateSavedSearchInput, RequestOptions } from '../types'
+
+/** A signed-in buyer's saved searches (`search.savedSearches`). Every call needs a session. */
+export class SavedSearchesModule {
+  constructor(private readonly client: APIClient) {}
+
+  /** The buyer's saved searches, newest first, optionally of one market. */
+  async list(params?: { market?: string }, options?: RequestOptions): Promise<{ data: SavedSearch[] }> {
+    return this.client.get<{ data: SavedSearch[] }>('/search/saved', params?.market ? { market: params.market } : undefined, options)
+  }
+
+  /**
+   * Save the words and filters of a results page.
+   *
+   * @throws {APIError} `400 invalid_input` (no words and no filter, an unknown filter),
+   * `404 market_not_found`, `409 saved_search_limit` (30 per market).
+   */
+  async create(input: CreateSavedSearchInput, options?: RequestOptions): Promise<CreateSavedSearchResult> {
+    const { filters, ...rest } = input
+    return this.client.post<CreateSavedSearchResult>('/search/saved', { ...rest, ...(filters ? { filters: withAudienceList(filters) } : {}) }, options)
+  }
+
+  /**
+   * Switch alerts on or off, or mark the search opened.
+   *
+   * @throws {APIError} `404 not_found` (not the buyer's), `400 invalid_input`.
+   */
+  async update(id: string, input: UpdateSavedSearchInput, options?: RequestOptions): Promise<{ data: SavedSearch }> {
+    return this.client.patch<{ data: SavedSearch }>(`/search/saved/${encodeURIComponent(id)}`, input, options)
+  }
+
+  /** Remove a saved search. */
+  async remove(id: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`/search/saved/${encodeURIComponent(id)}`, undefined, options)
+  }
+}
 
 export class SearchModule {
-  constructor(private readonly client: APIClient) {}
+  /** Saved searches of the signed-in buyer. */
+  public readonly savedSearches: SavedSearchesModule
+
+  constructor(private readonly client: APIClient) {
+    this.savedSearches = new SavedSearchesModule(client)
+  }
 
   /**
    * Search: the query is read for categories, brands, models, colours, sizes, conditions, audience

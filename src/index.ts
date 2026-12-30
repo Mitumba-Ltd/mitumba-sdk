@@ -160,7 +160,7 @@ export { OpsCompanionModule, normaliseOpsCode, opsCompanionMessages } from './mo
 export { OAuthModule, isConsentRequired } from './modules/oauth'
 export { ListingsModule, mustUseVariants, notReadyToPublish } from './modules/listings'
 export { MAX_LISTING_TAGS, MAX_LISTING_TAG_LENGTH, normalizeListingTags, type ListingTagsError } from './listing-tags'
-export { SearchModule, understoodChips, type UnderstoodChip } from './modules/search'
+export { SearchModule, SavedSearchesModule, understoodChips, type UnderstoodChip } from './modules/search'
 export { OrdersModule } from './modules/orders'
 export { PayModule } from './modules/pay'
 export { VaziModule } from './modules/vazi'

@@ -235,3 +235,56 @@ export interface SaveSearchInput {
   result_count: number
   first_listing_id?: string
 }
+
+// ── Saved searches ───────────────────────────────────────────────────────────────────────────────
+
+/** The filters a saved search keeps, as the API returns them (`attributes` as `brand:nike,colour:black`, `audience` as a comma list). */
+export interface SavedSearchFilters {
+  category_id?: string
+  city_id?: string
+  min_price?: number
+  max_price?: number
+  condition?: Condition
+  attributes?: string
+  audience?: string
+  size?: string
+  sort?: 'relevance' | 'recency' | 'price_asc' | 'price_desc' | 'sti'
+}
+
+/** A buyer's saved search. */
+export interface SavedSearch {
+  id: string
+  /** The market code the search was saved in. */
+  market: string
+  query: string
+  filters: SavedSearchFilters
+  /** Whether new matches are counted (and, once sent, notified). */
+  alert_on: boolean
+  /** Pieces listed since the buyer last opened the search: 0 with alerts off, at most 99. Refreshed daily. */
+  new_count: number
+  last_seen_at: string
+  matched_at: string | null
+  created_at: string
+}
+
+export interface CreateSavedSearchInput {
+  /** The market code, e.g. from the registry. */
+  market: string
+  /** Up to 100 characters. A search needs words or a filter (a sort alone is not a search). */
+  query?: string
+  filters?: Pick<SearchParams, 'city_id' | 'category_id' | 'min_price' | 'max_price' | 'condition' | 'audience' | 'attributes' | 'size' | 'sort'>
+  /** Default true. */
+  alert_on?: boolean
+}
+
+export interface UpdateSavedSearchInput {
+  alert_on?: boolean
+  /** The buyer opened the search: its `new_count` goes back to 0. */
+  seen?: true
+}
+
+export interface CreateSavedSearchResult {
+  data: SavedSearch
+  /** `already_saved` when the same words and filters (the sort does not count) were saved before; that search is returned. */
+  status: 'saved' | 'already_saved'
+}

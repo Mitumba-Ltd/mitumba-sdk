@@ -298,16 +298,6 @@ export class ListingsModule {
       options
     )
   }
-}
-
-/** Whether an error says a draft is not ready to publish. Its message names what is missing. */
-export function notReadyToPublish(error: unknown): boolean {
-  return error instanceof APIError && error.code === 'not_ready'
-}
-
-/** Whether an error says a piece has several variants, so its price and stock are set per variant. */
-export function mustUseVariants(error: unknown): boolean {
-  return error instanceof APIError && error.code === 'use_variants'
 
   /**
    * Record that the signed-in buyer opened a piece. Never throws for a missing piece (`stored: false`). When the answer's `mode` is
@@ -326,4 +316,14 @@ export function mustUseVariants(error: unknown): boolean {
   async clearRecentlyViewed(options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.delete<{ ok: true }>('/listings/recently-viewed', undefined, options)
   }
+}
+
+/** Whether an error says a draft is not ready to publish. Its message names what is missing. */
+export function notReadyToPublish(error: unknown): boolean {
+  return error instanceof APIError && error.code === 'not_ready'
+}
+
+/** Whether an error says a piece has several variants, so its price and stock are set per variant. */
+export function mustUseVariants(error: unknown): boolean {
+  return error instanceof APIError && error.code === 'use_variants'
 }

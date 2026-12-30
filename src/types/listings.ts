@@ -686,3 +686,42 @@ export interface SuggestCategoryInput {
   /** A listing of the shop that wants the category. */
   listing_id?: string | null
 }
+
+// ── Recently viewed ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Where a buyer's recently viewed row lives, set by the platform: `server` (kept 7 days, on every device) or `device` (the server
+ * stores nothing; keep the row on this device).
+ */
+export type RecentlyViewedMode = 'server' | 'device'
+
+/** A piece in the recently viewed row. */
+export interface RecentlyViewedItem {
+  id: string
+  title: string
+  price: number
+  condition: Condition
+  size: string | null
+  store_id: string | null
+  seller_id: string
+  image_url: string | null
+  media: string[]
+  market_code: string | null
+  market_orderable: boolean
+  /** The last time the buyer opened it. */
+  viewed_at: string
+}
+
+export interface RecentlyViewedList {
+  /** Newest first, at most 20, the last `retention_days` days, pieces still on sale. Always empty in `device` mode. */
+  data: RecentlyViewedItem[]
+  mode: RecentlyViewedMode
+  retention_days: number
+}
+
+export interface RecordViewResult {
+  ok: true
+  /** False in `device` mode, and for a missing or unpublished piece or the buyer's own piece. */
+  stored: boolean
+  mode: RecentlyViewedMode
+}

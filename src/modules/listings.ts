@@ -17,6 +17,8 @@ import type {
   ListingsFeedParams,
   PaginatedResponse,
   PresignImageResponse,
+  RecentlyViewedList,
+  RecordViewResult,
   SellerStorefront,
   SetVariantsInput,
   SuggestCategoryInput,
@@ -295,6 +297,24 @@ export class ListingsModule {
       mode ? { mode } : undefined,
       options
     )
+  }
+
+  /**
+   * Record that the signed-in buyer opened a piece. Never throws for a missing piece (`stored: false`). When the answer's `mode` is
+   * `device`, keep the row on this device instead.
+   */
+  async recordView(listingId: string, options?: RequestOptions): Promise<RecordViewResult> {
+    return this.client.post<RecordViewResult>(`/listings/recently-viewed/${encodeURIComponent(listingId)}`, undefined, options)
+  }
+
+  /** The signed-in buyer's recently viewed pieces, and where the row lives (`mode`). */
+  async getRecentlyViewed(options?: RequestOptions): Promise<RecentlyViewedList> {
+    return this.client.get<RecentlyViewedList>('/listings/recently-viewed', undefined, options)
+  }
+
+  /** Clear the signed-in buyer's recently viewed pieces on the server. */
+  async clearRecentlyViewed(options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>('/listings/recently-viewed', undefined, options)
   }
 }
 

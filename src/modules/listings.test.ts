@@ -320,3 +320,16 @@ describe('recently viewed', () => {
   })
 })
 
+describe('deals', () => {
+  it('reads the deals feed with its filters', async () => {
+    const api = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const module = new ListingsModule(api)
+    const page = { data: [], total: 0, page: 1, page_size: 24, has_more: false, window_days: 14 }
+    const get = vi.spyOn(api, 'get').mockResolvedValue(page)
+    expect(await module.getDeals()).toEqual(page)
+    await module.getDeals({ market: 'XX', category_id: 'sneakers', min_drop: 10, page: 2 })
+    expect(get).toHaveBeenNthCalledWith(1, '/listings/deals', undefined, undefined)
+    expect(get).toHaveBeenNthCalledWith(2, '/listings/deals', { market: 'XX', category_id: 'sneakers', min_drop: 10, page: 2 }, undefined)
+  })
+})
+

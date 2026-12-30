@@ -1,5 +1,15 @@
 # @mitumba/sdk
 
+## 5.109.0
+
+### Minor Changes
+
+- 0ce8bff: Add `listings.getDeals(params?)` (pieces whose price fell in the last 14 days, with `was_price`, `drop_percent` and `dropped_at`) and the `Deal`, `DealsPage` and `DealsParams` types. `WishlistListing` gains `price_at_save`, `current_price`, `drop_percent` and `sold`.
+- 7352116: Add `listings.recordView`, `listings.getRecentlyViewed` and `listings.clearRecentlyViewed`, with `RecentlyViewedItem`, `RecentlyViewedList` and `RecordViewResult`. Every answer carries `mode` (`server` or `device`): in `device` mode the server stores nothing and the app keeps the row on the device.
+- 31c988d: `reviews.list(storeId, params)` takes filters (`rating`, `with_photos`, `topic: 'fit' | 'delivery'`) as well as a page number, and its answer carries `filter_counts` and `filtered_total`. Each `Review` carries `photos` and `topics`. `CreateReviewInput` takes `photos` (up to 5 URLs from `POST /listings/uploads`); a photo that is not the buyer's upload is `400 invalid_photo`.
+- db26793: Add `search.savedSearches.list`, `create`, `update` and `remove`: a signed-in buyer's saved searches (words, filters, alerts on or off, the count of pieces listed since the search was opened). `create` answers `already_saved` for the same words and filters. `404 market_not_found` and `409 saved_search_limit` (30 per market) are the new errors.
+- 29b5b81: Add `stores.getSections(storeId)` and `stores.getSection(storeId, key, page?)`: a shop's items in sections from the category tree (`new`, then its categories, biggest first), with the `StoreSection`, `StoreSections`, `StoreSectionCategory` and `StoreSectionPage` types.
+
 ## 5.108.0
 
 ### Minor Changes

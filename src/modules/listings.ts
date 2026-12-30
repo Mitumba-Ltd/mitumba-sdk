@@ -10,6 +10,8 @@ import type {
   City,
   Condition,
   CreateListingInput,
+  DealsPage,
+  DealsParams,
   Listing,
   ListingImage,
   ListingStatus,
@@ -295,6 +297,15 @@ export class ListingsModule {
       mode ? { mode } : undefined,
       options
     )
+  }
+
+  /**
+   * Pieces on sale whose price fell in the last 14 days, biggest drop first (the Deals page). No session needed.
+   *
+   * @throws {APIError} `400 invalid_input` for a bad parameter.
+   */
+  async getDeals(params?: DealsParams, options?: RequestOptions): Promise<DealsPage> {
+    return this.client.get<DealsPage>('/listings/deals', params as Record<string, string | number | boolean | undefined> | undefined, options)
   }
 }
 

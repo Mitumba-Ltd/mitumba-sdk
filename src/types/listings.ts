@@ -686,3 +686,49 @@ export interface SuggestCategoryInput {
   /** A listing of the shop that wants the category. */
   listing_id?: string | null
 }
+
+// ── Deals: pieces whose price fell ──────────────────────────────────────────────────────────────
+
+export interface DealsParams {
+  /** The market of the piece's shop, two letters. */
+  market?: string
+  /** A category id or slug: its whole branch. */
+  category_id?: string
+  /** The smallest drop to list, in whole percent (1 to 90). Default 5. */
+  min_drop?: number
+  page?: number
+  /** At most 50. Default 24. */
+  page_size?: number
+}
+
+/** A piece whose price fell in the deals window. */
+export interface Deal {
+  id: string
+  title: string
+  price: number
+  condition: Condition
+  size: string | null
+  store_id: string | null
+  seller_id: string
+  image_url: string | null
+  media: string[]
+  market_code: string | null
+  market_orderable: boolean
+  /** The highest price it had before a drop in the window. */
+  was_price: number
+  /** Whole percent `price` is below `was_price`. */
+  drop_percent: number
+  /** When the latest drop happened. */
+  dropped_at: string
+}
+
+export interface DealsPage {
+  /** Biggest drop first. */
+  data: Deal[]
+  total: number
+  page: number
+  page_size: number
+  has_more: boolean
+  /** How many days back a drop counts (14). */
+  window_days: number
+}

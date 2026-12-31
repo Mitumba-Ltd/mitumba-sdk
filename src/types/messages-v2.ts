@@ -793,6 +793,8 @@ export interface BuyerThreadPage extends CursorPage<BuyerThreadItem> {
   counts: StoreThreadCounts
   /** Unread messages and notices across every thread of the buyer. */
   unread_total: number
+  /** The restock quote threads, which are not in `items`: for the pinned Restock row. Absent from an older server. */
+  restock?: { threads: number; unread_threads: number; unread_messages: number }
 }
 
 /** Thread preference patch for one perspective. */

@@ -2,6 +2,7 @@ import type { ShopFigures, StorePermission, StoreRole } from './teams'
 import type { AttributeInput, ListingDetail } from './listings'
 import type { SearchWholesaleHit } from './search'
 import type { CheckoutMoney } from './checkouts'
+import type { BaleQuoteRequestEvent } from './quote-threads'
 
 /** A grade as the first bales API wrote it. Grades are now attribute values (`grade:cream` ... `grade:mixed`). */
 export type BaleGrade = 'Cream' | 'A' | 'B' | 'C'
@@ -885,7 +886,11 @@ export interface BaleQuote {
 
 /** A quote as the buyer reads it on their request. */
 export interface BaleQuoteForBuyer extends BaleQuote {
-  store: { id: string; name: string; slug: string; verified: boolean }
+  /**
+   * `sti_score` is the store's Mitumba trust score (0 to 100; buyers do not review wholesalers), null when it has none;
+   * `county` is where its primary depot ships from, null when no depot says.
+   */
+  store: { id: string; name: string; slug: string; verified: boolean; sti_score: number | null; county: string | null }
   bale_title: string
   /** A link into the existing conversation with the store, e.g. `/inbox?resolve=general&storeId=�`. */
   message_url: string
@@ -928,6 +933,14 @@ export interface BaleQuoteRequest {
   cheapest_quote: BaleQuoteRequestCheapest | null
   /** The first photo of the bale asked about, else of the cheapest quote's bale. Filled on `myQuoteRequests`; null when none. */
   image_url: string | null
+  /** How many of the wholesalers asked have opened the request: a count, never which. Filled on `myQuoteRequests` and `quoteRequest`. */
+  seen_by?: number
+  /** When anything last happened in the request's threads (a message or a line). Filled on `myQuoteRequests` and `quoteRequest`; null before any. */
+  last_activity_at?: string | null
+  /** The newest line in the request's threads, as a plain preview. */
+  last_line?: string | null
+  /** Messages and lines the buyer has not read across the request's threads. */
+  unread_count?: number
 }
 
 /** The cheapest live quote on a request, as the list shows it. */
@@ -948,7 +961,16 @@ export interface BaleQuoteRequestCheapest {
 export interface BaleQuoteRequestDetail extends Omit<BaleQuoteRequest, 'quotes'> {
   /** Cheapest first. Replaced quotes are left out. */
   quotes: BaleQuoteForBuyer[]
-  wholesalers: Array<{ store_id: string; name: string; status: BaleQuoteTargetStatus; decline_note: string | null; message_url: string }>
+  wholesalers: Array<{
+    store_id: string; name: string; status: BaleQuoteTargetStatus; decline_note: string | null; message_url: string
+    /** The request's thread with this store (`wholesale.getRequestThread`); null for a request sent before threads. */
+    thread_id: string | null
+    last_activity_at: string | null
+    last_line: string | null
+    unread_count: number
+  }>
+  /** What happened on the request, oldest first: quotes sent, replaced, declined or expired, the request ending, the order placed. */
+  events: BaleQuoteRequestEvent[]
 }
 
 /**
@@ -1001,6 +1023,13 @@ export interface StoreBaleQuoteRequest extends Omit<BaleQuoteRequest, 'targets' 
   my_quote: BaleQuote | null
   /** Whether the store can still quote or decline. */
   can_answer: boolean
+  /** The store's thread with the buyer on this request; null for a request sent before threads. */
+  thread_id: string | null
+  last_activity_at: string | null
+  /** The newest line in the thread, as a plain preview. */
+  last_line: string | null
+  /** Messages and lines the store has not read in the thread. */
+  unread_count: number
 }
 
 export interface StoreBaleQuoteRequestsParams {

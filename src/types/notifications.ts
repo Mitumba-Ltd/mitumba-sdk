@@ -138,7 +138,17 @@ export interface QuietHours {
   end: string
   /** IANA time zone, e.g. `Africa/Nairobi`. */
   timeZone: string
+  /**
+   * The days the window applies to, named by the day it starts on (a Saturday 21:00 to 07:00 window runs into Sunday
+   * morning). Absent or empty: every day. `Weekends` is `['sat', 'sun']`.
+   */
+  days?: QuietDay[]
 }
+
+export type QuietDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+
+/** Outside channels that have a master switch. */
+export type NotificationSwitchChannel = Exclude<NotificationChannel, 'in_app'>
 
 export interface NotificationPreferenceCategory {
   id: NotificationCategory
@@ -157,6 +167,8 @@ export interface NotificationPreferences {
   /** Whether each channel can reach the caller right now. */
   channels: Array<{ channel: NotificationChannel; available: boolean }>
   quietHours: QuietHours
+  /** The master switch of each outside channel. `false` stops that channel for every event the caller may turn off, whatever the category cells say; the cells are not changed. All `true` until switched. */
+  channelEnabled: Record<NotificationSwitchChannel, boolean>
   mutedFlashKinds: MutableFlashKind[]
   /** Channels the caller has opted in to marketing on. */
   marketingConsent: NotificationChannel[]
@@ -174,6 +186,8 @@ export interface PreferenceCellChange {
 /** At least one field. */
 export interface PreferenceSettingsChange {
   quietHours?: QuietHours
+  /** Only the channels named change. */
+  channelEnabled?: Partial<Record<NotificationSwitchChannel, boolean>>
   mutedFlashKinds?: MutableFlashKind[]
 }
 

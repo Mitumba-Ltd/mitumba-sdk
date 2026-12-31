@@ -138,6 +138,16 @@ describe('ListingsModule', () => {
     })
   })
 
+  describe('getStatuses', () => {
+    it('calls GET /v1/public/listings/status with the ids joined by commas', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [{ id: 'a', state: 'sold' }] })
+      const ids = ['0'.repeat(32), 'f'.repeat(32)]
+      expect(await listingsModule.getStatuses(ids)).toEqual({ data: [{ id: 'a', state: 'sold' }] })
+      expect(apiClient.get).toHaveBeenCalledWith('/v1/public/listings/status', { ids: `${ids[0]},${ids[1]}` }, undefined)
+      expect(ListingsModule.STATUS_MAX_IDS).toBe(50)
+    })
+  })
+
   describe('brands and the New page filters', () => {
     it('reads the brands index, with the market and letter when given', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], letters: [], total: 0 })

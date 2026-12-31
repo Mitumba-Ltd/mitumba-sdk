@@ -872,3 +872,11 @@ export interface DealsPage {
   /** How many days back a drop counts (14). */
   window_days: number
 }
+
+/** Whether a listing is on sale: `available`, `sold`, or `unavailable` (unknown, a draft, removed, or not shown publicly). */
+export type ListingSaleState = 'available' | 'sold' | 'unavailable'
+
+/** The states of the listings asked about, in the order asked, without repeats. */
+export interface ListingStatusList {
+  data: Array<{ id: string; state: ListingSaleState }>
+}

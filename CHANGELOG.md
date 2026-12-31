@@ -1,5 +1,14 @@
 # @mitumba/sdk
 
+## 5.111.0
+
+### Minor Changes
+
+- 6c93ad5: Add `documents.getLink(documentId)` (a short-lived address of a private dispute evidence photo that an image view can load without a sign-in header) and the `DocumentLink` type.
+- cfa623f: Add `listings.removeImage(listingId, imageId)` and `listings.reorderImages(listingId, imageIds)` for the photos of a saved piece, with the `ListingImageOrder` type. `listings.getById` and `get` now return `ListingWithImages`, which adds optional `views_7d` and `saves_7d` for the seller and the shop's team.
+- 436ab05: Add the request threads of a restock quote request: `wholesale.listRequestThreads`, `getRequestThread`, `listRequestMessages`, `sendRequestMessage` (with an idempotency key, and `bale_id` to ask about a bale) and `markRequestThreadRead`, for the buyer or, with `wholesale_store_id`, for a wholesale store, with the `QuoteThread*` types. A thread's lines carry quote cards (`quote`), system lines (`event_type`, `event_payload`) and bale cards. `BaleQuoteRequest` gains `seen_by`, `last_activity_at`, `last_line` and `unread_count`; `BaleQuoteRequestDetail` gains `events` and a thread, last line and unread count per wholesaler; each quote's store carries `sti_score` and `county`; `StoreBaleQuoteRequest` gains `thread_id`, `last_activity_at`, `last_line` and `unread_count`; `BuyerThreadPage` gains `restock`.
+- 03e3246: Add `listings.getSoldPrices({ category_id, condition?, days? })` (what similar pieces sold for: `low`, `median`, `high` and `sample_size`) and the `SoldPrices` and `SoldPricesParams` types.
+
 ## 5.110.0
 
 ### Minor Changes

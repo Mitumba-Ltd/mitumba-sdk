@@ -1,5 +1,8 @@
 name: CI
 
+# This is a public repository: GitHub-hosted minutes are free and it never moves to a self-hosted runner,
+# so the pull request run is only made lighter. The push run on main stays: it is the last check before
+# the Version Packages merge publishes (publish.yml builds but does not test).
 on:
   push:
     branches:
@@ -7,9 +10,23 @@ on:
   pull_request:
     branches:
       - main
+    # A draft is not checked; marking it ready runs the checks.
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Documentation-only and changeset-only pull requests change nothing that is typechecked or tested.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!examples/**'
+
+# A newer push to a pull request cancels the older run. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7

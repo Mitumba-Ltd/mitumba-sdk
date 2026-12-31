@@ -59,6 +59,7 @@ export interface PaginatedResponse<T> {
 
 export * from './types/auth'
 export * from './types/listings'
+export * from './types/quote-threads'
 export * from './types/search'
 export * from './types/orders'
 export * from './types/pay'

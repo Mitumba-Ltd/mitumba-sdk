@@ -14,6 +14,10 @@ export type QuoteThreadEventType =
   | 'request.expired'
   | 'request.closed'
   | 'thread.linked'
+  | 'counter.offered'
+  | 'counter.accepted'
+  | 'counter.declined'
+  | 'counter.expired'
   | (string & {})
 
 /** A quote as its card shows it, with the state it is in now (a live quote past its time reads as expired). */
@@ -62,7 +66,33 @@ export interface QuoteThreadMessage {
   event_type: QuoteThreadEventType | null
   /** For a system line: the facts (amounts, dates, a decline's note, the order's thread). */
   event_payload: Record<string, unknown> | null
+  /**
+   * On a `counter.*` line: the counter-offer as it stands now, so the card knows whether it can still be answered. Absent
+   * from a server older than counter-offers.
+   */
+  counter?: BaleQuoteCounterCard | null
 }
+
+/** A counter-offer as a thread line shows it (`QuoteThreadMessage.counter`). */
+export interface BaleQuoteCounterCard {
+  id: string
+  side: 'buyer' | 'store'
+  quote_id: string
+  /** Per bale, in the market's currency units (the unit of a listing's price). */
+  unit_price: number
+  total_price: number
+  note: string | null
+  status: BaleQuoteCounterStatus
+  expires_at: string
+  /** The live quote an accepted counter became. */
+  result_quote_id: string | null
+}
+
+/**
+ * Where a counter-offer stands. `countered`: the wholesaler answered the buyer's with its own. `expired`: its 24 hours
+ * passed. `closed`: its quote is no longer live or the request ended, so nobody can answer it.
+ */
+export type BaleQuoteCounterStatus = 'open' | 'accepted' | 'declined' | 'countered' | 'expired' | 'closed'
 
 export interface QuoteThread {
   id: string

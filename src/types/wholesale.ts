@@ -2,7 +2,7 @@ import type { ShopFigures, StorePermission, StoreRole } from './teams'
 import type { AttributeInput, ListingDetail } from './listings'
 import type { SearchWholesaleHit } from './search'
 import type { CheckoutMoney } from './checkouts'
-import type { BaleQuoteRequestEvent } from './quote-threads'
+import type { BaleQuoteCounterStatus, BaleQuoteRequestEvent } from './quote-threads'
 
 /** A grade as the first bales API wrote it. Grades are now attribute values (`grade:cream` ... `grade:mixed`). */
 export type BaleGrade = 'Cream' | 'A' | 'B' | 'C'
@@ -910,6 +910,50 @@ export interface BaleQuoteForBuyer extends BaleQuote {
   bale_title: string
   /** A link into the existing conversation with the store, e.g. `/inbox?resolve=general&storeId=�`. */
   message_url: string
+  /** The counter-offers with this wholesaler, oldest first. Absent from a server older than counter-offers. */
+  counters?: BaleQuoteCounter[]
+  /** Whether the buyer may still counter this quote: it is live and the buyer has not countered this wholesaler. */
+  can_counter?: boolean
+  /** Whether the buyer's counter waits for the wholesaler. */
+  counter_to_answer?: boolean
+}
+
+/**
+ * A counter-offer on a quote. One per side (buyer and wholesaler), per request and wholesaler, each open 24 hours. The
+ * buyer counters below the quote; the wholesaler accepts, declines or answers once with a price between the two.
+ */
+export interface BaleQuoteCounter {
+  id: string
+  request_id: string
+  store_id: string
+  /** The quote it answers. */
+  quote_id: string
+  side: 'buyer' | 'store'
+  /** Per bale, in the market's currency units (the unit of a listing's price). */
+  unit_price: number
+  /** unit_price times the quote's quantity. */
+  total_price: number
+  unit_minor: number
+  currency: string
+  note: string | null
+  status: BaleQuoteCounterStatus
+  expires_at: string
+  created_at: string
+  responded_at: string | null
+  /** The live quote an accepted counter became. */
+  result_quote_id: string | null
+}
+
+/** What a counter-offer takes: a price per bale in the market's currency units, and a line the other side reads. */
+export interface BaleQuoteCounterInput {
+  unit_price: number
+  note?: string
+}
+
+/** An accepted counter-offer, and the live quote it became: order from it with `createBaleOrder({ quote_id })`. */
+export interface AcceptedBaleQuoteCounter {
+  counter: BaleQuoteCounter
+  quote: { id: string; qty: number; unit_price: number; total_price: number; unit_minor: number; currency: string; valid_until: string }
 }
 
 /** A request for quotes. */
@@ -1046,6 +1090,10 @@ export interface StoreBaleQuoteRequest extends Omit<BaleQuoteRequest, 'targets' 
   last_line: string | null
   /** Messages and lines the store has not read in the thread. */
   unread_count: number
+  /** The counter-offers on this request with the store, oldest first. Absent from a server older than counter-offers. */
+  counters?: BaleQuoteCounter[]
+  /** Whether a buyer's counter-offer waits for the store. */
+  counter_to_answer?: boolean
 }
 
 export interface StoreBaleQuoteRequestsParams {

@@ -1,5 +1,15 @@
 # @mitumba/sdk
 
+## 5.115.0
+
+### Minor Changes
+
+- dff7fcf: Cart lines carry their market: `CartItem.market_code`, `currency_code` and `market_orderable`. `cartGroupsByMarket(items)` groups a cart into one group per market, each with the `listing_ids` to pass to `checkouts.create` (one checkout per market).
+- 2a9a607: Add counter-offers on restock quotes, one per side, each open 24 hours: `wholesale.counterQuote`, `acceptCounter` and `declineCounter` for the buyer; `acceptBuyerCounter`, `declineBuyerCounter` and `counterBuyerCounter` for the wholesale store. New types `BaleQuoteCounter`, `BaleQuoteCounterInput`, `AcceptedBaleQuoteCounter`, `BaleQuoteCounterCard` and `BaleQuoteCounterStatus`. The request reads carry `counters`, `can_counter` and `counter_to_answer`; a `counter.*` thread line carries `counter`; `QuoteThreadEventType` gains `counter.offered`, `counter.accepted`, `counter.declined` and `counter.expired`.
+- 82e703f: Per-shop follow settings: `stores.getFollowSettings(storeId)` and `stores.updateFollowSettings(storeId, { new_pieces?, price_drops?, shop_news? })` with the `FollowSettings` type. `stores.getFollowing` rows carry `new_count` and `follow_settings`, and take `peek` to read the counts without resetting them; `getBySlug` carries `follow_settings` for a follower.
+- f55e2b8: Search: `search.suggest` takes `{ q, market }` and returns `shop` suggestions (with `city`, `listing_count`, `logo_url`) of that market, and a `listing_count` on each category; `SearchResponse` gains `close_matches` and `did_you_mean` on an empty first page; `Collection` gains `listing_count` in `search.collections`.
+- 28d0650: Add `listings.getSizeGuide({ audience? })`: the public size guide, typical body measurements by audience in cm and label conversions between size systems, with the `SizeGuide`, `SizeGuideMeasurements`, `SizeGuideConversion` and `SizeGuideAudience` types.
+
 ## 5.114.0
 
 ### Minor Changes

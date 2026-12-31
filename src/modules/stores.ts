@@ -23,6 +23,7 @@ import type {
   ReceivedStoreInvitation,
   RequestOptions,
   SectionCounts,
+  ShopOverview,
   SellerVerification,
   ShopKind,
   RequestStoreLimitInput,
@@ -196,6 +197,17 @@ export class StoresModule {
    */
   async getSectionCounts(kind: ShopKind, storeId: string, options?: RequestOptions): Promise<SectionCounts> {
     return this.client.get<SectionCounts>(`/listings/shops/${kind}/${encodeURIComponent(storeId)}/counts`, undefined, options)
+  }
+
+  /**
+   * The Overview of one shop in one cheap read: sales and views of this week and this month against the same stretch before,
+   * the last seven days as a series, whether the caller is on the team without owning the shop, and how many people are on it.
+   * A figure the caller's role may not read is null (see `ShopOverview`). The answer may be reused for 15 seconds.
+   *
+   * Errors: 400 invalid_input (another kind); 404 not_found (a shop the caller does not work in).
+   */
+  async getOverview(kind: ShopKind, storeId: string, options?: RequestOptions): Promise<ShopOverview> {
+    return this.client.get<ShopOverview>(`/listings/shops/${kind}/${encodeURIComponent(storeId)}/overview`, undefined, options)
   }
 
   /**

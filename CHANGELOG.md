@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.114.0
+
+### Minor Changes
+
+- e2ab5c1: Add `sdk.stepUp.confirm(actionId)`: opens the app's step-up sheet now for a session-tier change that is not itself a request to the server (for example turning on the app lock). The grant is kept in memory for the session requests that follow; closing the sheet rejects with `StepUpCancelledError`.
+
 ## 5.113.0
 
 ### Minor Changes

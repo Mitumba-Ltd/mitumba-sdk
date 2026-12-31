@@ -264,9 +264,39 @@ export interface ListingsFeedParams {
   audience?: Audience | readonly Audience[]
   /** Attribute filters by value slug: `{ brand: 'nike', colour: ['black', 'white'] }`. */
   attributes?: AttributeFilters
-  sort?: 'recency' | 'price_asc' | 'price_desc'
+  /** `newest` is strictly newest first (by `created_at`), with no ordering by shop trust: the New page. */
+  sort?: 'recency' | 'newest' | 'price_asc' | 'price_desc'
+  /** Only the pieces of this market (a market code, e.g. from `markets.list`). */
+  market?: string
+  /** Only pieces listed at or after this moment (an ISO date or time). */
+  since?: string
+  /** Only pieces listed before this moment (an ISO date or time), so `since` and `until` bound a day. */
+  until?: string
+  /** Only pieces in this size label, or any of these, matched without regard to case (`['S', 'M']`; at most 12). */
+  size?: string | readonly string[]
   page?: number
   page_size?: number
+}
+
+/** One brand of the brands index. */
+export interface BrandIndexEntry {
+  slug: string
+  label: string
+  /** Pieces of the brand on sale now (in the market, when one was asked for). */
+  count: number
+}
+
+export interface BrandIndex {
+  data: BrandIndexEntry[]
+  /** The index letters that have a brand in the market (`#` for a name that starts with anything else), whichever letter is open. */
+  letters: string[]
+  total: number
+}
+
+export interface BrandIndexParams {
+  market?: string
+  /** One letter `A` to `Z`, or `#` for the rest. */
+  letter?: string
 }
 
 /** How big a piece is once packed. Sets the delivery price band. */

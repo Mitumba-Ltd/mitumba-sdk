@@ -138,6 +138,34 @@ describe('ListingsModule', () => {
     })
   })
 
+  describe('brands and the New page filters', () => {
+    it('reads the brands index, with the market and letter when given', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], letters: [], total: 0 })
+      await listingsModule.getBrands({ market: 'KE', letter: 'N' })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/brands', { market: 'KE', letter: 'N' }, undefined)
+      await listingsModule.getBrands()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/brands', undefined, undefined)
+    })
+
+    it('reads the pieces of a brand as the feed with the brand filter, keeping the other filters', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], total: 0, page: 1, page_size: 20, has_more: false })
+      await listingsModule.getByBrand('nike', { market: 'KE', sort: 'newest', page: 2 })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/feed', { market: 'KE', sort: 'newest', page: 2, attributes: 'brand:nike' }, undefined)
+      await listingsModule.getByBrand('nike')
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/feed', { attributes: 'brand:nike' }, undefined)
+    })
+
+    it('sends sizes joined by commas, and since and until as they are', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], total: 0, page: 1, page_size: 20, has_more: false })
+      await listingsModule.getFeed({ size: ['S', 'M'], since: '2026-12-20', until: '2026-12-21', sort: 'newest' })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/feed', { size: 'S,M', since: '2026-12-20', until: '2026-12-21', sort: 'newest' }, undefined)
+      await listingsModule.getFeed({ size: 'L' })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/feed', { size: 'L' }, undefined)
+      await listingsModule.getFeed({ size: [] })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/feed', {}, undefined)
+    })
+  })
+
   describe('getSizeChartTemplate', () => {
     it('reads the template for a size system', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ system_id: 'eu-shoes', unit: 'cm', columns: ['Foot length'], rows: [] })

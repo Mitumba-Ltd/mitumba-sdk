@@ -277,3 +277,52 @@ export interface StoreSectionPage {
   page_size: number
   has_more: boolean
 }
+
+/** One shop of the directory (`stores.list`): what a shop card shows. */
+export interface ShopDirectoryEntry {
+  id: string
+  name: string
+  slug: string
+  tagline: string | null
+  logo_url: string | null
+  is_verified: boolean
+  market_code: string
+  created_at: string
+  city_id: string | null
+  city_name: string | null
+  /** The shop's trust score (STI), or null when it has none yet. */
+  sti_score: number | null
+  /** Pieces on sale now. */
+  listing_count: number
+  follower_count: number
+}
+
+/** A city with shops in the market, for the directory's city chips. */
+export interface ShopDirectoryCity {
+  id: string
+  name: string
+  /** Shops of the market in that city, before the search and the city choice narrow the list. */
+  count: number
+}
+
+export interface ShopDirectoryParams {
+  /** Only the shops of this market (a market code). */
+  market?: string
+  /** Shops whose name or slug contains this text, without regard to case. */
+  q?: string
+  /** Only the shops in this city (a city id from `ShopDirectoryCity`). */
+  city?: string
+  /** `top_rated` (the default: trust score, then followers) or `newest`. */
+  sort?: 'top_rated' | 'newest'
+  page?: number
+  page_size?: number
+}
+
+export interface ShopDirectoryPage {
+  data: ShopDirectoryEntry[]
+  cities: ShopDirectoryCity[]
+  total: number
+  page: number
+  page_size: number
+  has_more: boolean
+}

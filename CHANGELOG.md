@@ -1,5 +1,12 @@
 # @mitumba/sdk
 
+## 5.112.0
+
+### Minor Changes
+
+- 3ff4f32: Add `wholesale.setOrderCollection(orderId, { starts_at, ends_at })` and `wholesale.clearOrderCollection(orderId)`: when a bale order is collected from the depot. `BaleOrder.collection` (`BaleOrderCollection | null`) carries the slot on the buyer's and the store's order reads.
+- ac87aca: Add `stores.getOverview(kind, storeId)`: the Overview of a shop in one read (sales and views of this week and this month against the same stretch before, the last seven days as a series, `is_team_member`, `can_see_money` and `team_count`), with the `ShopOverview` and `OverviewFigure` types. A figure the role may not read is null instead of a 403.
+
 ## 5.111.0
 
 ### Minor Changes

@@ -45,7 +45,7 @@ export interface SoldPricesParams {
 }
 
 /** A listing as `listings.getById` returns it: the piece and its photos in display order. */
-export interface ListingDetail extends Listing {
+export interface ListingWithImages extends Listing {
   images: ListingImage[]
   /** Views in the last 7 days. Only when the reader is the seller or on the shop's team that reads stock. */
   views_7d?: number

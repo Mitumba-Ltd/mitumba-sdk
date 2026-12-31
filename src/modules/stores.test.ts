@@ -11,6 +11,16 @@ describe('StoresModule', () => {
     storesModule = new StoresModule(apiClient)
   })
 
+  describe('list', () => {
+    it('calls GET /listings/stores with the directory params', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], cities: [], total: 0, page: 1, page_size: 20, has_more: false })
+      await storesModule.list({ market: 'KE', q: 'thrift', city: 'nairobi', sort: 'newest', page: 2 })
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/stores', { market: 'KE', q: 'thrift', city: 'nairobi', sort: 'newest', page: 2 }, undefined)
+      await storesModule.list()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores', undefined, undefined)
+    })
+  })
+
   describe('getBySlug', () => {
     it('calls GET /listings/stores/:slug', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({})

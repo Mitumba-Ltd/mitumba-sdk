@@ -1,6 +1,8 @@
 import { APIClient, APIError } from '../client'
 import { auditQuery } from './store-audit'
 import type {
+  ShopDirectoryPage,
+  ShopDirectoryParams,
   FollowSettings,
   BulkUpdateListingsInput,
   BulkUpdateListingsResult,
@@ -116,6 +118,14 @@ export class StoresModule {
 
   constructor(private readonly client: APIClient) {
     this.savedReplies = new SavedRepliesModule(client)
+  }
+
+  /**
+   * The shop directory: shops of a market, with a name search, a city filter, a sort and paging. Public. The answer also carries
+   * the market's cities with their shop counts, for city chips.
+   */
+  async list(params?: ShopDirectoryParams, options?: RequestOptions): Promise<ShopDirectoryPage> {
+    return this.client.get<ShopDirectoryPage>('/listings/stores', params as unknown as Record<string, string | number | undefined>, options)
   }
 
   /**

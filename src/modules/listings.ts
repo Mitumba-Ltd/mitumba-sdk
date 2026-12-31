@@ -1,6 +1,9 @@
 import { APIClient, APIError } from '../client'
 import { withAudienceList } from './categories'
+
 import type {
+  BrandIndex,
+  BrandIndexParams,
   SizeGuide,
   SizeGuideAudience,
   Audience,
@@ -37,6 +40,13 @@ import type {
   RequestOptions,
 } from '../types'
 
+
+/** Feed query params with the list values sent as one comma-joined value each. */
+function withFeedLists(params: ListingsFeedParams): Record<string, unknown> {
+  const { size, ...rest } = withAudienceList(params)
+  const sizes = size === undefined ? undefined : typeof size === 'string' ? size : size.join(',')
+  return { ...rest, ...(sizes ? { size: sizes } : {}) }
+}
 export class ListingsModule {
   constructor(private readonly client: APIClient) {}
 
@@ -67,9 +77,22 @@ export class ListingsModule {
     // APIClient handles converting params to string|number|boolean properly
     return this.client.get<PaginatedResponse<Listing>>(
       '/listings/feed', 
-      (params ? withAudienceList(params) : params) as unknown as Record<string, string | number | boolean | undefined>,
+      (params ? withFeedLists(params) : params) as unknown as Record<string, string | number | boolean | undefined>,
       options
     )
+  }
+
+  /**
+   * The brands that have pieces on sale, by name with a count each, and the index letters. Public. `letter` narrows the list to
+   * one letter (`#` for names that start with anything else); `letters` still lists every letter that has a brand.
+   */
+  async getBrands(params?: BrandIndexParams, options?: RequestOptions): Promise<BrandIndex> {
+    return this.client.get<BrandIndex>('/listings/brands', params as unknown as Record<string, string | undefined>, options)
+  }
+
+  /** The pieces of one brand (by its slug from `getBrands`): the feed with the brand filter set, with the same other filters and paging. */
+  async getByBrand(slug: string, params?: Omit<ListingsFeedParams, 'attributes'>, options?: RequestOptions): Promise<PaginatedResponse<Listing>> {
+    return this.getFeed({ ...params, attributes: { brand: slug } }, options)
   }
 
   /**

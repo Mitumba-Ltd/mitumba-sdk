@@ -13,7 +13,8 @@ import type {
   DealsPage,
   DealsParams,
   Listing,
-  ListingImage,
+  ListingDetail,
+  ListingImageOrder,
   ListingStatus,
   ListingVariants,
   ListingsFeedParams,
@@ -68,10 +69,11 @@ export class ListingsModule {
   }
 
   /**
-   * Get full details of a single listing, including its images.
+   * Get full details of a single listing, including its images. The seller and the shop's team that reads stock
+   * also get `views_7d` and `saves_7d`.
    */
-  async getById(id: string, options?: RequestOptions): Promise<Listing & { images: ListingImage[] }> {
-    return this.client.get<Listing & { images: ListingImage[] }>(`/listings/${id}`, undefined, options)
+  async getById(id: string, options?: RequestOptions): Promise<ListingDetail> {
+    return this.client.get<ListingDetail>(`/listings/${id}`, undefined, options)
   }
 
   /**
@@ -202,6 +204,27 @@ export class ListingsModule {
   }
 
   /**
+   * Remove one photo of a saved piece. The photos after it close up, so the first stays the cover.
+   *
+   * @throws {APIError} `404 not_found`, `409 last_photo` (a live piece keeps one photo), `400 listing_immutable`
+   * (sold or removed), `403` (not the shop's team).
+   */
+  async removeImage(listingId: string, imageId: string, options?: RequestOptions): Promise<ListingImageOrder> {
+    return this.client.delete<ListingImageOrder>(`/listings/${encodeURIComponent(listingId)}/images/${encodeURIComponent(imageId)}`, undefined, options)
+  }
+
+  /**
+   * Put the photos of a saved piece in a new order. `imageIds` lists every photo of the piece once, the cover first.
+   * The photos keep their addresses; only their places change.
+   *
+   * @throws {APIError} `409 photos_changed` (the list is not the piece's current photos: reload and retry),
+   * `400 invalid_input`, `400 listing_immutable`, `403`.
+   */
+  async reorderImages(listingId: string, imageIds: string[], options?: RequestOptions): Promise<ListingImageOrder> {
+    return this.client.put<ListingImageOrder>(`/listings/${encodeURIComponent(listingId)}/images/order`, { image_ids: imageIds }, options)
+  }
+
+  /**
    * Upload an image file directly for a listing.
    * Uses multipart/form-data.
    */
@@ -275,7 +298,7 @@ export class ListingsModule {
   /**
    * Get a single listing by ID (alias for getById).
    */
-  async get(id: string, options?: RequestOptions): Promise<Listing & { images: ListingImage[] }> {
+  async get(id: string, options?: RequestOptions): Promise<ListingDetail> {
     return this.getById(id, options)
   }
 

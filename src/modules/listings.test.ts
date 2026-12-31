@@ -221,6 +221,21 @@ describe('ListingsModule', () => {
     })
   })
 
+  describe('removeImage and reorderImages', () => {
+    it('removes a photo with DELETE /listings/:id/images/:imageId', async () => {
+      const answer = { ok: true, images: [{ id: 'i2', position: 0, url: 'https://cdn.test/1.webp' }] }
+      vi.spyOn(apiClient, 'delete').mockResolvedValue(answer)
+      await expect(listingsModule.removeImage('l 1', 'i/1')).resolves.toBe(answer)
+      expect(apiClient.delete).toHaveBeenCalledWith('/listings/l%201/images/i%2F1', undefined, undefined)
+    })
+
+    it('puts the photos in order with PUT /listings/:id/images/order', async () => {
+      vi.spyOn(apiClient, 'put').mockResolvedValue({ ok: true, images: [] })
+      await listingsModule.reorderImages('l1', ['b', 'a'])
+      expect(apiClient.put).toHaveBeenCalledWith('/listings/l1/images/order', { image_ids: ['b', 'a'] }, undefined)
+    })
+  })
+
   describe('uploadImage', () => {
     it('calls POST /listings/:id/images/upload with FormData', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue({ r2_key: 'key', image_id: 'img_1', url: 'https://cdn.mitumba.stanl.ink/key' })

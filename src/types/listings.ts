@@ -18,6 +18,21 @@ export interface ListingImage {
   created_at: string
 }
 
+/** A listing as `listings.getById` returns it: the piece and its photos in display order. */
+export interface ListingDetail extends Listing {
+  images: ListingImage[]
+  /** Views in the last 7 days. Only when the reader is the seller or on the shop's team that reads stock. */
+  views_7d?: number
+  /** Saves to a wishlist in the last 7 days. Same readers as `views_7d`. */
+  saves_7d?: number
+}
+
+/** The photos of a piece after `removeImage` or `reorderImages`, in display order (the first is the cover). */
+export interface ListingImageOrder {
+  ok: true
+  images: Array<{ id: string; position: number; url: string }>
+}
+
 export interface SellerProfile {
   id: string
   sti_score: number

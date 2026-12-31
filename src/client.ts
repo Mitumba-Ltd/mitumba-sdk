@@ -360,6 +360,23 @@ export class APIClient {
     this.stepUpPending.clear()
   }
 
+  /**
+   * Asks the person to confirm it is them now, before a change that is not a request to the server (turning on the app lock).
+   * Only for a `session` action: the grant is kept in memory and serves the session-tier requests that follow. Rejects with
+   * `StepUpCancelledError` when the sheet is closed, and with an error when no handler is installed or the action needs a request.
+   */
+  public async confirmStepUp(actionId: string, signal?: AbortSignal): Promise<StepUpGrant> {
+    if (!this.stepUpHandler) throw new Error('No step-up handler is installed.')
+    const kept = this.sessionStepUpGrant
+    if (kept && kept.action_id === actionId && Date.parse(kept.expires_at) > Date.now() + 2000) return kept
+    const answer = await this.get<StepUpMethods>('/auth/step-up/methods', { action_id: actionId }, { stepUp: false, ...(signal ? { signal } : {}) })
+    if (answer.tier !== 'session') throw new Error('confirm() is for session-tier actions: the request carries what is being confirmed.')
+    return this.earnStepUp({
+      action_id: actionId, tier: 'session', max_age_seconds: 300, single_use: false, binding: 'session', request_hash: null, methods: answer.methods,
+      summary: 'Confirm it\u2019s you',
+    }, signal)
+  }
+
   /** A grant from the app's sheet. Concurrent asks for the same action and request share one sheet. */
   private earnStepUp(requirement: StepUpRequirement, signal?: AbortSignal): Promise<StepUpGrant> {
     const key = `${requirement.action_id}|${requirement.request_hash ?? ''}`

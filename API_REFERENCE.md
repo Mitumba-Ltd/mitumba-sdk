@@ -54,6 +54,7 @@ await sdk.stores.addPayoutDestination(shopId, input)   // opens the sheet, then 
 - Cancelling rejects with `StepUpCancelledError` (`isStepUpCancelled`). Concurrent identical requests share one sheet.
 - `requirement.tier`: `session` (any request, until the grant expires), `fresh` (the same request, a few times, 60 seconds), `critical` (the same request, once, 60 seconds).
 - Grants are held in memory only. Never put one in a URL, a cookie or storage.
+- `sdk.stepUp.confirm(actionId)` opens the sheet now for a session-tier change that is not itself a request (turning on the app lock) and keeps the grant in memory.
 - `sdk.stepUp.methods(actionId)`, `.start({ action_id, request_hash, method })`, `.verify({ challenge_id, code | credential })`, `.revoke()`, `.clear()`, `stepUpRequirementOf(error)`.
 - Errors from `verify`: `401 invalid_code | passkey_unverified` (with `attempts_left`), `400 expired`, `429 step_up_locked` (with `retry_after`).
 

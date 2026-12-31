@@ -4,7 +4,7 @@ import type {
   WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
   CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, MyBalesSort, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
-  BaleOrder, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
+  BaleOrder, BaleOrderCollection, BaleOrderCollectionInput, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage, StoreAuditParams, StoreAuditAction,
   BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerms, BaleQuote, CreateBaleQuoteRequestInput, StoreBaleQuoteRequest,
@@ -383,6 +383,22 @@ export class WholesaleModule {
    */
   async transitionBaleOrder(id: string, action: BaleOrderAction, options?: RequestOptions): Promise<{ ok: true; status: BaleOrderStatus }> {
     return this.client.post<{ ok: true; status: BaleOrderStatus }>(`/listings/bale-orders/${id}/transition`, { action }, options)
+  }
+
+  /**
+   * Set or change when a bale order is collected from the depot (the store's team, `store:orders.fulfil`). One slot per
+   * order: a second call replaces it. Only while the order is paid or confirmed.
+   *
+   * Errors: 400 invalid_input, invalid_slot (shorter than 15 minutes or longer than 12 hours), slot_in_past,
+   * slot_too_far (more than 30 days ahead); 403 store_forbidden; 404 not_found; 409 order_not_collectable.
+   */
+  async setOrderCollection(orderId: string, input: BaleOrderCollectionInput, options?: RequestOptions): Promise<{ order_id: string; collection: BaleOrderCollection }> {
+    return this.client.put<{ order_id: string; collection: BaleOrderCollection }>(`/listings/wholesale/orders/${encodeURIComponent(orderId)}/collection`, input, options)
+  }
+
+  /** Clear the collection slot of a bale order. Same permission and errors as `setOrderCollection`. */
+  async clearOrderCollection(orderId: string, options?: RequestOptions): Promise<{ order_id: string; collection: null }> {
+    return this.client.delete<{ order_id: string; collection: null }>(`/listings/wholesale/orders/${encodeURIComponent(orderId)}/collection`, undefined, options)
   }
 
   // ── Bale cart and checkout ──

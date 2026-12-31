@@ -573,6 +573,8 @@ export interface BaleOrder {
   buyer_name: string | null
   store_name: string | null
   created_at: string
+  /** When the bales are collected from the depot (the buyer for pickup, the carrier for courier); null until the store sets it; absent from a worker older than the slots. */
+  collection?: BaleOrderCollection | null
   /**
    * What the store is paid, in whole KES, from the fees frozen with the order: the bales less the
    * commission and its VAT. Sent only to the store's team (`store:orders.read`), never to the buyer.
@@ -590,6 +592,20 @@ export interface BaleOrder {
   depot?: BaleOrderDepot | null
   /** What a parcel tag is printed from. Store views of one order only. */
   tags?: BaleOrderTags
+}
+
+/** A collection slot the store set on a bale order (`wholesale.setOrderCollection`). ISO 8601 date-times. */
+export interface BaleOrderCollection {
+  starts_at: string
+  ends_at: string
+  /** When the store last set it. */
+  set_at: string
+}
+
+/** What `setOrderCollection` takes: ISO 8601 date-times with an offset. 15 minutes to 12 hours long, within 30 days. */
+export interface BaleOrderCollectionInput {
+  starts_at: string
+  ends_at: string
 }
 
 /** The states of a bale payout, as `wholesale.earnings` gives them. */

@@ -231,6 +231,19 @@ describe('WholesaleModule', () => {
     })
   })
 
+  describe('order collection', () => {
+    it('calls PUT and DELETE /listings/wholesale/orders/:id/collection', async () => {
+      const slot = { starts_at: '2027-01-10T12:00:00.000Z', ends_at: '2027-01-10T13:00:00.000Z' }
+      vi.spyOn(apiClient, 'put').mockResolvedValue({ order_id: 'bo_1', collection: { ...slot, set_at: '2027-01-10T08:00:00.000Z' } })
+      vi.spyOn(apiClient, 'delete').mockResolvedValue({ order_id: 'bo_1', collection: null })
+      const set = await wholesale.setOrderCollection('bo_1', slot)
+      expect(apiClient.put).toHaveBeenCalledWith('/listings/wholesale/orders/bo_1/collection', slot, undefined)
+      expect(set.collection.starts_at).toBe(slot.starts_at)
+      expect((await wholesale.clearOrderCollection('bo_1')).collection).toBeNull()
+      expect(apiClient.delete).toHaveBeenCalledWith('/listings/wholesale/orders/bo_1/collection', undefined, undefined)
+    })
+  })
+
   describe('getBaleOrder', () => {
     it('calls GET /listings/bale-orders/:id', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'bo_1', events: [] })

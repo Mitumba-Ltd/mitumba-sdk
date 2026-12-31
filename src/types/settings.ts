@@ -48,9 +48,11 @@ export interface Address {
   county: string
   is_default: boolean
   created_at: string
+  /** The market the address is in (a market code from the registry), so a book can group by market. */
+  market_code: string
 }
 
-export type AddAddressInput = Omit<Address, 'id' | 'is_default' | 'created_at'>
+export type AddAddressInput = Omit<Address, 'id' | 'is_default' | 'created_at' | 'market_code'>
 
 export type PaymentMethodType = 'mpesa' | 'mpesa_till' | 'airtel' | 'telkom' | 'card'
 

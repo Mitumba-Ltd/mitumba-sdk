@@ -11,6 +11,7 @@ const preferences: NotificationPreferences = {
   }],
   channels: [{ channel: 'in_app', available: true }, { channel: 'email', available: true }],
   quietHours: { enabled: true, start: '21:00', end: '07:00', timeZone: 'Africa/Nairobi' },
+  channelEnabled: { email: true, push: true, whatsapp: true, telegram: true, sms: true },
   mutedFlashKinds: [],
   marketingConsent: [],
   consentWording: { email: 'Send me deals by email.' },
@@ -41,6 +42,13 @@ describe('NotificationsModule preferences', () => {
   it('changes quiet hours and pop-up mutes', async () => {
     vi.spyOn(client, 'put').mockResolvedValue(preferences)
     const input = { quietHours: { enabled: false, start: '22:30', end: '06:00', timeZone: 'Africa/Nairobi' }, mutedFlashKinds: ['announcement' as const] }
+    await notifications.updatePreferenceSettings(input)
+    expect(client.put).toHaveBeenCalledWith('/notify/notifications/preferences/settings', input, undefined)
+  })
+
+  it('sends the master switch of a channel and the days of the quiet window', async () => {
+    vi.spyOn(client, 'put').mockResolvedValue(preferences)
+    const input = { quietHours: { enabled: true, start: '21:00', end: '07:00', timeZone: 'Africa/Nairobi', days: ['sat' as const, 'sun' as const] }, channelEnabled: { push: false } }
     await notifications.updatePreferenceSettings(input)
     expect(client.put).toHaveBeenCalledWith('/notify/notifications/preferences/settings', input, undefined)
   })

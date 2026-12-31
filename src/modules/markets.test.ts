@@ -29,7 +29,7 @@ describe('MarketsModule', () => {
         locale: { default: 'en-KE', timezone: 'Africa/Nairobi' },
         phone: { calling_code: '+254', national_length: [9], example: '+254712345678' },
         regions: { label: 'County', plural: 'Counties' },
-        payments: { method_types: ['mobile_money'] },
+        payments: { method_types: ['mobile_money'], networks: [] },
         fulfilment_methods: ['doorstep'],
         business_tax_id: { label: 'KRA PIN', example: 'A123456789Z', pattern: '^[AP]\\d{9}[A-Z]$' },
       }
@@ -52,7 +52,7 @@ describe('MarketsModule', () => {
         locale: { default: 'en-KE', timezone: 'Africa/Nairobi' },
         phone: { calling_code: '+254', national_length: [9], example: '+254712345678' },
         regions: { label: 'County', plural: 'Counties' },
-        payments: { method_types: ['mobile_money'] },
+        payments: { method_types: ['mobile_money'], networks: [] },
         fulfilment_methods: ['doorstep'],
         identity_documents: [{ id: 'national_id', label: 'National ID' }, { id: 'passport', label: 'Passport' }],
       }
@@ -75,7 +75,7 @@ describe('MarketsModule', () => {
         locale: { default: 'en-KE', timezone: 'Africa/Nairobi' },
         phone: { calling_code: '+254', national_length: [9], example: '+254712345678' },
         regions: { label: 'County', plural: 'Counties' },
-        payments: { method_types: ['mobile_money'] },
+        payments: { method_types: ['mobile_money'], networks: [] },
         fulfilment_methods: ['doorstep'],
         agreement_versions: { seller_terms: '2026-12', wholesale_terms: '2026-12', privacy: '2026-12', biometric_consent: '2026-12' },
       }

@@ -63,6 +63,21 @@ export interface MarketAgreementVersions {
   biometric_consent: string
 }
 
+/**
+ * A network a person can save as a payment method in a market: a wallet brand or a till number. Whether it can take a payment
+ * right now is not said here.
+ */
+export interface MarketPaymentNetwork {
+  /** Stable lowercase id, the `network` of `settings.addPaymentMethod`. */
+  id: string
+  /** Display name. */
+  label: string
+  /** The brand mark to draw (a brand id; a till shares its wallet's mark). */
+  mark: string
+  /** What to ask for: `phone` is a phone number of the market, `till` is a 5 to 7 digit till number. */
+  detail: 'phone' | 'till'
+}
+
 export interface Market {
   code: string
   slug: string
@@ -79,8 +94,8 @@ export interface Market {
   phone: MarketPhone
   /** What the market calls its first-level administrative region, e.g. County / Counties. */
   regions: { label: string; plural: string }
-  /** Buyer-visible payment rails, never a provider name. */
-  payments: { method_types: string[] }
+  /** Buyer-visible payment rails, never a provider name, and the networks a person can save as a payment method. */
+  payments: { method_types: string[]; networks: MarketPaymentNetwork[] }
   /** Fulfilment methods offered in this market. */
   fulfilment_methods: string[]
   /**

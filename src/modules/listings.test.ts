@@ -128,6 +128,16 @@ describe('ListingsModule', () => {
     })
   })
 
+  describe('getSizeGuide', () => {
+    it('calls GET /listings/size-guide, with the audience when given', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ unit: 'cm', measurements: [], conversions: [] })
+      await listingsModule.getSizeGuide({ audience: 'men' })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/size-guide', { audience: 'men' }, undefined)
+      await listingsModule.getSizeGuide()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/size-guide', undefined, undefined)
+    })
+  })
+
   describe('getSizeChartTemplate', () => {
     it('reads the template for a size system', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ system_id: 'eu-shoes', unit: 'cm', columns: ['Foot length'], rows: [] })

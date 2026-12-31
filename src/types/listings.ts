@@ -512,6 +512,36 @@ export interface ListingVariant {
  * A size chart: measurements by size. Each row has one value per column; a value may be `null`
  * when not measured. Up to 6 columns and 30 rows, each size once.
  */
+/** Who a size guide table is for. */
+export type SizeGuideAudience = 'women' | 'men' | 'kids'
+
+/** Typical body measurements by size of one size system, in cm (`values` in `columns` order; null where a size has none). */
+export interface SizeGuideMeasurements {
+  id: string
+  audience: SizeGuideAudience
+  title: string
+  system_id: string
+  columns: string[]
+  rows: Array<{ size: string; values: Array<number | null> }>
+}
+
+/** The same sizes in several size systems: one label per system in `system_ids` order, and the body measure (cm) it fits. */
+export interface SizeGuideConversion {
+  id: string
+  audience: SizeGuideAudience
+  title: string
+  system_ids: string[]
+  measure: string
+  rows: Array<{ labels: string[]; measure_cm: number }>
+}
+
+/** The public size guide (`listings.getSizeGuide`). */
+export interface SizeGuide {
+  unit: 'cm'
+  measurements: SizeGuideMeasurements[]
+  conversions: SizeGuideConversion[]
+}
+
 export interface SizeChart {
   /** The size system it is for, or null for the seller's own sizes. */
   system_id?: string | null

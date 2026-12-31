@@ -1,6 +1,8 @@
 import { APIClient, APIError } from '../client'
 import { withAudienceList } from './categories'
 import type {
+  SizeGuide,
+  SizeGuideAudience,
   Audience,
   Category,
   CategorySuggestion,
@@ -276,6 +278,14 @@ export class ListingsModule {
    */
   async getSizeChartTemplate(systemId: string, options?: RequestOptions): Promise<SizeChart> {
     return this.client.get<SizeChart>(`/listings/size-charts/${encodeURIComponent(systemId)}/template`, undefined, options)
+  }
+
+  /**
+   * The public size guide: typical body measurements (chest, waist, hip, foot length, height) by audience in cm, and how
+   * shoe and dress labels read in other size systems. No sign-in. Errors: 400 invalid_input (another audience).
+   */
+  async getSizeGuide(params?: { audience?: SizeGuideAudience }, options?: RequestOptions): Promise<SizeGuide> {
+    return this.client.get<SizeGuide>('/listings/size-guide', params?.audience ? { audience: params.audience } : undefined, options)
   }
 
   /**

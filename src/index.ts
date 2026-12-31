@@ -26,6 +26,7 @@ import { DocumentsModule } from './modules/documents'
 import { ReportsModule } from './modules/reports'
 import { WholesaleModule } from './modules/wholesale'
 import { IamModule } from './modules/iam'
+import { LogisticsModule } from './modules/logistics'
 import { MarketsModule } from './modules/markets'
 import { OnboardingModule } from './modules/onboarding'
 import { IdentityModule } from './modules/identity'
@@ -61,6 +62,7 @@ export class MitumbaClient {
   public readonly reports: ReportsModule
   public readonly wholesale: WholesaleModule
   public readonly iam: IamModule
+  public readonly logistics: LogisticsModule
   public readonly markets: MarketsModule
   public readonly onboarding: OnboardingModule
   public readonly identity: IdentityModule
@@ -97,6 +99,7 @@ export class MitumbaClient {
     this.reports = new ReportsModule(this.api)
     this.wholesale = new WholesaleModule(this.api)
     this.iam = new IamModule(this.api)
+    this.logistics = new LogisticsModule(this.api)
     this.markets = new MarketsModule(this.api)
     this.onboarding = new OnboardingModule(this.api)
     this.identity = new IdentityModule(this.api)
@@ -192,6 +195,7 @@ export { DocumentsModule, isDocumentId } from './modules/documents'
 export { ReportsModule } from './modules/reports'
 export { WholesaleModule, WHOLESALE_STORE_HEADER, forWholesaleStore } from './modules/wholesale'
 export { IamModule } from './modules/iam'
+export { LogisticsModule } from './modules/logistics'
 export { MarketsModule } from './modules/markets'
 export {
   ORIGIN_COUNTRIES, ORIGIN_NAMES, MAX_ORIGINS, isOriginCode, originName, originNames, originCodeFromText, readOrigins, originOptions,

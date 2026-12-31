@@ -1,6 +1,7 @@
 import { APIClient } from './client'
 import { MitumbaClientConfig } from './types'
 import { AuthModule } from './modules/auth'
+import { StepUpModule } from './modules/step-up'
 import { AppApprovalModule } from './modules/app-approval'
 import { OpsCompanionModule } from './modules/ops-companion'
 import { OAuthModule } from './modules/oauth'
@@ -36,6 +37,8 @@ import { AppModule } from './modules/app'
 export class MitumbaClient {
   public readonly api: APIClient
   public readonly auth: AuthModule
+  /** Inline step-up: the sheet handler and the ceremonies behind it (ADR-026). */
+  public readonly stepUp: StepUpModule
   /** App approval: approve sign-ins by tapping the matching number on a signed-in app install. */
   public readonly appApproval: AppApprovalModule
   public readonly opsCompanion: OpsCompanionModule
@@ -74,6 +77,7 @@ export class MitumbaClient {
   constructor(config: MitumbaClientConfig) {
     this.api = new APIClient(config)
     this.auth = new AuthModule(this.api)
+    this.stepUp = new StepUpModule(this.api)
     this.appApproval = new AppApprovalModule(this.api)
     this.opsCompanion = new OpsCompanionModule(this.api)
     this.oauth = new OAuthModule(this.api)
@@ -157,6 +161,8 @@ export { createIdempotencyKey } from './idempotency'
 export { MemoryTokenStore, IDBTokenStore, createTokenStore } from './token-store'
 export type { TokenStore } from './token-store'
 export { AuthModule } from './modules/auth'
+export { StepUpModule, STEP_UP_GRANT_HEADER, StepUpCancelledError, isStepUpCancelled, stepUpRequirementOf } from './modules/step-up'
+export type * from './types/step-up'
 export { PasskeysApi, DevicesApi } from './modules/passkeys'
 export { AppApprovalModule, approverMessages } from './modules/app-approval'
 export { OpsCompanionModule, normaliseOpsCode, opsCompanionMessages } from './modules/ops-companion'

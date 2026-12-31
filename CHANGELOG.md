@@ -1,5 +1,13 @@
 # @mitumba/sdk
 
+## 5.116.0
+
+### Minor Changes
+
+- ca0f5d5: Notification settings: `NotificationPreferences.channelEnabled` is a master switch per outside channel (`email`, `push`, `whatsapp`, `telegram`, `sms`) that stops that channel for every event the caller may turn off without changing the category cells; `updatePreferenceSettings` takes `channelEnabled` (only the channels named change). `QuietHours` gains `days` (`QuietDay[]`, named by the day the window starts on; `['sat', 'sun']` is weekends). `Address` carries `market_code`, so an address book can group by market.
+- 0724c96: Add `stores.list({ market?, q?, city?, sort?, page?, page_size? })`: the shop directory, with the market's cities and their shop counts for city chips (`ShopDirectoryPage`, `ShopDirectoryEntry`, `ShopDirectoryCity`, `ShopDirectoryParams`). Add `listings.getBrands({ market?, letter? })` (the brands that have pieces on sale, with counts and the index letters; `BrandIndex`) and `listings.getByBrand(slug, params?)` (the feed filtered to one brand). `ListingsFeedParams` gains `market`, `since`, `until` (ISO date or time, bounding the day a piece was listed), `size` (one label or several, matched without regard to case) and `sort: 'newest'` (strictly newest first by `created_at`).
+- 6b56b69: Wholesale: saved bale alerts (`wholesale.listBaleAlerts`, `createBaleAlert`, `updateBaleAlert`, `removeBaleAlert`, `markBaleAlertsSeen`, `getBaleAlertBales`; types `BaleAlert`, `BaleAlertInput`, `BaleAlertList`, `BaleAlertCriteria`), a wholesaler's public page (`wholesale.getWholesalerBySlug`, `WholesalerPage`), and `Bale.pieces_min` and `pieces_max` (the range of pieces over its variants on sale, for a card). Payments: `Market.payments.networks` lists the networks a person can save as a payment method (`MarketPaymentNetwork`: `id`, `label`, `mark`, `detail` of `phone` or `till`), and `settings.addPaymentMethod` accepts `{ network, label, detail }` for one of them (errors `unknown_network`, `invalid_phone`, `invalid_till`); `PaymentMethod` gains `network`, `market_code` and `phone`, and the `mobile_money` type.
+
 ## 5.115.0
 
 ### Minor Changes

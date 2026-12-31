@@ -1,4 +1,4 @@
-import { APIClient } from '../client'
+import { APIClient, APIError } from '../client'
 import { auditQuery } from './store-audit'
 import type {
   WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
@@ -11,6 +11,8 @@ import type {
   StoreBaleQuoteRequestsParams, SendBaleQuoteInput, BaleFulfillment,
   BaleCart, AddToBaleCartInput, AddedBaleCartLine, CreateBaleCheckoutInput, CreatedBaleCheckout, BaleCheckout,
   StoreAway, RequestOptions,
+  QuoteThread, QuoteThreadPage, QuoteThreadTimelinePage, QuoteThreadReadCursor, QuoteThreadSide, ListQuoteThreadsParams, ListQuoteThreadMessagesParams,
+  SendQuoteThreadMessageInput, SendQuoteThreadMessageResult,
 } from '../types'
 
 /**
@@ -22,6 +24,26 @@ export const WHOLESALE_STORE_HEADER = 'X-Mitumba-Wholesale-Store-Id'
 /** Request options that name the wholesale store, merged into `options`. */
 export function forWholesaleStore(storeId: string, options?: RequestOptions): RequestOptions {
   return { ...options, headers: { ...options?.headers, [WHOLESALE_STORE_HEADER]: storeId } }
+}
+
+function requestThreadsBase(wholesaleStoreId: string | undefined): string {
+  return wholesaleStoreId === undefined
+    ? '/notify/v2/inboxes/buyer/quote-threads'
+    : `/notify/v2/inboxes/wholesale/${encodeURIComponent(wholesaleStoreId)}/quote-threads`
+}
+
+function compact(query: object): Record<string, string | number | boolean | undefined> | undefined {
+  const entries = Object.entries(query).filter(([, value]) => value !== undefined) as Array<[string, string | number | boolean]>
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+}
+
+/** The `data` of a messaging v2 answer (`{ api_version: 2, data }`), refusing anything that is not one or fails the shape check. */
+function unwrapV2<T>(value: unknown, valid: (data: unknown) => boolean): T {
+  const answer = value as { api_version?: unknown; data?: unknown } | null
+  if (answer === null || typeof answer !== 'object' || answer.api_version !== 2 || answer.data === null || typeof answer.data !== 'object' || !valid(answer.data)) {
+    throw new APIError(502, { error: 'invalid_response' })
+  }
+  return answer.data as T
 }
 
 export class WholesaleModule {
@@ -534,6 +556,69 @@ export class WholesaleModule {
    */
   async declineQuoteRequest(requestId: string, input?: { note?: string }, options?: RequestOptions): Promise<{ id: string; target_status: 'declined' }> {
     return this.client.post<{ id: string; target_status: 'declined' }>(`/listings/wholesale/requests/${encodeURIComponent(requestId)}/decline`, input ?? {}, options)
+  }
+
+  // ── Request threads ──
+  // One private thread per quote request and wholesale store, between the buyer who asked and that store. The buyer reads
+  // them as themselves; a wholesale store's team reads its own with `wholesale_store_id` (a store never sees another store's
+  // thread or price, and sees the buyer as a shop name and a county). Quotes, declines, the end of a request and the order
+  // placed from a quote are lines in the thread (`kind: 'quote_card' | 'system'`). A thread is read-only once its store is
+  // closed out of the request (`409 thread_closed` on send).
+
+  /**
+   * The caller's request threads, newest activity first, with the unread total. Buyer by default.
+   *
+   * Auth: signed in; with `wholesale_store_id`, the store's owner or a member whose role answers messages.
+   * Errors: 400 invalid_input (a filter or `q` over 64 characters); 401 unauthorized; 404 conversation_not_found (a store the caller may not answer for).
+   */
+  async listRequestThreads(params: ListQuoteThreadsParams = {}, options?: RequestOptions): Promise<QuoteThreadPage> {
+    const { wholesale_store_id, ...query } = params
+    const value = await this.client.get<unknown>(requestThreadsBase(wholesale_store_id), compact(query), options)
+    return unwrapV2<QuoteThreadPage>(value, (data) => Array.isArray((data as QuoteThreadPage).items))
+  }
+
+  /** One request thread, with its request, its store, the buyer as the store sees them, and the caller's unread count. 404 thread_not_found. */
+  async getRequestThread(threadId: string, side: QuoteThreadSide = {}, options?: RequestOptions): Promise<QuoteThread> {
+    const value = await this.client.get<unknown>(`${requestThreadsBase(side.wholesale_store_id)}/${encodeURIComponent(threadId)}`, undefined, options)
+    return unwrapV2<{ thread: QuoteThread }>(value, (data) => typeof (data as { thread?: { id?: unknown } }).thread?.id === 'string').thread
+  }
+
+  /**
+   * The thread's lines in order: people's messages, quote cards (`quote` is the quote as it stands now), system lines
+   * (`event_type`, `event_payload`) and bale cards. Newest page by default; page back with `before` and forward with `after`.
+   */
+  async listRequestMessages(threadId: string, params: ListQuoteThreadMessagesParams = {}, options?: RequestOptions): Promise<QuoteThreadTimelinePage> {
+    const { wholesale_store_id, ...query } = params
+    const value = await this.client.get<unknown>(`${requestThreadsBase(wholesale_store_id)}/${encodeURIComponent(threadId)}/messages`, compact(query), options)
+    return unwrapV2<QuoteThreadTimelinePage>(value, (data) => Array.isArray((data as QuoteThreadTimelinePage).items))
+  }
+
+  /**
+   * Write in a request thread. `idempotencyKey` makes a retry one message (the same key with another body is `409 idempotency_conflict`).
+   * `bale_id` asks about one of the store's bales.
+   *
+   * Errors: 400 invalid_input (empty or over 2,000 characters, a `bale_id` that is not the store's); 404 thread_not_found, message_not_found;
+   * 409 thread_closed (the request ended or another quote was chosen), idempotency_conflict; 429 rate_limited.
+   */
+  async sendRequestMessage(threadId: string, input: SendQuoteThreadMessageInput, idempotencyKey: string, options?: RequestOptions): Promise<SendQuoteThreadMessageResult> {
+    if (!idempotencyKey.trim()) throw new TypeError('idempotencyKey is required.')
+    const { wholesale_store_id, ...body } = input
+    const value = await this.client.post<unknown>(
+      `${requestThreadsBase(wholesale_store_id)}/${encodeURIComponent(threadId)}/messages`,
+      body,
+      { ...options, headers: { ...options?.headers, 'Idempotency-Key': idempotencyKey } },
+    )
+    return unwrapV2<SendQuoteThreadMessageResult>(value, (data) => typeof (data as SendQuoteThreadMessageResult).message?.id === 'string')
+  }
+
+  /** Mark the thread read up to one of its lines. The cursor only moves forward (`changed: false` otherwise). 404 timeline_item_not_found. */
+  async markRequestThreadRead(threadId: string, timelineItemId: string, side: QuoteThreadSide = {}, options?: RequestOptions): Promise<QuoteThreadReadCursor> {
+    const value = await this.client.put<unknown>(
+      `${requestThreadsBase(side.wholesale_store_id)}/${encodeURIComponent(threadId)}/read-cursor`,
+      { timeline_item_id: timelineItemId },
+      options,
+    )
+    return unwrapV2<QuoteThreadReadCursor>(value, (data) => typeof (data as QuoteThreadReadCursor).thread_id === 'string')
   }
 
   // ── Earnings ──

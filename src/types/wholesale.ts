@@ -2,6 +2,7 @@ import type { ShopFigures, StorePermission, StoreRole } from './teams'
 import type { AttributeInput, ListingDetail } from './listings'
 import type { SearchWholesaleHit } from './search'
 import type { CheckoutMoney } from './checkouts'
+import type { BaleQuoteRequestEvent } from './quote-threads'
 
 /** A grade as the first bales API wrote it. Grades are now attribute values (`grade:cream` ... `grade:mixed`). */
 export type BaleGrade = 'Cream' | 'A' | 'B' | 'C'

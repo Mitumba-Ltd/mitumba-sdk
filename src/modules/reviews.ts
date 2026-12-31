@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { CreateReviewInput, ReviewListParams, ReviewReply, ReviewableOrder, StoreReviewsPage, RequestOptions } from '../types'
+import type { CreateReviewInput, OrderReviewState, OwnReview, ReviewListParams, ReviewReply, ReviewableOrder, StoreReviewsPage, RequestOptions, UpdateReviewInput } from '../types'
 
 export class ReviewsModule {
   constructor(private readonly client: APIClient) {}
@@ -29,14 +29,47 @@ export class ReviewsModule {
    *
    * @throws {APIError} `review_not_allowed` when the order is not the caller's delivered/completed
    *   purchase from this store, and `already_reviewed` when the order already has a review (one
-   *   review per order, enforced atomically server-side).
+   *   review per order, enforced atomically server-side), and `409 review_window_closed` (with `closed_at`) more
+   *   than 30 days after the order was delivered. The answer says until when the review can be edited.
    */
-  async create(storeId: string, input: CreateReviewInput, options?: RequestOptions): Promise<{ id: string }> {
-    return this.client.post<{ id: string }>(`/listings/stores/${storeId}/reviews`, input, options)
+  async create(storeId: string, input: CreateReviewInput, options?: RequestOptions): Promise<{ id: string; editable_until?: string }> {
+    return this.client.post<{ id: string; editable_until?: string }>(`/listings/stores/${storeId}/reviews`, input, options)
   }
 
   /**
-   * Get orders eligible for review (delivered/completed, not yet reviewed).
+   * Change the caller's own review (stars, comment, photos) within 24 hours of sending it.
+   *
+   * Errors: 400 invalid_input, invalid_photo; 404 not_found (not the caller's, or removed); 409 review_locked (past 24 hours).
+   */
+  async updateReview(storeId: string, reviewId: string, input: UpdateReviewInput, options?: RequestOptions): Promise<{ review: OwnReview }> {
+    return this.client.patch<{ review: OwnReview }>(
+      `/listings/stores/${encodeURIComponent(storeId)}/reviews/${encodeURIComponent(reviewId)}`,
+      input,
+      options
+    )
+  }
+
+  /**
+   * Delete the caller's own review within 24 hours of sending it; its photos and the shop's reply go with it.
+   *
+   * Errors: 404 not_found; 409 review_locked (past 24 hours).
+   */
+  async deleteReview(storeId: string, reviewId: string, options?: RequestOptions): Promise<{ deleted: true }> {
+    return this.client.delete<{ deleted: true }>(
+      `/listings/stores/${encodeURIComponent(storeId)}/reviews/${encodeURIComponent(reviewId)}`,
+      undefined,
+      options
+    )
+  }
+
+  /** The caller's review of one of their orders, until when the order can be reviewed, and whether it can be now. Errors: 404 not_found. */
+  async getMyOrderReview(orderId: string, options?: RequestOptions): Promise<OrderReviewState> {
+    return this.client.get<OrderReviewState>(`/listings/reviews/orders/${encodeURIComponent(orderId)}`, undefined, options)
+  }
+
+  /**
+   * Get orders eligible for review (delivered/completed, not yet reviewed, delivered within the last 30 days), each
+   * with `review_until`.
    */
   async getReviewableOrders(storeId: string, options?: RequestOptions): Promise<{ data: ReviewableOrder[] }> {
     return this.client.get<{ data: ReviewableOrder[] }>(`/listings/stores/${storeId}/reviews/eligible`, undefined, options)

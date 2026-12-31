@@ -15,6 +15,8 @@ export interface Review {
   photos?: Array<{ url: string }>
   /** What the comment talks about. */
   topics?: ReviewTopic[]
+  /** Until when the reviewer can edit or delete it (24 hours after it is sent). Absent from an older server. */
+  editable_until?: string
 }
 
 /** What a review's comment talks about, read from its words: fit (fit, size) or delivery (delivery, timing). */
@@ -85,4 +87,42 @@ export interface ReviewableOrder {
   listing_image_url: string | null
   total: number
   delivered_at: string
+  /** Until when the order can be reviewed (30 days after it was delivered). Absent from an older server. */
+  review_until?: string
+}
+
+/** A change to the caller's own review: at least one field. `photos` replaces the photos (an empty list removes them). */
+export interface UpdateReviewInput {
+  rating?: number
+  /** A blank or null comment removes it. */
+  comment?: string | null
+  photos?: string[]
+}
+
+/** The caller's own review, as `updateReview` and `getMyOrderReview` answer it. */
+export interface OwnReview {
+  id: string
+  store_id: string
+  buyer_id: string
+  order_id: string | null
+  rating: number
+  comment: string | null
+  created_at: string
+  photos: Array<{ url: string }>
+  /** The shop's reply, or null. */
+  reply: { id: string; body: string; created_at: string; updated_at: string } | null
+  /** Until when it can be edited or deleted. */
+  editable_until: string
+}
+
+/** The caller's review of one of their orders, and where the order stands for a review. */
+export interface OrderReviewState {
+  order_id: string
+  store_id: string
+  /** The caller's review of the order, or null when there is none. */
+  review: OwnReview | null
+  /** Until when the order can be reviewed; null before it is delivered. */
+  review_until: string | null
+  /** Whether a review can be written now: delivered, inside the window and not yet reviewed. */
+  reviewable: boolean
 }

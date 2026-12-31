@@ -24,7 +24,11 @@ export type CheckoutState = 'awaiting_payment' | 'paid' | 'expired' | 'cancelled
 /** One shop's order within a checkout. */
 export interface CheckoutShopOrder {
   order_id: string
+  /** The short number the buyer sees for the order (the first 8 characters of its id, upper case). Absent from an older server. */
+  order_number?: string
   store_id: string
+  /** The shop's name; null when the shop no longer exists. Absent from an older server. */
+  store_name?: string | null
   items_total: CheckoutMoney
   delivery_fee: CheckoutMoney
   /** The buyer protection fee (BPF) on this shop's order; zero when none. */

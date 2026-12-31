@@ -59,4 +59,18 @@ describe('ReviewsModule', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/store_1/reviews/eligible', undefined, undefined)
     })
   })
+
+  describe('own review (edit window)', () => {
+    it('updates, deletes and reads the caller\u2019s review of an order', async () => {
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ review: { id: 'rev 1' } })
+      vi.spyOn(apiClient, 'delete').mockResolvedValue({ deleted: true })
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ order_id: 'o/1', review: null, review_until: null, reviewable: false })
+      await reviewsModule.updateReview('store 1', 'rev 1', { rating: 4, comment: null, photos: [] })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/stores/store%201/reviews/rev%201', { rating: 4, comment: null, photos: [] }, undefined)
+      expect(await reviewsModule.deleteReview('store_1', 'rev_1')).toEqual({ deleted: true })
+      expect(apiClient.delete).toHaveBeenCalledWith('/listings/stores/store_1/reviews/rev_1', undefined, undefined)
+      await reviewsModule.getMyOrderReview('o/1')
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/reviews/orders/o%2F1', undefined, undefined)
+    })
+  })
 })

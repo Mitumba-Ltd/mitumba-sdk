@@ -100,6 +100,13 @@ export interface SearchResponse {
   relaxed: { dropped: string; message: string } | null
   /** On the first page. */
   facets?: SearchFacets
+  /**
+   * On a first page that found nothing: up to 10 pieces near it, each found by dropping one part of what was asked (a
+   * filter, the category, the words), best fit first. Empty otherwise. Absent from an older server.
+   */
+  close_matches?: SearchResult[]
+  /** On a first page that found nothing: a spelling fix of the words that finds `total` pieces ("Did you mean"), or null. */
+  did_you_mean?: { query: string; total: number } | null
   /** On a first page that was relaxed or found fewer than 3: up to 4 collections near the query. */
   collections?: Collection[]
   /**
@@ -156,13 +163,22 @@ export interface SearchWholesaleStrip {
   placement: 'search_category'
 }
 
-/** A suggestion as the buyer types. A `collection` opens the collection by `slug` rather than searching. */
+/**
+ * A suggestion as the buyer types. A `collection` opens the collection by `slug` rather than searching; a `shop` opens the
+ * shop by `slug`.
+ */
 export interface SearchSuggestion {
-  kind: 'collection' | 'category' | 'brand' | 'model' | 'query'
+  kind: 'collection' | 'category' | 'brand' | 'model' | 'query' | 'shop'
   label: string
   slug: string | null
   /** What to search when it is picked. */
   query: string
+  /** A `category`: the pieces a search of its branch finds now. A `shop`: its pieces on sale. */
+  listing_count?: number
+  /** A `shop`: its city's name, or null. */
+  city?: string | null
+  /** A `shop`: its logo, or null. */
+  logo_url?: string | null
 }
 
 /** A saved search with its own page. */
@@ -174,6 +190,8 @@ export interface Collection {
   image_url: string | null
   category_id: string | null
   featured: boolean
+  /** In `search.collections`: the pieces its page shows now (kept up to five minutes). Absent from an older server. */
+  listing_count?: number
 }
 
 /** What a collection's results are filtered by. Every key is optional. */

@@ -64,9 +64,14 @@ export class SearchModule {
     )
   }
 
-  /** Suggestions as the buyer types: categories, brands, models and popular searches. Under 2 characters, none. */
-  async suggest(q: string, options?: RequestOptions): Promise<SearchSuggestion[]> {
-    return (await this.client.get<{ items: SearchSuggestion[] }>('/search/autocomplete', { q }, options)).items
+  /**
+   * Suggestions as the buyer types: collections, categories (with their piece counts), brands, models, shops and popular
+   * searches. Under 2 characters, none. Shops are those of `market` (the buyer's market code), else of the signed-in buyer's
+   * market; with neither, none.
+   */
+  async suggest(q: string | { q: string; market?: string }, options?: RequestOptions): Promise<SearchSuggestion[]> {
+    const query = typeof q === 'string' ? { q } : { q: q.q, ...(q.market ? { market: q.market } : {}) }
+    return (await this.client.get<{ items: SearchSuggestion[] }>('/search/autocomplete', query, options)).items
   }
 
   /** Active collections, in order: the featured ones (home page), or those of a category's branch (on it, under it or above it). */

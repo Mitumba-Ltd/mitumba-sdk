@@ -43,6 +43,17 @@ describe('SearchModule', () => {
       expect(response.wholesale_strip?.placement).toBe('search_category')
     })
 
+    it('suggests with the buyer market for shops, or without one', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ items: [{ kind: 'shop', label: 'Kicks', slug: 'kicks', query: 'kic', city: 'Town', listing_count: 7, logo_url: null }] })
+      const items = await searchModule.suggest({ q: 'kic', market: 'XX' })
+      expect(items[0]?.listing_count).toBe(7)
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/autocomplete', { q: 'kic', market: 'XX' }, undefined)
+      await searchModule.suggest('kic')
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/autocomplete', { q: 'kic' }, undefined)
+      await searchModule.suggest({ q: 'kic' })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/search/autocomplete', { q: 'kic' }, undefined)
+    })
+
     it('lists collections: featured, or by category', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [{ slug: 'air-force-1' }] })
       await expect(searchModule.collections({ featured: true })).resolves.toEqual([{ slug: 'air-force-1' }])

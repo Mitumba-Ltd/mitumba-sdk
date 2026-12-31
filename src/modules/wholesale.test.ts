@@ -244,6 +244,26 @@ describe('WholesaleModule', () => {
     })
   })
 
+  describe('counter-offers', () => {
+    it('posts each counter-offer route', async () => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+      await wholesale.counterQuote('q 1', { unit_price: 15_000, note: 'Can you?' })
+      await wholesale.acceptCounter('c1')
+      await wholesale.declineCounter('c1')
+      await wholesale.acceptBuyerCounter('c2')
+      await wholesale.declineBuyerCounter('c2', { note: 'No' })
+      await wholesale.counterBuyerCounter('c2', { unit_price: 15_800 })
+      expect(post.mock.calls).toEqual([
+        ['/listings/bale-quotes/q%201/counter', { unit_price: 15_000, note: 'Can you?' }, undefined],
+        ['/listings/bale-counters/c1/accept', {}, undefined],
+        ['/listings/bale-counters/c1/decline', {}, undefined],
+        ['/listings/wholesale/counters/c2/accept', {}, undefined],
+        ['/listings/wholesale/counters/c2/decline', { note: 'No' }, undefined],
+        ['/listings/wholesale/counters/c2/counter', { unit_price: 15_800 }, undefined],
+      ])
+    })
+  })
+
   describe('getBaleOrder', () => {
     it('calls GET /listings/bale-orders/:id', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'bo_1', events: [] })

@@ -4,7 +4,7 @@ import type {
   WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
   CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, MyBalesSort, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
-  BaleOrder, BaleOrderCollection, BaleOrderCollectionInput, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
+  AcceptedBaleQuoteCounter, BaleQuoteCounter, BaleQuoteCounterInput, BaleOrder, BaleOrderCollection, BaleOrderCollectionInput, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
   BaleImageUploadResult, WholesaleAnalytics, PresignImageResponse, BaleOrderAction, MyWholesaleStore, WholesaleEarnings,
   StoreMembers, InvitableStoreRole, InviteToStoreInput, InviteToStoreResult, StoreInvitationListItem, StoreAuditPage, StoreAuditParams, StoreAuditAction,
   BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerms, BaleQuote, CreateBaleQuoteRequestInput, StoreBaleQuoteRequest,
@@ -572,6 +572,51 @@ export class WholesaleModule {
    */
   async declineQuoteRequest(requestId: string, input?: { note?: string }, options?: RequestOptions): Promise<{ id: string; target_status: 'declined' }> {
     return this.client.post<{ id: string; target_status: 'declined' }>(`/listings/wholesale/requests/${encodeURIComponent(requestId)}/decline`, input ?? {}, options)
+  }
+
+  // ── Counter-offers ──
+  // One per side (buyer and wholesaler), per request and wholesaler, each open 24 hours. An accepted counter becomes the
+  // store's live quote at that price: order from it with `createBaleOrder({ quote_id })`. Each change is a line in the
+  // request's thread. Answering a counter that is not open: 409 counter_answered, counter_expired or quote_not_live.
+
+  /**
+   * Counter a live quote with a lower price (buyer, once per wholesaler).
+   *
+   * Errors: 400 invalid_input; 404 quote_not_found; 409 request_closed, quote_not_live, counter_used; 422 counter_not_below_quote.
+   */
+  async counterQuote(quoteId: string, input: BaleQuoteCounterInput, options?: RequestOptions): Promise<BaleQuoteCounter> {
+    return this.client.post<BaleQuoteCounter>(`/listings/bale-quotes/${encodeURIComponent(quoteId)}/counter`, input, options)
+  }
+
+  /** Accept the wholesaler's counter-offer (buyer): it becomes the live quote. Errors: 404 counter_not_found; 409 as above. */
+  async acceptCounter(counterId: string, options?: RequestOptions): Promise<AcceptedBaleQuoteCounter> {
+    return this.client.post<AcceptedBaleQuoteCounter>(`/listings/bale-counters/${encodeURIComponent(counterId)}/accept`, {}, options)
+  }
+
+  /** Decline the wholesaler's counter-offer (buyer): the quote stands. Errors: 404 counter_not_found; 409 as above. */
+  async declineCounter(counterId: string, options?: RequestOptions): Promise<{ counter: BaleQuoteCounter }> {
+    return this.client.post<{ counter: BaleQuoteCounter }>(`/listings/bale-counters/${encodeURIComponent(counterId)}/decline`, {}, options)
+  }
+
+  /**
+   * Accept a buyer's counter-offer (store team with `store:orders.fulfil`): it becomes the store's live quote.
+   * Errors: 403 store_forbidden; 404 counter_not_found; 409 as above.
+   */
+  async acceptBuyerCounter(counterId: string, options?: RequestOptions): Promise<AcceptedBaleQuoteCounter> {
+    return this.client.post<AcceptedBaleQuoteCounter>(`/listings/wholesale/counters/${encodeURIComponent(counterId)}/accept`, {}, options)
+  }
+
+  /** Decline a buyer's counter-offer, with an optional note (store team): the quote stands. */
+  async declineBuyerCounter(counterId: string, input?: { note?: string }, options?: RequestOptions): Promise<{ counter: BaleQuoteCounter }> {
+    return this.client.post<{ counter: BaleQuoteCounter }>(`/listings/wholesale/counters/${encodeURIComponent(counterId)}/decline`, input ?? {}, options)
+  }
+
+  /**
+   * Answer a buyer's counter-offer with the store's own (once), between the buyer's price and the quote.
+   * Errors: 409 counter_used and as above; 422 counter_not_above_offer, counter_not_below_quote.
+   */
+  async counterBuyerCounter(counterId: string, input: BaleQuoteCounterInput, options?: RequestOptions): Promise<BaleQuoteCounter> {
+    return this.client.post<BaleQuoteCounter>(`/listings/wholesale/counters/${encodeURIComponent(counterId)}/counter`, input, options)
   }
 
   // ── Request threads ──

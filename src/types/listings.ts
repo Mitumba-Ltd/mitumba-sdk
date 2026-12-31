@@ -18,6 +18,32 @@ export interface ListingImage {
   created_at: string
 }
 
+/** What similar pieces sold for, from `listings.getSoldPrices`. */
+export interface SoldPrices {
+  category_id: string
+  condition: Condition | null
+  /** The caller's market: only sales in it count. */
+  market_code: string
+  currency_code: string
+  period_days: number
+  /** How many sales stand behind the figures. */
+  sample_size: number
+  /** 10th percentile of the unit prices, in the unit of a listing's `price`. `null` under 5 sales. */
+  low: number | null
+  median: number | null
+  /** 90th percentile. */
+  high: number | null
+}
+
+export interface SoldPricesParams {
+  /** A category id or slug; the branch below it counts too. */
+  category_id: string
+  /** Without it every condition counts. */
+  condition?: Condition
+  /** 1 to 365, default 90. */
+  days?: number
+}
+
 /** A listing as `listings.getById` returns it: the piece and its photos in display order. */
 export interface ListingDetail extends Listing {
   images: ListingImage[]

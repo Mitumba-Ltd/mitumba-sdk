@@ -236,6 +236,15 @@ describe('ListingsModule', () => {
     })
   })
 
+  describe('getSoldPrices', () => {
+    it('calls GET /listings/sold-prices with the category, condition and period', async () => {
+      const answer = { category_id: 'jackets', condition: 'good', market_code: 'KE', currency_code: 'KES', period_days: 30, sample_size: 0, low: null, median: null, high: null }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(answer)
+      await expect(listingsModule.getSoldPrices({ category_id: 'jackets', condition: 'good', days: 30 })).resolves.toBe(answer)
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/sold-prices', { category_id: 'jackets', condition: 'good', days: 30 }, undefined)
+    })
+  })
+
   describe('uploadImage', () => {
     it('calls POST /listings/:id/images/upload with FormData', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue({ r2_key: 'key', image_id: 'img_1', url: 'https://cdn.mitumba.stanl.ink/key' })

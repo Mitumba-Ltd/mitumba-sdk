@@ -167,4 +167,29 @@ describe('step-up', () => {
     await new StepUpModule(client).revoke()
     expect(new URL(fetchMock.mock.calls[0]![0] as string).pathname).toBe('/auth/step-up/revoke')
   })
+
+  describe('confirm', () => {
+    const sessionGrant = (): StepUpGrant => grant({ tier: 'session', action_id: 'biometric_unlock.enable', expires_at: new Date(Date.now() + 300_000).toISOString() })
+
+    it('opens the sheet for a session action, keeps the grant, and does not ask again', async () => {
+      const handler = vi.fn<StepUpHandler>(async () => sessionGrant())
+      client.setStepUpHandler(handler)
+      fetchMock.mockImplementation(async () => json(200, { action_id: 'biometric_unlock.enable', tier: 'session', methods: ['totp'], sms: { available: false, masked: null, hold: null }, setup_needed: false, locked_for: 0 }))
+      const first = await new StepUpModule(client).confirm('biometric_unlock.enable')
+      expect(first.grant).toBe(sessionGrant().grant)
+      expect(handler.mock.calls[0]![0]).toMatchObject({ action_id: 'biometric_unlock.enable', tier: 'session', request_hash: null, methods: ['totp'] })
+      await new StepUpModule(client).confirm('biometric_unlock.enable')
+      expect(handler).toHaveBeenCalledTimes(1)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('rejects an action that needs a request, and a missing handler, and a cancelled sheet', async () => {
+      fetchMock.mockImplementation(async () => json(200, { action_id: 'shop.close', tier: 'critical', methods: ['totp'] }))
+      await expect(new StepUpModule(client).confirm('shop.close')).rejects.toThrow(/handler/)
+      client.setStepUpHandler(async () => null)
+      await expect(new StepUpModule(client).confirm('shop.close')).rejects.toThrow(/session-tier/)
+      fetchMock.mockImplementation(async () => json(200, { action_id: 'biometric_unlock.enable', tier: 'session', methods: ['totp'] }))
+      await expect(new StepUpModule(client).confirm('biometric_unlock.enable')).rejects.toBeInstanceOf(StepUpCancelledError)
+    })
+  })
 })

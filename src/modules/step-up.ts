@@ -53,6 +53,15 @@ export class StepUpModule {
     return this.client.post<StepUpGrant>('/auth/step-up/verify', input, options)
   }
 
+  /**
+   * Opens the sheet now, for a change that is not itself a request (turning on the app lock). Only for `session` actions such as
+   * `biometric_unlock.enable`. Resolves with the grant, which is kept in memory for the session requests that follow; rejects with
+   * `StepUpCancelledError` when the person closes the sheet.
+   */
+  confirm(actionId: string, options?: RequestOptions): Promise<StepUpGrant> {
+    return this.client.confirmStepUp(actionId, options?.signal)
+  }
+
   /** Ends this session's grants on the server. */
   async revoke(options?: RequestOptions): Promise<void> {
     await this.client.post('/auth/step-up/revoke', undefined, options)

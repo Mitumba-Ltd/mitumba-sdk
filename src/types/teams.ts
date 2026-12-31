@@ -318,6 +318,45 @@ export interface DecideShopLimitResult {
   approved_limit?: number
 }
 
+/** One figure of the Overview: this stretch so far, the same stretch before it, and the change between them. */
+export interface OverviewFigure {
+  value: number
+  previous: number
+  /** Whole percent, negative for a fall. Null when `previous` is 0. */
+  change_percent: number | null
+}
+
+/**
+ * The Overview of the active shop, from `stores.getOverview`. `sales` and `views` are null when the caller's role may not read
+ * them (a fulfilment member has no money on their Home), so no call needs to end in a 403.
+ */
+export interface ShopOverview {
+  kind: ShopKind
+  store_id: string
+  /** The caller's role in the shop. */
+  role: StoreRole
+  /** On the shop's team without being its owner. */
+  is_team_member: boolean
+  /** Whether the role may read earnings (`sales` is then set). */
+  can_see_money: boolean
+  /** The people on the team: the owner and each active member. */
+  team_count: number
+  /** The shop's currency. `sales` amounts are whole units of it, as `stores.getStats` revenue is. */
+  currency: string
+  /** The shop's market time zone: weeks start on Monday and days end at midnight in it. */
+  time_zone: string
+  /** ISO 8601. The answer may be reused for 15 seconds. */
+  as_of: string
+  /**
+   * What the shop received. Retail: its payouts, as `getStats` counts revenue. Wholesale: completed orders' bales less commission
+   * and its VAT, dated when the order was placed. `week` and `month` run from the start of the stretch to now and are set against
+   * the same elapsed time of the one before. Null without `store:earnings.read`.
+   */
+  sales: { week: OverviewFigure; month: OverviewFigure; last_7_days: Array<{ date: string; amount: number }> } | null
+  /** Views of the shop's pieces and page (retail) or bales (wholesale). Null without `store:analytics.read`. */
+  views: { week: OverviewFigure; month: OverviewFigure; last_7_days: Array<{ date: string; count: number }> } | null
+}
+
 /** Who holds an order up: the shop, the courier, the buyer or Mitumba. */
 export type SectionHolder = 'shop' | 'courier' | 'buyer' | 'mitumba'
 

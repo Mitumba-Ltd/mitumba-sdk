@@ -74,6 +74,17 @@ describe('StoresModule', () => {
     })
   })
 
+  describe('getOverview', () => {
+    it('calls GET /listings/shops/:kind/:id/overview', async () => {
+      const overview = { kind: 'retail', store_id: 's 1', role: 'owner', is_team_member: false, can_see_money: true, team_count: 2, sales: null, views: null }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(overview)
+      await expect(storesModule.getOverview('retail', 's 1')).resolves.toBe(overview)
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/shops/retail/s%201/overview', undefined, undefined)
+      await storesModule.getOverview('wholesale', 'ws1')
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/shops/wholesale/ws1/overview', undefined, undefined)
+    })
+  })
+
   describe('getSectionCounts', () => {
     it('calls GET /listings/shops/:kind/:storeId/counts', async () => {
       const counts = { kind: 'wholesale', store_id: 'ws 1', orders: null, unread_threads: null, drafts: 1, quotes_to_answer: 2, collections_today: 0, as_of: '2027-01-10T09:00:00.000Z' }

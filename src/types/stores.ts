@@ -25,6 +25,8 @@ export interface Store {
   sti_score?: number
   follower_count?: number
   is_following?: boolean
+  /** On getBySlug for a follower: the alerts they take from the shop; null for anyone else. Opening the shop resets its new-pieces count. */
+  follow_settings?: FollowSettings | null
   /** Whether the shop's market takes orders yet (active in the market registry), on getBySlug. */
   market_orderable?: boolean
   /** Whether the shop takes new orders now. False while it is away or paused (on getBySlug). */
@@ -85,6 +87,17 @@ export interface FollowedStore {
   listing_count: number
   followed_at: string
   is_following: true
+  /** Pieces on sale the shop listed since the follower last opened it or the Following page (since they followed, before that). */
+  new_count?: number
+  /** The alerts the follower takes from the shop. */
+  follow_settings?: FollowSettings
+}
+
+/** Which alerts a follower takes from one shop. All are on when they follow. */
+export interface FollowSettings {
+  new_pieces: boolean
+  price_drops: boolean
+  shop_news: boolean
 }
 
 export interface CreateStoreInput {

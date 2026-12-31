@@ -99,6 +99,21 @@ describe('StoresModule', () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], page: 1, page_size: 24 })
       await storesModule.getFollowing({ page: 2 })
       expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/following', { page: 2 }, undefined)
+      await storesModule.getFollowing({ peek: true })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/following', { peek: 1 }, undefined)
+      await storesModule.getFollowing()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/following', {}, undefined)
+    })
+  })
+
+  describe('follow settings', () => {
+    it('reads and updates a shop\'s follow settings', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ store_id: 's 1', new_pieces: true, price_drops: true, shop_news: true })
+      vi.spyOn(apiClient, 'put').mockResolvedValue({ store_id: 's 1', new_pieces: true, price_drops: false, shop_news: true })
+      await storesModule.getFollowSettings('s 1')
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/stores/s%201/follow-settings', undefined, undefined)
+      expect((await storesModule.updateFollowSettings('s 1', { price_drops: false })).price_drops).toBe(false)
+      expect(apiClient.put).toHaveBeenLastCalledWith('/listings/stores/s%201/follow-settings', { price_drops: false }, undefined)
     })
   })
 

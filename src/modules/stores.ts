@@ -1,6 +1,7 @@
 import { APIClient, APIError } from '../client'
 import { auditQuery } from './store-audit'
 import type {
+  FollowSettings,
   BulkUpdateListingsInput,
   BulkUpdateListingsResult,
   AcceptStoreInvitationResult,
@@ -211,14 +212,22 @@ export class StoresModule {
   }
 
   /**
-   * Get stores the authenticated user follows.
+   * Get stores the authenticated user follows, each with `new_count` and its `follow_settings`. Reading the page is opening
+   * it: each listed shop's new-pieces count starts again from now. Pass `peek: true` to read the counts without that (a badge).
    */
-  async getFollowing(params?: { page?: number }, options?: RequestOptions): Promise<{ data: FollowedStore[]; page: number; page_size: number }> {
-    return this.client.get<{ data: FollowedStore[]; page: number; page_size: number }>(
-      '/listings/stores/following',
-      params as unknown as Record<string, string | number | boolean | undefined>,
-      options
-    )
+  async getFollowing(params?: { page?: number; peek?: boolean }, options?: RequestOptions): Promise<{ data: FollowedStore[]; page: number; page_size: number }> {
+    const query = { ...(params?.page !== undefined ? { page: params.page } : {}), ...(params?.peek ? { peek: 1 } : {}) }
+    return this.client.get<{ data: FollowedStore[]; page: number; page_size: number }>('/listings/stores/following', query, options)
+  }
+
+  /** The alerts the caller takes from a shop they follow. Errors: 401 unauthorized; 404 not_following. */
+  async getFollowSettings(storeId: string, options?: RequestOptions): Promise<FollowSettings & { store_id: string }> {
+    return this.client.get<FollowSettings & { store_id: string }>(`/listings/stores/${encodeURIComponent(storeId)}/follow-settings`, undefined, options)
+  }
+
+  /** Change some of the alerts the caller takes from a shop they follow. Errors: 400 invalid_input (none given); 401; 404 not_following. */
+  async updateFollowSettings(storeId: string, input: Partial<FollowSettings>, options?: RequestOptions): Promise<FollowSettings & { store_id: string }> {
+    return this.client.put<FollowSettings & { store_id: string }>(`/listings/stores/${encodeURIComponent(storeId)}/follow-settings`, input, options)
   }
 
   /**

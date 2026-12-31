@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { FileResponse, PrivateDocument, RequestOptions, UploadDocumentInput } from '../types'
+import type { DocumentLink, FileResponse, PrivateDocument, RequestOptions, UploadDocumentInput } from '../types'
 
 /** Whether a stored value refers to a private document (`doc_…`) rather than a URL. */
 export function isDocumentId(value: string): boolean {
@@ -21,6 +21,20 @@ export class DocumentsModule {
   /** Read a private document the signed-in user may see. 404 for any other. */
   async get(documentId: string, options?: RequestOptions): Promise<FileResponse> {
     return this.client.getFile(`/listings/documents/${encodeURIComponent(documentId)}`, undefined, options)
+  }
+
+  /**
+   * A short-lived address of a private dispute evidence photo, for an image view that cannot send a sign-in header.
+   * The caller must be a party of the order. The link lapses after `expires_in` seconds: ask again for a fresh one.
+   *
+   * @throws {APIError} `404 not_found` (not a document the caller may read), `400 link_not_available` (only dispute
+   * evidence can be linked).
+   */
+  async getLink(documentId: string, options?: RequestOptions): Promise<DocumentLink> {
+    const made = await this.client.post<{ path: string; expires_at: string; expires_in: number }>(
+      `/listings/documents/${encodeURIComponent(documentId)}/link`, undefined, options,
+    )
+    return { url: new URL(made.path, this.client.getBaseUrl()).toString(), expires_at: made.expires_at, expires_in: made.expires_in }
   }
 
   /**

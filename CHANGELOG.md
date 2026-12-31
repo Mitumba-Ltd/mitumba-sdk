@@ -1,5 +1,12 @@
 # @mitumba/sdk
 
+## 5.117.0
+
+### Minor Changes
+
+- 645b7ad: Add `listings.getStatuses(ids)`: whether listings are still on sale, by id (1 to 50), from the public `GET /v1/public/listings/status?ids=` (no sign-in, cacheable for a minute). Types `ListingStatusList` and `ListingSaleState` (`available`, `sold`, `unavailable`); `ListingsModule.STATUS_MAX_IDS`.
+- 54d3bfc: Reviews: `reviews.updateReview(storeId, reviewId, { rating?, comment?, photos? })` and `reviews.deleteReview(storeId, reviewId)` change or remove the caller's own review within 24 hours of sending it (409 `review_locked` after), and `reviews.getMyOrderReview(orderId)` reads the caller's review of an order with `review_until` and `reviewable` (types `UpdateReviewInput`, `OwnReview`, `OrderReviewState`). `Review.editable_until`, `ReviewableOrder.review_until` (orders are reviewable for 30 days after delivery; `create` refuses with 409 `review_window_closed` after) and `editable_until` on the `create` answer. Checkouts: `CheckoutShopOrder.order_number` and `store_name`.
+
 ## 5.116.0
 
 ### Minor Changes

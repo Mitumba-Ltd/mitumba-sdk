@@ -12,6 +12,14 @@ describe('DocumentsModule', () => {
     documents = new DocumentsModule(apiClient)
   })
 
+  it('makes a short-lived link with POST /listings/documents/:id/link and answers an absolute address', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ path: '/listings/documents/shared/abc', expires_at: '2026-01-01T00:05:00.000Z', expires_in: 300 })
+    await expect(documents.getLink('doc_abc')).resolves.toEqual({
+      url: 'https://api.mitumba.test/listings/documents/shared/abc', expires_at: '2026-01-01T00:05:00.000Z', expires_in: 300,
+    })
+    expect(apiClient.post).toHaveBeenCalledWith('/listings/documents/doc_abc/link', undefined, undefined)
+  })
+
   it('uploads with POST /listings/documents, sending purpose, subject and file', async () => {
     const stored = { id: 'doc_abc', purpose: 'dispute_evidence', content_type: 'image/webp', size_bytes: 10, created_at: '2026-01-01T00:00:00.000Z' }
     vi.spyOn(apiClient, 'post').mockResolvedValue(stored)

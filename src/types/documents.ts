@@ -18,6 +18,16 @@ export interface UploadDocumentInput {
 }
 
 /** A stored private document. It is read with `documents.get`; it has no public URL. */
+/** A short-lived address of one private dispute evidence photo, from `documents.getLink`. */
+export interface DocumentLink {
+  /** Absolute. A plain GET with no sign-in header returns the photo until it lapses. */
+  url: string
+  /** ISO 8601. */
+  expires_at: string
+  /** Seconds the link works from when it was made (300). */
+  expires_in: number
+}
+
 export interface PrivateDocument {
   /** `doc_…`. Pass it where a document is referred to by id. */
   id: string

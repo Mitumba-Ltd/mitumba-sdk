@@ -180,6 +180,7 @@ export { ReviewsModule } from './modules/reviews'
 export { WishlistsModule } from './modules/wishlists'
 export { CartModule } from './modules/cart'
 export { cartLineAvailability, isCartLineBuyable, partitionCart, type CartPartition } from './modules/cart-availability'
+export { cartGroupsByMarket, type CartMarketGroup } from './modules/cart-markets'
 export {
   firstUnchosenOption, initialSelection, linkSlug, selectionFromParams, selectionToParams, valueState, variantForSelection,
   type PickableListing, type ValueState, type VariantSelection,

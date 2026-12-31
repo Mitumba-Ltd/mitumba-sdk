@@ -42,6 +42,16 @@ export interface CartItem {
    * checkout from the buyer's address (`POST /logistics/basket-quotes`).
    */
   delivery_fee: number
+  /**
+   * The market the checkout puts the line in (its city's market). One checkout is one market: check out each group with
+   * `checkouts.create({ listing_ids })` of its lines. Null when the market cannot be found (checkout refuses it). Absent from
+   * an older server.
+   */
+  market_code?: string | null
+  /** The currency of `price`, from the market; null when the market is not known. */
+  currency_code?: string | null
+  /** Whether the line's market takes orders now. */
+  market_orderable?: boolean
 }
 
 /**

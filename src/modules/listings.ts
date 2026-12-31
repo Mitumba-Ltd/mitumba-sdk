@@ -15,6 +15,8 @@ import type {
   Listing,
   ListingDetail,
   ListingImageOrder,
+  SoldPrices,
+  SoldPricesParams,
   ListingStatus,
   ListingVariants,
   ListingsFeedParams,
@@ -311,6 +313,17 @@ export class ListingsModule {
       params as unknown as Record<string, string | number | boolean | undefined>,
       options
     )
+  }
+
+  /**
+   * What similar pieces sold for: a low, a median and a high of the unit prices of finished sales in a category
+   * (and the branch below it) and condition, in the caller's market, over the last `days`. For the price step of a
+   * new listing. `low`, `median` and `high` are `null` when fewer than 5 sales stand behind them.
+   *
+   * @throws {APIError} `404 not_found` (unknown category), `400 invalid_input`.
+   */
+  async getSoldPrices(params: SoldPricesParams, options?: RequestOptions): Promise<SoldPrices> {
+    return this.client.get<SoldPrices>('/listings/sold-prices', { ...params }, options)
   }
 
   /**

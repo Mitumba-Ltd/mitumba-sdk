@@ -6,6 +6,7 @@ import type {
   BrandIndexParams,
   SizeGuide,
   SizeGuideAudience,
+  ListingStatusList,
   Audience,
   Category,
   CategorySuggestion,
@@ -309,6 +310,17 @@ export class ListingsModule {
    */
   async getSizeGuide(params?: { audience?: SizeGuideAudience }, options?: RequestOptions): Promise<SizeGuide> {
     return this.client.get<SizeGuide>('/listings/size-guide', params?.audience ? { audience: params.audience } : undefined, options)
+  }
+
+  /** The most ids `getStatuses` may ask about at once. */
+  static readonly STATUS_MAX_IDS = 50
+
+  /**
+   * Whether listings are still on sale, by id (1 to 50 ids of 32 lower-case hex characters). Public, no sign-in, cacheable
+   * for a minute. Answers only each id and its state. Errors: 400 invalid_input; 429 rate_limited.
+   */
+  async getStatuses(ids: readonly string[], options?: RequestOptions): Promise<ListingStatusList> {
+    return this.client.get<ListingStatusList>('/v1/public/listings/status', { ids: ids.join(',') }, options)
   }
 
   /**

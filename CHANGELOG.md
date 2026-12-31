@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 5.110.0
+
+### Minor Changes
+
+- e8dbff2: Add `logistics.listPickupPoints({ market, city, lat?, lng?, limit? })` (public) and the `PickupPoint`, `ListPickupPointsParams` and `PickupPointsResponse` types.
+
 ## 5.109.0
 
 ### Minor Changes

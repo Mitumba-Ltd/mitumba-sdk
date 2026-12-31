@@ -52,22 +52,43 @@ export interface Address {
 
 export type AddAddressInput = Omit<Address, 'id' | 'is_default' | 'created_at'>
 
-export type PaymentMethodType = 'mpesa' | 'mpesa_till' | 'airtel' | 'telkom' | 'card'
+export type PaymentMethodType = 'mpesa' | 'mpesa_till' | 'airtel' | 'telkom' | 'card' | 'mobile_money'
 
 export interface PaymentMethod {
   id: string
+  /** `mobile_money` is a wallet number saved on a network of the market's registry list (`network`). */
   type: PaymentMethodType
   label: string
   detail: string
   is_default: boolean
   created_at: string
+  /** The registry network id (`Market.payments.networks`) the method is saved on, when it has one. */
+  network?: string | null
+  /** The market the method is saved in. */
+  market_code?: string
+  /** A wallet number in E.164, when the method is one. */
+  phone?: string | null
 }
 
-export interface AddPaymentMethodInput {
-  type: PaymentMethodType
+/** A method of one of the fixed legacy types. */
+export interface AddLegacyPaymentMethodInput {
+  type: Exclude<PaymentMethodType, 'mobile_money'>
   label: string
   detail: string
 }
+
+/**
+ * A method on a network the caller's market lists (`Market.payments.networks`). `detail` is a phone number of the market for a
+ * `phone` network, or a 5 to 7 digit till number for a `till` one. Errors: 400 `unknown_network`, `invalid_phone`, `invalid_till`.
+ * Saving the same number on the same network again answers the saved method's id.
+ */
+export interface AddNetworkPaymentMethodInput {
+  network: string
+  label: string
+  detail: string
+}
+
+export type AddPaymentMethodInput = AddLegacyPaymentMethodInput | AddNetworkPaymentMethodInput
 
 export type LinkedAccountProvider = 'google' | 'apple'
 

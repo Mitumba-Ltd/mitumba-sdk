@@ -1,7 +1,7 @@
 import { APIClient, APIError } from '../client'
 import { auditQuery } from './store-audit'
 import type {
-  WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus,
+  WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus, BaleAlert, BaleAlertBalesParams, BaleAlertInput, BaleAlertList, BaleAlertUpdate, WholesalerPage,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
   CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, MyBalesSort, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   AcceptedBaleQuoteCounter, BaleQuoteCounter, BaleQuoteCounterInput, BaleOrder, BaleOrderCollection, BaleOrderCollectionInput, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
@@ -251,6 +251,47 @@ export class WholesaleModule {
   /** Remove an option value's photo. Errors: 404 not_found. */
   async removeBaleOptionValueImage(baleId: string, valueId: string, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.delete<{ ok: true }>(`/listings/bales/${encodeURIComponent(baleId)}/option-values/${encodeURIComponent(valueId)}/image`, undefined, options)
+  }
+
+  /**
+   * One wholesaler's public page: details, STI, how fast it answers restock requests, its depots with their bale counts and its newest
+   * active bales. Only an approved wholesaler has one. Errors: 404 not_found.
+   */
+  async getWholesalerBySlug(slug: string, options?: RequestOptions): Promise<WholesalerPage> {
+    return this.client.get<WholesalerPage>(`/listings/wholesale/wholesalers/${encodeURIComponent(slug)}`, undefined, options)
+  }
+
+  /** The caller's saved bale alerts, each with how many matching bales are new since they last looked. Signed in. */
+  async listBaleAlerts(options?: RequestOptions): Promise<BaleAlertList> {
+    return this.client.get<BaleAlertList>('/listings/wholesale/alerts', undefined, options)
+  }
+
+  /**
+   * Save an alert (at most `BaleAlertList.limit` per person; at least one criterion). It looks at the caller's market and counts bales
+   * listed after now as new. Errors: 400 invalid_input, invalid_category; 409 too_many_alerts.
+   */
+  async createBaleAlert(input: BaleAlertInput, options?: RequestOptions): Promise<BaleAlert> {
+    return this.client.post<BaleAlert>('/listings/wholesale/alerts', input, options)
+  }
+
+  /** Change an alert: only what is sent changes, `null` clears a criterion; `enabled` switches it on or off. Errors: 404 not_found. */
+  async updateBaleAlert(id: string, input: BaleAlertUpdate, options?: RequestOptions): Promise<BaleAlert> {
+    return this.client.patch<BaleAlert>(`/listings/wholesale/alerts/${encodeURIComponent(id)}`, input, options)
+  }
+
+  async removeBaleAlert(id: string, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>(`/listings/wholesale/alerts/${encodeURIComponent(id)}`, undefined, options)
+  }
+
+  /** The caller looked: the named alerts (all when `ids` is left out) stop counting the bales listed so far as new. */
+  async markBaleAlertsSeen(ids?: string[], options?: RequestOptions): Promise<{ ok: true; seen_at: string }> {
+    return this.client.post<{ ok: true; seen_at: string }>('/listings/wholesale/alerts/seen', ids ? { ids } : {}, options)
+  }
+
+  /** The active bales that match one alert, newest first; `new: true` keeps those listed since it was last seen. */
+  async getBaleAlertBales(id: string, params?: BaleAlertBalesParams, options?: RequestOptions): Promise<{ data: BaleFeedItem[]; limit: number; offset: number }> {
+    const query = { ...(params?.new ? { new: 1 } : {}), ...(params?.limit !== undefined ? { limit: params.limit } : {}), ...(params?.offset !== undefined ? { offset: params.offset } : {}) }
+    return this.client.get<{ data: BaleFeedItem[]; limit: number; offset: number }>(`/listings/wholesale/alerts/${encodeURIComponent(id)}/bales`, query, options)
   }
 
   /** Get a bale by ID (public): its options, variants with what is left, details and photos. */

@@ -130,7 +130,13 @@ export interface Bale {
   weight_kg: number | null
   /** @deprecated Read the `origin` attribute. */
   origin: string | null
-  /** @deprecated Read each variant's `est_pieces_min` and `est_pieces_max`. */
+  /**
+   * How many pieces the bale holds, as a range over its variants on sale (the fewest lower estimate and the most upper one;
+   * a variant with one estimate counts it at both ends): a card reads "180 to 220 pieces". Null when no variant gave an estimate.
+   */
+  pieces_min: number | null
+  pieces_max: number | null
+  /** @deprecated Read `pieces_min` and `pieces_max`, or each variant's `est_pieces_min` and `est_pieces_max`. */
   est_pieces: number | null
   /** @deprecated Always null; read `contents`. */
   mix: null
@@ -1252,4 +1258,113 @@ export interface BaleCheckout {
 export interface CreatedBaleCheckout {
   checkout: BaleCheckout
   order_ids: string[]
+}
+
+// ── Saved bale alerts ──
+
+/** The attributes a bale alert can look for, each by the values' slug, label or alias. */
+export type BaleAlertAttributeKey = 'grade' | 'origin' | 'bale_type' | 'season' | 'size_spread' | 'labels'
+
+/** What a bale alert looks for. Every field is optional but at least one must be given. A field left out is not looked at. */
+export interface BaleAlertCriteria {
+  /** A node of the bale category tree (`wholesale.baleCategories`); bales on it and below it match. */
+  category_id?: string | null
+  /** Words in the bale's title. */
+  q?: string | null
+  /** In minor units of the account's market currency. */
+  min_price_minor?: number | null
+  max_price_minor?: number | null
+  min_weight_kg?: number | null
+  max_weight_kg?: number | null
+  city_id?: string | null
+  /** Up to 10 values per attribute; a value nobody lists matches no bale. */
+  attributes?: Partial<Record<BaleAlertAttributeKey, string[]>> | null
+}
+
+export interface BaleAlertInput extends BaleAlertCriteria {
+  label?: string | null
+  /** Default true. */
+  enabled?: boolean
+}
+
+/** At least one field. */
+export type BaleAlertUpdate = BaleAlertInput
+
+export interface BaleAlert {
+  id: string
+  label: string | null
+  enabled: boolean
+  /** The caller's market when the alert was saved. */
+  market_code: string
+  category_id: string | null
+  q: string | null
+  min_price_minor: number | null
+  max_price_minor: number | null
+  currency_code: string
+  min_weight_kg: number | null
+  max_weight_kg: number | null
+  city_id: string | null
+  attributes: Partial<Record<BaleAlertAttributeKey, string[]>> | null
+  /** When the caller last looked at the alert's new bales (`markBaleAlertsSeen`); a bale listed after it is new. */
+  seen_at: string
+  created_at: string
+  updated_at: string
+  /** Active bales that match and were listed since `seen_at`. 0 while the alert is off. */
+  new_count: number
+}
+
+export interface BaleAlertList {
+  data: BaleAlert[]
+  /** The sum of `new_count`, for a badge. */
+  total_new: number
+  /** The most alerts one person may keep. */
+  limit: number
+}
+
+export interface BaleAlertBalesParams {
+  /** Only the bales listed since the alert was last seen. */
+  new?: boolean
+  limit?: number
+  offset?: number
+}
+
+// ── A wholesaler's public page ──
+
+export interface WholesalerDepot {
+  id: string
+  name: string
+  address: string | null
+  city_id: string | null
+  region_id: string | null
+  is_primary: boolean
+  /** Weekly opening hours, and the same as one line of text, as on `WholesaleDepot`. */
+  opening_hours: WeeklyHours | null
+  opening_hours_text: string | null
+  /** Active bales stored at this depot. */
+  bale_count: number
+}
+
+export interface WholesalerPage {
+  id: string
+  name: string
+  slug: string
+  tagline: string | null
+  description: string | null
+  logo_url: string | null
+  /** ISO 3166-1 alpha-2 codes the wholesaler sources from. */
+  origins: string[]
+  verified: boolean
+  /** The wholesaler's trust score, or null. */
+  sti: number | null
+  market_code: string
+  created_at: string
+  /** The median minutes the wholesaler takes to answer a restock request (a quote or a decline), over its last 50 answered; null while it has answered none. */
+  reply_time_minutes: number | null
+  /** How many answered requests that median is taken from. */
+  answered_requests: number
+  /** Active bales in all. */
+  bale_count: number
+  depots: WholesalerDepot[]
+  /** Its newest active bales (up to 24). */
+  bales: BaleFeedItem[]
 }

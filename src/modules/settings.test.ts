@@ -138,6 +138,13 @@ describe('SettingsModule', () => {
       expect(apiClient.post).toHaveBeenCalledWith('/auth/payment-methods', input, undefined)
     })
 
+    it('addPaymentMethod sends a network of the market\'s registry list as it is', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'pm_2' })
+      const input = { network: 'airtel_money', label: 'Airtel', detail: '0733 111 222' }
+      await settings.addPaymentMethod(input)
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/payment-methods', input, undefined)
+    })
+
     it('deletePaymentMethod calls DELETE /auth/payment-methods/:id', async () => {
       vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })
       await settings.deletePaymentMethod('pm_1')

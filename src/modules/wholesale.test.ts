@@ -191,6 +191,43 @@ describe('WholesaleModule', () => {
     })
   })
 
+  describe('wholesaler page and bale alerts', () => {
+    it('reads a wholesaler page by slug, encoding it', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'ws_1' })
+      await wholesale.getWholesalerBySlug('otieno imports')
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/wholesalers/otieno%20imports', undefined, undefined)
+    })
+
+    it('lists, creates, changes and removes alerts', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], total_new: 0, limit: 20 })
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'al_1' })
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ id: 'al_1' })
+      vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })
+      await wholesale.listBaleAlerts()
+      expect(apiClient.get).toHaveBeenCalledWith('/listings/wholesale/alerts', undefined, undefined)
+      const input = { label: 'Ladies tops', category_id: 'bale-ladies-tops', max_price_minor: 2_000_000, attributes: { grade: ['a'] } }
+      await wholesale.createBaleAlert(input)
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/alerts', input, undefined)
+      await wholesale.updateBaleAlert('al/1', { enabled: false })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/wholesale/alerts/al%2F1', { enabled: false }, undefined)
+      await wholesale.removeBaleAlert('al_1')
+      expect(apiClient.delete).toHaveBeenCalledWith('/listings/wholesale/alerts/al_1', undefined, undefined)
+    })
+
+    it('marks alerts seen, all or some, and reads the bales of one alert', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, seen_at: 't' })
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], limit: 24, offset: 0 })
+      await wholesale.markBaleAlertsSeen()
+      expect(apiClient.post).toHaveBeenLastCalledWith('/listings/wholesale/alerts/seen', {}, undefined)
+      await wholesale.markBaleAlertsSeen(['al_1'])
+      expect(apiClient.post).toHaveBeenLastCalledWith('/listings/wholesale/alerts/seen', { ids: ['al_1'] }, undefined)
+      await wholesale.getBaleAlertBales('al_1', { new: true, limit: 12, offset: 24 })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/wholesale/alerts/al_1/bales', { new: 1, limit: 12, offset: 24 }, undefined)
+      await wholesale.getBaleAlertBales('al_1')
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/wholesale/alerts/al_1/bales', {}, undefined)
+    })
+  })
+
   describe('createBaleOrder', () => {
     it('calls POST /listings/bale-orders', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'bo_1', total_kes: 15000, bpf_kes: 750, amount_due_kes: 15750 })

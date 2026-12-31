@@ -23,7 +23,7 @@ const KENYA: Market = {
   locale: { default: 'en-KE', timezone: 'Africa/Nairobi' },
   phone: { calling_code: '+254', national_length: [9], example: '+254712345678' },
   regions: { label: 'County', plural: 'Counties' },
-  payments: { method_types: ['mobile_money', 'card'] },
+  payments: { method_types: ['mobile_money', 'card'], networks: [{ id: 'mpesa', label: 'M-Pesa', mark: 'mpesa', detail: 'phone' as const }] },
   fulfilment_methods: ['pickup_point', 'doorstep'],
 }
 

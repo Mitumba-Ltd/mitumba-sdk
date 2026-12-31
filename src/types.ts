@@ -1,6 +1,7 @@
 import type { TokenStore } from './token-store'
 import type { WebSocketFactory } from './types/messages-v2'
 import type { SessionEnded } from './types/auth'
+import type { StepUpHandler } from './types/step-up'
 
 export interface MitumbaClientConfig {
   baseUrl: string
@@ -41,6 +42,12 @@ export interface MitumbaClientConfig {
    * in-memory elsewhere. Pass your own implementation for custom persistence.
    */
   tokenStore?: TokenStore
+
+  /**
+   * The app's step-up sheet. When a request is refused with `403 step_up_required`, the SDK calls it, then retries
+   * that request once with the grant it returns. Can also be set later with `sdk.stepUp.setHandler`.
+   */
+  stepUp?: StepUpHandler
 }
 
 export interface APIErrorResponse {
@@ -118,4 +125,8 @@ export interface RequestOptions {
    * against a changed copy is refused with `409 listing_changed` carrying the server copy (`isStaleListingEdit`).
    */
   ifMatch?: string
+  /** Set `false` to get the raw `step_up_required` error instead of opening the step-up sheet. */
+  stepUp?: false
+  /** A grant earned for this request (the header the server reads). Normally the SDK sets it. */
+  stepUpGrant?: string
 }

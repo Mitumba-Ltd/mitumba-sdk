@@ -36,6 +36,27 @@ Protected endpoints require an `Authorization: Bearer <access_token>` header. Th
 
 ---
 
+## Step-up (`sdk.stepUp`)
+
+A change that needs the person to confirm again (where the shop is paid, the team, closing a shop, passkeys) is refused with `403 step_up_required` and a typed `requirement`. Install the app's sheet once and the SDK does the rest:
+
+```ts
+const sdk = new MitumbaSDK({ baseUrl, stepUp: async (requirement, helpers) => {
+  const { methods } = await helpers.methods()          // the account's methods, strongest first
+  const started = await helpers.start(methods[0])      // passkey: WebAuthn options; sms: sends the code
+  // ... show your sheet, then:
+  return helpers.verify({ challenge_id: started.challenge_id, code })   // the grant, or return null to cancel
+} })
+await sdk.stores.addPayoutDestination(shopId, input)   // opens the sheet, then retries once with the grant
+```
+
+- A request refused with `step_up_required` calls the handler and is retried **once** with the grant (`X-Step-Up-Grant`). A second refusal is the error. `RequestOptions.stepUp = false` returns the raw error.
+- Cancelling rejects with `StepUpCancelledError` (`isStepUpCancelled`). Concurrent identical requests share one sheet.
+- `requirement.tier`: `session` (any request, until the grant expires), `fresh` (the same request, a few times, 60 seconds), `critical` (the same request, once, 60 seconds).
+- Grants are held in memory only. Never put one in a URL, a cookie or storage.
+- `sdk.stepUp.methods(actionId)`, `.start({ action_id, request_hash, method })`, `.verify({ challenge_id, code | credential })`, `.revoke()`, `.clear()`, `stepUpRequirementOf(error)`.
+- Errors from `verify`: `401 invalid_code | passkey_unverified` (with `attempts_left`), `400 expired`, `429 step_up_locked` (with `retry_after`).
+
 ## Auth Module (`/auth`)
 
 ### `POST /auth/register` — Register a new account

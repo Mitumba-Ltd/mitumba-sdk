@@ -1,5 +1,6 @@
 import { MitumbaClientConfig, APIErrorResponse, FileResponse, RequestOptions, SessionEnded, StaleListingEditBody, WebSocketLike } from './types'
 import { RealtimeUnavailableError } from './types/messages-v2'
+import type { StepUpGrant, StepUpHandler, StepUpHelpers, StepUpMethod, StepUpMethods, StepUpRequirement, StepUpStarted } from './types/step-up'
 import { TokenStore, createTokenStore } from './token-store'
 
 export class APIError extends Error {
@@ -16,6 +17,40 @@ export class APIError extends Error {
     this.status = status
     this.details = data.details
     this.body = body
+  }
+}
+
+/** The header a step-up grant travels in. Never a URL, never a cookie. */
+export const STEP_UP_GRANT_HEADER = 'X-Step-Up-Grant'
+
+const STEP_UP_TIERS = ['session', 'fresh', 'critical']
+const STEP_UP_METHODS = ['passkey', 'totp', 'sms', 'backup_code']
+
+/** The requirement in a `403 step_up_required`, or null when the error is not one (or carries none, as an old server). */
+export function stepUpRequirementOf(error: unknown): StepUpRequirement | null {
+  if (!(error instanceof APIError) || error.code !== 'step_up_required') return null
+  const requirement = (error.body as { requirement?: unknown } | undefined)?.requirement
+  if (!requirement || typeof requirement !== 'object') return null
+  const r = requirement as Record<string, unknown>
+  if (typeof r.action_id !== 'string' || typeof r.tier !== 'string' || !STEP_UP_TIERS.includes(r.tier)) return null
+  if (!Array.isArray(r.methods)) return null
+  return {
+    action_id: r.action_id,
+    tier: r.tier as StepUpRequirement['tier'],
+    max_age_seconds: typeof r.max_age_seconds === 'number' ? r.max_age_seconds : 60,
+    single_use: r.single_use === true,
+    binding: r.binding === 'session' ? 'session' : 'request',
+    request_hash: typeof r.request_hash === 'string' ? r.request_hash : null,
+    methods: r.methods.filter((m): m is StepUpMethod => typeof m === 'string' && STEP_UP_METHODS.includes(m)),
+    summary: typeof r.summary === 'string' ? r.summary : 'Confirm it is you',
+  }
+}
+
+/** The person closed the step-up sheet without confirming. */
+export class StepUpCancelledError extends APIError {
+  constructor() {
+    super(403, { error: 'step_up_cancelled', message: 'Confirmation cancelled.' })
+    this.name = 'StepUpCancelledError'
   }
 }
 
@@ -166,6 +201,7 @@ export class APIClient {
   constructor(config: MitumbaClientConfig) {
     this.config = config
     this.tokenStore = config.tokenStore ?? createTokenStore()
+    this.stepUpHandler = config.stepUp ?? null
 
     // Seed store from config if tokens provided
     if (config.token) {
@@ -191,6 +227,7 @@ export class APIClient {
    * Preferred over setToken() to avoid dropping the refresh token.
    */
   public async setSession(tokens: { access_token: string; refresh_token: string }): Promise<void> {
+    this.clearStepUpGrants()
     this.config.token = tokens.access_token
     this.config.refreshToken = tokens.refresh_token
     await this.tokenStore.setTokens(tokens.access_token, tokens.refresh_token)
@@ -213,6 +250,7 @@ export class APIClient {
   }
 
   public async clearToken(): Promise<void> {
+    this.clearStepUpGrants()
     this.config.token = undefined
     this.config.refreshToken = undefined
     await this.tokenStore.clear()
@@ -286,6 +324,77 @@ export class APIClient {
     params?: Record<string, string | number | boolean | undefined>,
     options?: RequestOptions
   ): Promise<Response> {
+    try {
+      return await this.sendOnce(method, path, body, params, options)
+    } catch (error) {
+      const requirement = options?.stepUp === false || options?.stepUpGrant ? null : stepUpRequirementOf(error)
+      if (!requirement || !this.stepUpHandler) throw error
+      // A session grant earned a moment ago serves the next session-tier request without asking again.
+      const kept = this.sessionStepUpGrant
+      if (requirement.tier === 'session' && kept && Date.parse(kept.expires_at) > Date.now() + 2000) {
+        try {
+          return await this.sendOnce(method, path, body, params, { ...options, stepUpGrant: kept.grant })
+        } catch (again) {
+          // Revoked or expired on the server: forget it and ask. Any other failure is the answer.
+          if (!stepUpRequirementOf(again)) throw again
+          this.sessionStepUpGrant = null
+        }
+      }
+      const grant = await this.earnStepUp(requirement, options?.signal)
+      // One retry with the grant. If the server still asks, that answer is the error: no loop.
+      return await this.sendOnce(method, path, body, params, { ...options, stepUpGrant: grant.grant })
+    }
+  }
+
+  private stepUpHandler: StepUpHandler | null = null
+  private readonly stepUpPending = new Map<string, Promise<StepUpGrant>>()
+  private sessionStepUpGrant: StepUpGrant | null = null
+
+  public setStepUpHandler(handler: StepUpHandler | null): void {
+    this.stepUpHandler = handler
+  }
+
+  /** Forgets the grants kept in memory. */
+  public clearStepUpGrants(): void {
+    this.sessionStepUpGrant = null
+    this.stepUpPending.clear()
+  }
+
+  /** A grant from the app's sheet. Concurrent asks for the same action and request share one sheet. */
+  private earnStepUp(requirement: StepUpRequirement, signal?: AbortSignal): Promise<StepUpGrant> {
+    const key = `${requirement.action_id}|${requirement.request_hash ?? ''}`
+    const pending = this.stepUpPending.get(key)
+    if (pending) return pending
+    const handler = this.stepUpHandler!
+    const quiet: RequestOptions = { stepUp: false, ...(signal ? { signal } : {}) }
+    const helpers: StepUpHelpers = {
+      ...(signal ? { signal } : {}),
+      methods: () => this.get<StepUpMethods>('/auth/step-up/methods', { action_id: requirement.action_id }, quiet),
+      start: (method) => this.post<StepUpStarted>('/auth/step-up/start', { action_id: requirement.action_id, ...(requirement.request_hash ? { request_hash: requirement.request_hash } : {}), method }, quiet),
+      verify: (input) => this.post<StepUpGrant>('/auth/step-up/verify', input, quiet),
+    }
+    const run = (async () => {
+      try {
+        const grant = await handler(requirement, helpers)
+        if (!grant) throw new StepUpCancelledError()
+        if (grant.tier === 'session') this.sessionStepUpGrant = grant
+        return grant
+      } finally {
+        this.stepUpPending.delete(key)
+      }
+    })()
+    this.stepUpPending.set(key, run)
+    return run
+  }
+
+
+  private async sendOnce(
+    method: string,
+    path: string,
+    body?: unknown,
+    params?: Record<string, string | number | boolean | undefined>,
+    options?: RequestOptions
+  ): Promise<Response> {
     // Proactive refresh before ordinary requests. Session establishment/lifecycle endpoints are
     // self-authenticating and must never refresh whichever identity happened to be loaded before.
     if (!isSessionEndpoint(path)) {
@@ -313,6 +422,8 @@ export class APIClient {
     const headers = new Headers(options?.headers)
     // The same key goes out on every network retry below, which is what makes the retry safe.
     if (options?.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
+    // A grant the SDK earned for this request. Set after custom headers so a caller cannot smuggle a second one.
+    if (options?.stepUpGrant) headers.set(STEP_UP_GRANT_HEADER, options.stepUpGrant)
     if (options?.ifMatch) headers.set('If-Match', /^(?:W\/)?"/u.test(options.ifMatch) ? options.ifMatch : `"${options.ifMatch}"`)
     if (body && !(body instanceof FormData)) {
       headers.set('Content-Type', 'application/json')

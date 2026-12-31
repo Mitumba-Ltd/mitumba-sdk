@@ -13,7 +13,7 @@ import type {
   DealsPage,
   DealsParams,
   Listing,
-  ListingDetail,
+  ListingWithImages,
   ListingImageOrder,
   SoldPrices,
   SoldPricesParams,
@@ -74,8 +74,8 @@ export class ListingsModule {
    * Get full details of a single listing, including its images. The seller and the shop's team that reads stock
    * also get `views_7d` and `saves_7d`.
    */
-  async getById(id: string, options?: RequestOptions): Promise<ListingDetail> {
-    return this.client.get<ListingDetail>(`/listings/${id}`, undefined, options)
+  async getById(id: string, options?: RequestOptions): Promise<ListingWithImages> {
+    return this.client.get<ListingWithImages>(`/listings/${id}`, undefined, options)
   }
 
   /**
@@ -300,7 +300,7 @@ export class ListingsModule {
   /**
    * Get a single listing by ID (alias for getById).
    */
-  async get(id: string, options?: RequestOptions): Promise<ListingDetail> {
+  async get(id: string, options?: RequestOptions): Promise<ListingWithImages> {
     return this.getById(id, options)
   }
 

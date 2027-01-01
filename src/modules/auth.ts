@@ -20,6 +20,10 @@ import type {
   PhoneCodeConfirmed,
   MessageResponse,
   RequestOptions,
+  InviteClaim,
+  InviteLink,
+  InviteList,
+  ListInvitesParams,
   AuthCapabilities,
   RegenerateBackupCodesResult,
   RequestRecoveryInput,
@@ -266,6 +270,36 @@ export class AuthModule {
     const result = await this.client.delete<{ ok: true }>('/auth/account', input, options)
     await this.client.clearToken()
     return result
+  }
+
+  // ── Invites (attribution only, no reward) ──
+
+  /** The account's invite code and link, made the first time it asks and the same after. */
+  async getInviteLink(options?: RequestOptions): Promise<InviteLink> {
+    return this.client.get<InviteLink>('/auth/invites/link', undefined, options)
+  }
+
+  /**
+   * The people who joined through the account's link, newest first, with how many joined and how many placed a first order.
+   * Page with `next_cursor`.
+   *
+   * @throws {APIError} `400 invalid_input`, `400 invalid_cursor`.
+   */
+  async listInvites(params?: ListInvitesParams, options?: RequestOptions): Promise<InviteList> {
+    const query: Record<string, string | number> = {}
+    if (params?.cursor !== undefined) query.cursor = params.cursor
+    if (params?.limit !== undefined) query.limit = params.limit
+    return this.client.get<InviteList>('/auth/invites', Object.keys(query).length > 0 ? query : undefined, options)
+  }
+
+  /**
+   * A new account says which invite link it came through. Once, within 14 days of joining, never its own code; claiming again
+   * changes nothing (`already: true`).
+   *
+   * @throws {APIError} `404 invite_not_found`, `409 invite_own_code`, `409 invite_window_closed`.
+   */
+  async claimInvite(code: string, options?: RequestOptions): Promise<InviteClaim> {
+    return this.client.post<InviteClaim>('/auth/invites/claim', { code }, options)
   }
 
   // ── Passkey Login ──

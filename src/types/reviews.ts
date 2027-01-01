@@ -1,4 +1,19 @@
-export interface Review {
+/** Did the piece match its photos. */
+export type ReviewMatchedPhotos = 'yes' | 'mostly' | 'no'
+/** Did the parcel arrive on time. */
+export type ReviewOnTime = 'yes' | 'late'
+
+/** The ratings and answers a review form carries besides its comment. Absent from a server that predates them. */
+export interface ReviewFormAnswers {
+  /** The piece's stars, 1 to 5. `null` on a review written with one `rating`. */
+  piece_rating?: number | null
+  /** The shop's stars, 1 to 5. The single `rating` of a review written before the form rated the shop apart. Equals `rating`. */
+  shop_rating?: number
+  matched_photos?: ReviewMatchedPhotos | null
+  on_time?: ReviewOnTime | null
+}
+
+export interface Review extends ReviewFormAnswers {
   id: string
   store_id: string
   buyer_id: string
@@ -45,7 +60,19 @@ export interface ReviewReply {
 }
 
 export interface CreateReviewInput {
-  rating: number
+  /**
+   * The shop's stars, 1 to 5: what the shop's public rating counts. Send it, or `shop_rating`; both must then be equal.
+   * A review with neither is refused (`400 invalid_input`).
+   */
+  rating?: number
+  /** The piece's stars, 1 to 5. */
+  piece_rating?: number
+  /** The shop's stars, 1 to 5. The same thing as `rating`. */
+  shop_rating?: number
+  /** Did the piece match its photos. */
+  matched_photos?: ReviewMatchedPhotos
+  /** Did the parcel arrive on time. */
+  on_time?: ReviewOnTime
   comment?: string
   /** The delivered/completed order being reviewed. Required: the server rejects a review without it,
    * and each order may be reviewed at most once. */
@@ -59,8 +86,12 @@ export interface StoreReviewsPage {
   data: Review[]
   /** Total number of reviews for the store (across all pages). */
   total: number
-  /** Mean rating across all of the store's reviews. */
+  /** Mean shop rating across all of the store's reviews. */
   avg_rating: number
+  /** Mean piece rating over the reviews that carry one, or `null` when none does. Absent from an older server. */
+  avg_piece_rating?: number | null
+  /** How many reviews carry a piece rating. Absent from an older server. */
+  piece_rating_count?: number
   /** How many reviews gave each star rating, across all of the store's reviews. */
   rating_counts: {
     1: number
@@ -93,14 +124,19 @@ export interface ReviewableOrder {
 
 /** A change to the caller's own review: at least one field. `photos` replaces the photos (an empty list removes them). */
 export interface UpdateReviewInput {
+  /** The shop's stars. On a review that rates the shop apart this is its `shop_rating`. Not together with a different `shop_rating`. */
   rating?: number
+  piece_rating?: number
+  shop_rating?: number
+  matched_photos?: ReviewMatchedPhotos
+  on_time?: ReviewOnTime
   /** A blank or null comment removes it. */
   comment?: string | null
   photos?: string[]
 }
 
 /** The caller's own review, as `updateReview` and `getMyOrderReview` answer it. */
-export interface OwnReview {
+export interface OwnReview extends ReviewFormAnswers {
   id: string
   store_id: string
   buyer_id: string

@@ -73,4 +73,33 @@ describe('ReviewsModule', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/listings/reviews/orders/o%2F1', undefined, undefined)
     })
   })
+
+  describe('the review form: piece and shop ratings and two answers', () => {
+    it('create sends the piece rating, the shop rating and the answers as given', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'r1', editable_until: 't' })
+      const input = { order_id: 'o1', piece_rating: 4, shop_rating: 5, matched_photos: 'mostly' as const, on_time: 'late' as const, comment: 'Lovely' }
+      await reviewsModule.create('store_1', input)
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/stores/store_1/reviews', input, undefined)
+    })
+
+    it('create still takes one rating', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'r1' })
+      await reviewsModule.create('store_1', { order_id: 'o1', rating: 5 })
+      expect(apiClient.post).toHaveBeenCalledWith('/listings/stores/store_1/reviews', { order_id: 'o1', rating: 5 }, undefined)
+    })
+
+    it('updateReview sends the new fields', async () => {
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ review: {} })
+      await reviewsModule.updateReview('store_1', 'r1', { piece_rating: 1, on_time: 'yes', matched_photos: 'no' })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/stores/store_1/reviews/r1', { piece_rating: 1, on_time: 'yes', matched_photos: 'no' }, undefined)
+    })
+
+    it('list reads the piece rating average and each review\'s fields', async () => {
+      const page = { data: [{ id: 'r1', rating: 5, piece_rating: 4, shop_rating: 5, matched_photos: 'yes', on_time: null }], total: 1, avg_rating: 5, avg_piece_rating: 4, piece_rating_count: 1, rating_counts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 1 }, page: 1, page_size: 20, has_more: false }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(page)
+      const result = await reviewsModule.list('store_1')
+      expect(result.avg_piece_rating).toBe(4)
+      expect(result.data[0]?.matched_photos).toBe('yes')
+    })
+  })
 })

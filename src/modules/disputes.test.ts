@@ -87,4 +87,32 @@ describe('DisputesModule', () => {
       expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d_1/resolve', input, undefined)
     })
   })
+
+  describe('offer', () => {
+    const answer = { ok: true as const, status: 'resolved_partial' as const, offer: { kind: 'partial_refund' as const, amount: 400, note: null, offered_at: 't', response: 'accepted' as const, responded_at: 't', answerable: false } }
+
+    it('respond carries a structured offer', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, status: 'seller_responded' })
+      const input = { accept: false, message: 'Half back.', offer: { kind: 'partial_refund' as const, amount: 400, note: 'Keep the jacket' } }
+      await disputes.respond('d_1', input)
+      expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d_1/respond', input, undefined)
+    })
+
+    it('acceptOffer calls POST /orders/disputes/:id/offer/accept', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue(answer)
+      await expect(disputes.acceptOffer('d 1')).resolves.toEqual(answer)
+      expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d%201/offer/accept', undefined, undefined)
+    })
+
+    it('declineOffer calls POST /orders/disputes/:id/offer/decline', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ...answer, status: 'seller_responded' })
+      await disputes.declineOffer('d_1', { signal: undefined })
+      expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d_1/offer/decline', undefined, { signal: undefined })
+    })
+
+    it('surfaces a conflict', async () => {
+      vi.spyOn(apiClient, 'post').mockRejectedValue(Object.assign(new Error('offer_declined'), { status: 409 }))
+      await expect(disputes.acceptOffer('d_1')).rejects.toThrow('offer_declined')
+    })
+  })
 })

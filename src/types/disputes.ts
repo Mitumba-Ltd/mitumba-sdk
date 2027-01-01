@@ -25,6 +25,31 @@ export interface DisputeEvent {
   created_at: string
 }
 
+/** What the shop can offer with its contest: a full refund, or part of the amount back. */
+export const DISPUTE_OFFER_KINDS = ['refund', 'partial_refund'] as const
+export type DisputeOfferKind = typeof DISPUTE_OFFER_KINDS[number]
+
+/** The shop's structured offer on a dispute, and the buyer's answer to it. */
+export interface DisputeOffer {
+  kind: DisputeOfferKind
+  /** Whole units of the order's currency. The disputed amount for a full refund. */
+  amount: number
+  note: string | null
+  offered_at: string
+  /** `null` until the buyer answers. */
+  response: 'accepted' | 'declined' | null
+  responded_at: string | null
+  /** `true` while the buyer may still accept or decline. */
+  answerable: boolean
+}
+
+/** The answer to `disputes.acceptOffer` and `disputes.declineOffer`. */
+export interface DisputeOfferAnswer {
+  ok: true
+  status: DisputeStatus
+  offer: DisputeOffer
+}
+
 export interface Dispute {
   id: string
   order_id: string
@@ -44,6 +69,8 @@ export interface Dispute {
   resolved_at: string | null
   created_at: string
   updated_at: string
+  /** The shop's offer, or `null` when it made none. */
+  offer?: DisputeOffer | null
   evidence?: DisputeEvidence[]
   events?: DisputeEvent[]
 }
@@ -63,6 +90,11 @@ export interface RespondDisputeInput {
   evidence_urls?: string[]
   /** Private document ids (`documents.upload` with purpose `dispute_evidence` for this order). At most 6 items with `evidence_urls`. */
   evidence_documents?: string[]
+  /**
+   * What the shop offers while contesting (`accept: false`), for the buyer to accept or decline.
+   * `amount` is required for `partial_refund` (positive, below the disputed amount) and absent for `refund`.
+   */
+  offer?: { kind: DisputeOfferKind; amount?: number; note?: string }
 }
 
 export interface ResolveDisputeInput {

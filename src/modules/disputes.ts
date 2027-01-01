@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { Dispute, RaiseDisputeInput, RespondDisputeInput, ResolveDisputeInput, DisputeListParams, RequestOptions } from '../types'
+import type { Dispute, DisputeOfferAnswer, RaiseDisputeInput, RespondDisputeInput, ResolveDisputeInput, DisputeListParams, RequestOptions } from '../types'
 
 export class DisputesModule {
   constructor(private readonly client: APIClient) {}
@@ -37,6 +37,26 @@ export class DisputesModule {
   /** Respond to a dispute (seller). */
   async respond(disputeId: string, input: RespondDisputeInput, options?: RequestOptions): Promise<{ ok: true; status?: string; voluntary?: boolean }> {
     return this.client.post<{ ok: true; status?: string; voluntary?: boolean }>(`/orders/disputes/${disputeId}/respond`, input, options)
+  }
+
+  /**
+   * Accept the shop's offer (buyer). The dispute settles as a refund (`resolved_refund`) or a partial refund
+   * (`resolved_partial`). Final and idempotent: repeating it returns 200 with the current state.
+   *
+   * Errors: 403 forbidden; 409 no_offer, offer_declined, case_not_answerable, dispute_settlement_conflict.
+   */
+  async acceptOffer(disputeId: string, options?: RequestOptions): Promise<DisputeOfferAnswer> {
+    return this.client.post<DisputeOfferAnswer>(`/orders/disputes/${encodeURIComponent(disputeId)}/offer/accept`, undefined, options)
+  }
+
+  /**
+   * Decline the shop's offer (buyer). The dispute stays `seller_responded`; the buyer may still escalate.
+   * Final and idempotent.
+   *
+   * Errors: 403 forbidden; 409 no_offer, offer_accepted, dispute_offer_conflict.
+   */
+  async declineOffer(disputeId: string, options?: RequestOptions): Promise<DisputeOfferAnswer> {
+    return this.client.post<DisputeOfferAnswer>(`/orders/disputes/${encodeURIComponent(disputeId)}/offer/decline`, undefined, options)
   }
 
   /** List all disputes (admin). */

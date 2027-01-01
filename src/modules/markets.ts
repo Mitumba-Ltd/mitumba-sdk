@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { JoinMarketWaitlistAsAccountInput, JoinMarketWaitlistInput, MarketFeesResponse, MarketRegionsResponse, MarketsResponse, MarketWaitlistResult, RequestOptions } from '../types'
+import type { JoinMarketWaitlistAsAccountInput, JoinMarketWaitlistInput, MarketFeesResponse, MarketListingPricingResponse, MarketRegionsResponse, MarketsResponse, MarketWaitlistResult, RequestOptions } from '../types'
 
 export class MarketsModule {
   constructor(private readonly client: APIClient) {}
@@ -40,6 +40,19 @@ export class MarketsModule {
   async fees(code: string, options?: RequestOptions): Promise<MarketFeesResponse> {
     const marketCode = encodeURIComponent(code.trim().toUpperCase())
     return this.client.get<MarketFeesResponse>(`/markets/${marketCode}/fees`, undefined, options)
+  }
+
+  /**
+   * How a listing is priced in one market: the lowest price a live piece may have (`min_price`) and the rounding steps
+   * a bulk reprice may use, in whole units of `currency`. The listings API refuses a live price below `min_price`, so
+   * a price field can say the floor before it is sent.
+   *
+   * `code` is an ISO 3166-1 alpha-2 market code; it is uppercased before sending. Public and cacheable. A market
+   * without listing rules rejects with a 404.
+   */
+  async listingPricing(code: string, options?: RequestOptions): Promise<MarketListingPricingResponse> {
+    const marketCode = encodeURIComponent(code.trim().toUpperCase())
+    return this.client.get<MarketListingPricingResponse>(`/markets/${marketCode}/listing-pricing`, undefined, options)
   }
 
   /**

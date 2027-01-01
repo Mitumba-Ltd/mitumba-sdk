@@ -218,4 +218,11 @@ describe('MarketsModule', () => {
       expect([both, neither]).toHaveLength(2)
     })
   })
+
+  it('reads the listing price rules of a market, uppercased', async () => {
+    const answer = { version: 1 as const, market_code: 'XX', currency: 'XTS', min_price: 20, reprice_steps: [1, 5, 25], updated_at: 't' }
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue(answer)
+    await expect(marketsModule.listingPricing(' xx ')).resolves.toBe(answer)
+    expect(get).toHaveBeenCalledWith('/markets/XX/listing-pricing', undefined, undefined)
+  })
 })

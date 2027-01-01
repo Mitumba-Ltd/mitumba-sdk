@@ -316,6 +316,8 @@ export interface LegacyCreateBaleInput {
   origin?: string
   est_pieces?: number
   price_minor: number
+  /** The currency of the amount; when sent it must be the shop's own (400 `currency_mismatch` otherwise). */
+  currency?: string
   moq?: number
   mix?: string
   description?: string
@@ -328,6 +330,8 @@ export type CreateBaleInput = NewBaleInput | LegacyCreateBaleInput
 /** An edit. `price_minor` and `moq` set those of a bale with one variant. */
 export interface UpdateBaleInput extends BaleDetailsInput {
   price_minor?: number
+  /** The currency of the amount; when sent it must be the shop's own (400 `currency_mismatch` otherwise). */
+  currency?: string
   moq?: number
 }
 
@@ -1140,6 +1144,8 @@ export interface SendBaleQuoteInput {
   qty: number
   /** Whole KES per bale. */
   unit_minor: number
+  /** The currency of the amount; when sent it must be the shop's own (400 `currency_mismatch` otherwise). */
+  currency?: string
   fulfilment: BaleQuoteFulfilment
   /** 24 to 168 hours; it never lasts past the request. */
   validity_hours: number

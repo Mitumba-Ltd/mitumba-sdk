@@ -125,4 +125,35 @@ describe('PayModule', () => {
       expect(result).toBe(fixture)
     })
   })
+
+  describe('a buyer\'s payments by month', () => {
+    const page = { month: '2027-01', data: [], next_cursor: null }
+
+    it('listPayments sends no query by default', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(page)
+      await expect(payModule.listPayments()).resolves.toBe(page)
+      expect(apiClient.get).toHaveBeenCalledWith('/pay/payments', undefined, undefined)
+    })
+
+    it('listPayments sends the month, cursor, limit and market it is given', async () => {
+      const options = { signal: new AbortController().signal }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(page)
+      await payModule.listPayments({ month: '2027-01', cursor: 'c1', limit: 10, market: 'KE' }, options)
+      expect(apiClient.get).toHaveBeenCalledWith('/pay/payments', { month: '2027-01', cursor: 'c1', limit: 10, market: 'KE' }, options)
+    })
+
+    it('getMonthTotals reads the totals route', async () => {
+      const totals = { month: '2027-01', totals: [], months: ['2027-01'] }
+      vi.spyOn(apiClient, 'get').mockResolvedValue(totals)
+      await expect(payModule.getMonthTotals()).resolves.toBe(totals)
+      expect(apiClient.get).toHaveBeenCalledWith('/pay/payments/totals', undefined, undefined)
+      await payModule.getMonthTotals({ month: '2027-02', market: 'KE' })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/pay/payments/totals', { month: '2027-02', market: 'KE' }, undefined)
+    })
+
+    it('surfaces an error', async () => {
+      vi.spyOn(apiClient, 'get').mockRejectedValue(new APIError(400, { error: 'invalid_input', message: 'bad month' }))
+      await expect(payModule.listPayments({ month: 'x' })).rejects.toBeInstanceOf(APIError)
+    })
+  })
 })

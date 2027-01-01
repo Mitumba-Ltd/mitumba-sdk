@@ -277,3 +277,124 @@ export interface RecordSentResult {
   item_id: string
   sent_note: string | null
 }
+
+// ── Buyer returns ─────────────────────────────────────────────────────────────────────────────────────
+
+export const RETURN_REASONS = ['wrong_item', 'damaged', 'not_as_described', 'size', 'changed_mind'] as const
+export type ReturnReason = typeof RETURN_REASONS[number]
+
+/**
+ * `requested`, then the shop approves (`approved`) or declines (`declined`); the buyer can cancel (`cancelled`).
+ * `refund_pending` is the hand-off to the refund queue once the shop has the piece (or waived it); `refunded` is the refund sent.
+ */
+export type ReturnStatus = 'requested' | 'approved' | 'declined' | 'cancelled' | 'refund_pending' | 'refunded'
+
+/** Whether a line can go back, and if not, why. */
+export type ReturnVerdict = 'returnable' | 'not_delivered' | 'returns_not_accepted' | 'window_closed' | 'order_disputed' | 'already_requested' | 'already_returned'
+
+export interface ReturnOptionLine {
+  item_id: string
+  listing_id: string
+  title: string | null
+  quantity: number
+  options: Array<{ label: string; value: string }>
+  variant_label: string
+  image_url: string | null
+  /** What the whole line refunds: whole units of `currency_code`. The delivery fee is not returned. */
+  refund_amount: number
+  currency_code: string
+  returnable: boolean
+  verdict: ReturnVerdict
+  /** The line's live or refunded return. */
+  return_id: string | null
+}
+
+/** What can be returned from an order, and until when. */
+export interface ReturnOptions {
+  order_id: string
+  accepts_returns: boolean
+  /** The shop's window in days (3, 7 or 14; 7 by default), counted from delivery. */
+  window: { days: number; delivered_at: string | null; ends_at: string | null }
+  reasons: ReturnReason[]
+  data: ReturnOptionLine[]
+}
+
+export interface CreateReturnInput {
+  order_id: string
+  /** The order line (`items[].id` of the order). */
+  item_id: string
+  /** Defaults to the whole line. */
+  quantity?: number
+  reason: ReturnReason
+  /** Up to 1000 characters. */
+  note?: string
+  /** Up to 5 private document ids, uploaded as dispute evidence of this order first. */
+  photos?: string[]
+}
+
+export interface Return {
+  id: string
+  order_id: string
+  status: ReturnStatus
+  reason: ReturnReason
+  note: string | null
+  /** Private document ids; read each with `documents.getLink`. */
+  photos: string[]
+  item: {
+    id: string
+    listing_id: string
+    title: string | null
+    quantity: number
+    ordered_quantity: number
+    image_url: string | null
+    options: Array<{ label: string; value: string }>
+    variant_label: string
+  }
+  shop: { id: string; name: string | null; slug: string | null }
+  refund: {
+    amount: number
+    currency_code: string
+    market_code: string
+    /** `pending` once handed to the refund queue, `sent` once refunded. */
+    state: 'none' | 'pending' | 'sent'
+    requested_at: string | null
+    refunded_at: string | null
+  }
+  window: { days: number; ends_at: string }
+  /** The shop's reason for declining, or its note on approving. */
+  shop_message: string | null
+  /** Approved without the piece coming back. */
+  return_waived: boolean
+  responded_at: string | null
+  received_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ListReturnsParams {
+  status?: ReturnStatus
+  /** From the previous page's `next_cursor`. */
+  cursor?: string
+  /** 1 to 50. Default 20. */
+  limit?: number
+}
+
+export interface ReturnsPage {
+  /** Newest first. */
+  data: Return[]
+  next_cursor: string | null
+}
+
+/** The answer to a change of a return: the return as it now stands. */
+export interface ReturnAnswer {
+  ok: true
+  return: Return
+}
+
+export interface RespondToReturnInput {
+  decision: 'approve' | 'decline'
+  /** Required to decline: the buyer reads it. Up to 1000 characters. */
+  message?: string
+  /** With `approve`: refund without the piece coming back. */
+  skip_return?: boolean
+}

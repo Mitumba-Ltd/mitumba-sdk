@@ -1,6 +1,6 @@
 import { APIClient } from '../client'
 import type {
-  BlockedIp, MarketWaitlistCount, SystemStats, AdminUserListItem, AdminUserDetail, AdminStoreListItem,
+  BlockedIp, MarketWaitlistCount, SystemStats, AdminPayoutSummary, AdminUserListItem, AdminUserDetail, AdminStoreListItem,
   AdminStoreDetail, AdminVerificationItem, StiEvent, AdminListingItem,
   AdminOrderListItem, AdminOrderDetail, AdminPayoutItem, AdminRefundItem, AdminRefundSendResult, AdminRefundStatus, AdminReport,
   AdminShopLimitRequestsPage, AdminShopTeam, DecideShopLimitInput, DecideShopLimitResult, StoreLimitRequestStatus,
@@ -216,8 +216,9 @@ export class AdminModule {
 
   // ── Payouts ──
 
-  async getPayoutSummary(options?: RequestOptions): Promise<{ owed: number; held: number; sent_today: number }> {
-    return this.client.get<{ owed: number; held: number; sent_today: number }>('/admin/payouts/summary', undefined, options)
+  /** Sums of payouts in whole units. `currency_code` is their one currency, or `null` when they span several (`currencies`) or there are none. */
+  async getPayoutSummary(options?: RequestOptions): Promise<AdminPayoutSummary> {
+    return this.client.get<AdminPayoutSummary>('/admin/payouts/summary', undefined, options)
   }
 
   async listPayouts(params?: { status?: 'pending' | 'sent' | 'failed'; on_hold?: 0 | 1; needs_correlation?: 0 | 1; page?: number }, options?: RequestOptions): Promise<{ data: AdminPayoutItem[]; page: number; page_size: number }> {

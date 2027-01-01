@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 6.2.0
+
+### Minor Changes
+
+- 5e6075d: `currency` on the price inputs: `LegacyCreateBaleInput`, `UpdateBaleInput` and `SendBaleQuoteInput` take an optional `currency` beside `price_minor` / `unit_minor` (Mitumba-Ltd/mitumba-sdk#550). When sent it must be the shop's own currency.
+
 ## 6.1.0
 
 ### Minor Changes

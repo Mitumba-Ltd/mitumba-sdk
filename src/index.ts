@@ -219,9 +219,11 @@ export {
   formatAmount,
   formatMoney,
   formatMoneyCompact,
+  formatMoneyMinor,
   formatPhone,
   isValidPhone,
   maskPhone,
+  minorToMajor,
   normalizePhone,
   regionById,
 } from './markets'

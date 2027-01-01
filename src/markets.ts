@@ -38,6 +38,22 @@ export function formatMoney(amount: number, market: CurrencyMarket): string {
   return `${amount < 0 ? '-' : ''}${code}${GAP}${group(amount, locale)}`
 }
 
+/**
+ * An amount in minor units as major units of the market's currency: `185000` with two decimals is `1850`. The amount stays a
+ * number that may carry a fraction; it is not rounded here. Use it for arithmetic and for display through `formatMoney`.
+ */
+export function minorToMajor(minor: number, market: CurrencyMarket): number {
+  return minor / 10 ** market.currency.minor_unit
+}
+
+/**
+ * An amount in minor units, shown as `formatMoney` shows a whole amount: `185000` in a two-decimal currency reads as `KES 1,850`.
+ * The display rounds to whole major units, as every price does today; a non-finite amount renders as `KES —`.
+ */
+export function formatMoneyMinor(minor: number, market: CurrencyMarket): string {
+  return formatMoney(minorToMajor(minor, market), market)
+}
+
 /** The number alone, for rows that already say what currency they are in. */
 export function formatAmount(amount: number, market: CurrencyMarket): string {
   if (!Number.isFinite(amount)) return '—'

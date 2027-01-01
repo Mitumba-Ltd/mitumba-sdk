@@ -6,9 +6,11 @@ import {
   formatAmount,
   formatMoney,
   formatMoneyCompact,
+  formatMoneyMinor,
   formatPhone,
   isValidPhone,
   maskPhone,
+  minorToMajor,
   normalizePhone,
   regionById,
 } from './markets'
@@ -206,5 +208,18 @@ describe('region lookups', () => {
   it('finds a region by its id slug', () => {
     expect(regionById(regions, 'trans-nzoia')).toBe(regions[1])
     expect(regionById(regions, 'Trans-Nzoia')).toBeUndefined()
+  })
+})
+
+describe('minor units', () => {
+  it('converts by the currency\'s own exponent', () => {
+    expect(minorToMajor(185_000, KENYA)).toBe(1850)
+    expect(minorToMajor(1850, { currency: { ...KENYA.currency, minor_unit: 0 } })).toBe(1850)
+    expect(minorToMajor(1_850_500, { currency: { ...KENYA.currency, minor_unit: 3 } })).toBe(1850.5)
+  })
+
+  it('formats like a whole amount, and never invents a number from a non-finite one', () => {
+    expect(formatMoneyMinor(185_000, KENYA)).toBe(formatMoney(1850, KENYA))
+    expect(formatMoneyMinor(Number.NaN, KENYA)).toBe(formatMoney(Number.NaN, KENYA))
   })
 })

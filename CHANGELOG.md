@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 6.7.0
+
+### Minor Changes
+
+- 9ffc657: Markets: `markets.listingPricing(code)` reads `GET /markets/:code/listing-pricing`, a market's lowest live listing price and bulk reprice steps in whole units of its currency (new `MarketListingPricingResponse`), so a price field can state the floor of the seller's market.
+
 ## 6.6.0
 
 ### Minor Changes

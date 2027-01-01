@@ -16,6 +16,13 @@ import type {
   PublicKeyCredentialCreationOptionsJSON,
   RegistrationResponseJSON,
   UserProfile,
+  ClearHistoryResult,
+  ClearHistoryScope,
+  DataExportFile,
+  DataExportRequested,
+  DataExportStatus,
+  ProfileVisibility,
+  ProfileVisibilitySetting,
   RequestOptions,
 } from '../types'
 
@@ -191,5 +198,48 @@ export class SettingsModule {
 
   async finishPasskeyRegistration(methodId: string, credential: RegistrationResponseJSON, options?: RequestOptions): Promise<{ ok: true; backup_codes?: string[] }> {
     return this.client.post<{ ok: true; backup_codes?: string[] }>(`/auth/2fa/methods/${methodId}/passkey/finish`, credential, options)
+  }
+
+  // ── Your data ──
+
+  /** Who sees the name on the account's public reviews. `everyone` until it chooses. */
+  async getVisibility(options?: RequestOptions): Promise<ProfileVisibilitySetting> {
+    return this.client.get<ProfileVisibilitySetting>('/auth/privacy/visibility', undefined, options)
+  }
+
+  /**
+   * Choose who sees the name on the account's public reviews: the full name, the first name with the last initial, or "A buyer".
+   *
+   * @throws {APIError} `400 invalid_input`.
+   */
+  async updateVisibility(profile: ProfileVisibility, options?: RequestOptions): Promise<ProfileVisibilitySetting> {
+    return this.client.put<ProfileVisibilitySetting>('/auth/privacy/visibility', { profile }, options)
+  }
+
+  /** Delete the account's recently viewed pieces, its recent searches, or both, and say how many. Saved searches stay. */
+  async clearHistory(scope: ClearHistoryScope, options?: RequestOptions): Promise<ClearHistoryResult> {
+    return this.client.post<ClearHistoryResult>('/auth/privacy/clear-history', { scope }, options)
+  }
+
+  /**
+   * Ask for a copy of the account's data. It is put together after this returns: poll {@link getDataExportStatus} until `ready`,
+   * then {@link downloadDataExport}. Kept 7 days. One request a day: while a fresh one is waiting or ready it is returned (`already: true`).
+   */
+  async requestDataExport(options?: RequestOptions): Promise<DataExportRequested> {
+    return this.client.post<DataExportRequested>('/auth/privacy/export', undefined, options)
+  }
+
+  /** The account's latest request for a copy of its data; `status: 'none'` when it never asked. */
+  async getDataExportStatus(options?: RequestOptions): Promise<{ export: DataExportStatus }> {
+    return this.client.get<{ export: DataExportStatus }>('/auth/privacy/export', undefined, options)
+  }
+
+  /**
+   * Read a ready export: the account's own data as one JSON document.
+   *
+   * @throws {APIError} `404 not_found`, `409 export_not_ready`, `410 export_expired`.
+   */
+  async downloadDataExport(id: string, options?: RequestOptions): Promise<DataExportFile> {
+    return this.client.get<DataExportFile>(`/auth/privacy/export/${encodeURIComponent(id)}/download`, undefined, options)
   }
 }

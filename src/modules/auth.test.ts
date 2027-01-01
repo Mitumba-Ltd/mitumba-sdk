@@ -306,6 +306,24 @@ describe('AuthModule', () => {
     })
   })
 
+  describe('requestAccountDeletion with a reason', () => {
+    it('sends the reason and note as the body, and the options after them', async () => {
+      const options = { signal: new AbortController().signal }
+      vi.mocked(apiClient.post).mockResolvedValue({ ok: true })
+      await authModule.requestAccountDeletion({ reason: 'privacy', note: 'Too much tracking' })
+      expect(apiClient.post).toHaveBeenLastCalledWith('/auth/account/deletion-request', { reason: 'privacy', note: 'Too much tracking' }, undefined)
+      await authModule.requestAccountDeletion({ reason: 'other' }, options)
+      expect(apiClient.post).toHaveBeenLastCalledWith('/auth/account/deletion-request', { reason: 'other' }, options)
+    })
+
+    it('still takes the options alone, as before', async () => {
+      const options = { signal: new AbortController().signal }
+      vi.mocked(apiClient.post).mockResolvedValue({ ok: true })
+      await authModule.requestAccountDeletion(options)
+      expect(apiClient.post).toHaveBeenLastCalledWith('/auth/account/deletion-request', undefined, options)
+    })
+  })
+
   describe('confirmAccountDeletion', () => {
     it('calls DELETE /auth/account with token and clears session', async () => {
       vi.spyOn(apiClient, 'delete').mockResolvedValueOnce({ ok: true })

@@ -717,3 +717,12 @@ export interface SessionEnded {
   ended_by_device: string | null
 }
 
+
+/** Why an account is being deleted, when the person says. Kept on the audit trail only. */
+export type DeletionReason = 'not_using' | 'privacy' | 'too_many_emails' | 'found_alternative' | 'bad_experience' | 'other'
+
+export interface RequestAccountDeletionInput {
+  reason?: DeletionReason
+  /** Up to 500 characters. */
+  note?: string
+}

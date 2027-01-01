@@ -99,3 +99,55 @@ export interface LinkedAccount {
   email: string | null
   connected_at: string
 }
+
+// ── Your data: who sees my profile, clear history, a copy of my data ─────────────────────────────────────
+
+/** Who sees the name on what the account publishes: the full name, the first name and the last initial ("Wanjiru K."), or "A buyer". */
+export type ProfileVisibility = 'everyone' | 'first_name' | 'nobody'
+
+export interface ProfileVisibilitySetting {
+  profile: ProfileVisibility
+}
+
+/** What `settings.clearHistory` deletes: recently viewed pieces, recent searches, or both. Saved searches are not touched. */
+export type ClearHistoryScope = 'views' | 'searches' | 'all'
+
+export interface ClearHistoryResult {
+  ok: true
+  /** How many rows of each were deleted. */
+  cleared: { views: number; searches: number }
+}
+
+export type DataExportState = 'none' | 'requested' | 'ready' | 'failed' | 'expired'
+
+/** The account's latest request for a copy of its data. `none` when it never asked. */
+export interface DataExportStatus {
+  id: string | null
+  status: DataExportState
+  requested_at: string | null
+  ready_at: string | null
+  /** The file is dropped after this (7 days). */
+  expires_at: string | null
+  /** Where the file is read, only while it is `ready`. */
+  download_url: string | null
+  bytes: number | null
+}
+
+export interface DataExportRequested {
+  export: DataExportStatus
+  /** `true` when a request from the last day, waiting or ready, was returned instead of making a second one. */
+  already: boolean
+}
+
+/** The file: the account's own data, section by section. Financial records and messages are named in `not_included`. */
+export interface DataExportFile {
+  format: 'mitumba-data-export'
+  version: 1
+  generated_at: string
+  user_id: string
+  /** A section that could not be read, by name. */
+  unavailable?: string[]
+  not_included: Record<string, string>
+  /** The sections: `account`, `addresses`, `orders`, `reviews`, `search_history` and so on. */
+  [section: string]: unknown
+}

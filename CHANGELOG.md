@@ -1,5 +1,11 @@
 # @mitumba/sdk
 
+## 6.6.0
+
+### Minor Changes
+
+- d98200b: Admin: `PendingPayoutApproval.currency_code`, and `admin.getPayoutSummary()` now returns `AdminPayoutSummary`, which adds `currency_code` (the one currency of the sums, or null) and `currencies`. Optional fields, additive.
+
 ## 6.5.0
 
 ### Minor Changes

@@ -131,3 +131,36 @@ describe('checkoutRefusal', () => {
     expect(checkoutRefusal(new APIError(500, { error: 'internal_error' }, { error: 'internal_error' }))).toBeNull()
   })
 })
+
+describe('cross-border checkout', () => {
+  const client = new APIClient({ baseUrl: 'https://api.mitumba.test', token: 'token' })
+  const checkouts = new CheckoutsModule(client)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('quotes the cart, the whole of it or the pieces named', async () => {
+    const answer = {
+      buyer_market: 'KE',
+      groups: [{ seller_market: 'XX', cross_border: true, listing_ids: ['l_1'], seller: { currency: 'XTS', minor_units: 40_000 },
+        quote: { id: 'q_1', buyer: kes(200_000), rate_micros: 20_000_000, margin_bps: 300, quoted_at: '2026-12-31T10:00:00.000Z', expires_at: '2026-12-31T10:15:00.000Z' } }],
+    }
+    const post = vi.spyOn(client, 'post').mockResolvedValue(answer)
+    expect(await checkouts.quoteCrossBorder()).toEqual(answer)
+    expect(post).toHaveBeenCalledWith('/orders/checkout/cross-border/quotes', {}, undefined)
+    await checkouts.quoteCrossBorder({ listing_ids: ['l_1'] })
+    expect(post).toHaveBeenLastCalledWith('/orders/checkout/cross-border/quotes', { listing_ids: ['l_1'] }, undefined)
+  })
+
+  it('checks out one quote and reads what the buyer pays', async () => {
+    const input = { quote_id: 'q_1', address_id: 'addr_1', idempotency_key: 'intent-0001', deliveries: [{ store_id: 'store_a', quote_id: 'd_a' }] }
+    const answer = { checkout: CHECKOUT, cross_border: { quote_id: 'q_1', buyer_total: kes(232_800), rate_micros: 20_000_000, margin_bps: 300, quote_expires_at: '2026-12-31T10:15:00.000Z', orders: [{ order_id: 'ord_a', buyer_amount: kes(232_800) }] }, order_ids: ['ord_a'], count: 1 }
+    const post = vi.spyOn(client, 'post').mockResolvedValue(answer)
+    expect(await checkouts.createCrossBorder(input)).toEqual(answer)
+    expect(post).toHaveBeenCalledWith('/orders/checkout/cross-border', input, undefined)
+  })
+
+  it('reads the refusals of a quote', () => {
+    for (const code of ['cross_border_unavailable', 'quote_not_found', 'quote_expired', 'quote_superseded', 'quote_used', 'quote_stale', 'quote_mismatch', 'rate_unavailable', 'quote_failed']) {
+      expect(checkoutRefusal(new APIError(409, { error: code, message: '' }, { error: code }))).toEqual({ error: code })
+    }
+  })
+})

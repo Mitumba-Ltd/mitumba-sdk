@@ -63,6 +63,8 @@ export interface CreateCheckoutResponse {
 
 export interface GetCheckoutResponse {
   checkout: Checkout
+  /** Present for a cross-border checkout: what the buyer pays in their own currency. */
+  cross_border?: CrossBorderCharge
 }
 
 /** `checkouts.cancel` answers the cancelled checkout. */
@@ -94,5 +96,81 @@ export type CheckoutRefusal =
   | { error: 'address_region_invalid' }
   | { error: 'delivery_required'; store_ids: string[] }
   | { error: 'delivery_quotes_unavailable' }
+  | { error: CrossBorderRefusalCode }
 
 export type CheckoutRefusalCode = CheckoutRefusal['error']
+
+// ── Cross-border checkout (a buyer in one market buying pieces from a seller in another) ───────────────────
+
+/** A cart group priced in the buyer's currency. The seller's amount is fixed in the seller's currency; the buyer's is converted once and rounded up. */
+export interface CrossBorderQuote {
+  id: string
+  buyer: CheckoutMoney
+  /** The buyer's major units per one seller major unit, in millionths. */
+  rate_micros: number
+  /** Mitumba's conversion margin in basis points, already in `buyer`. */
+  margin_bps: number
+  quoted_at: string
+  /** The quote holds until then. A checkout from it is never payable after it. */
+  expires_at: string
+}
+
+/** One seller market's part of the cart. */
+export interface CrossBorderGroup {
+  seller_market: string
+  /** False for the buyer's own market: priced as always, no quote. */
+  cross_border: boolean
+  listing_ids: string[]
+  /** The group's item total in the seller's currency. */
+  seller: CheckoutMoney
+  quote: CrossBorderQuote | null
+}
+
+export interface QuoteCrossBorderInput {
+  /** Quote only these cart lines (1 to 100). Omitted: the whole cart. */
+  listing_ids?: string[]
+}
+
+export interface QuoteCrossBorderResponse {
+  buyer_market: string
+  groups: CrossBorderGroup[]
+}
+
+/** Check out one held quote: the pieces of that group, one order per shop. */
+export interface CreateCrossBorderCheckoutInput {
+  quote_id: string
+  /** One of the buyer's saved addresses, in the buyer's own market. */
+  address_id: string
+  idempotency_key: string
+  deliveries: Array<{ store_id: string; quote_id: string }>
+}
+
+/** What the buyer pays for a cross-border checkout, in their own currency, and each order's share of it. */
+export interface CrossBorderCharge {
+  quote_id: string
+  buyer_total: CheckoutMoney
+  rate_micros: number
+  margin_bps: number
+  quote_expires_at: string
+  orders: Array<{ order_id: string; buyer_amount: CheckoutMoney }>
+}
+
+export interface CreateCrossBorderCheckoutResponse {
+  /** In the seller's market and currency, as for any checkout. */
+  checkout: Checkout
+  cross_border: CrossBorderCharge
+  order_ids: string[]
+  count: number
+}
+
+/** Why a cross-border quote or checkout was refused (the error body's `error`), besides the checkout refusals. */
+export type CrossBorderRefusalCode =
+  | 'cross_border_unavailable'
+  | 'quote_not_found'
+  | 'quote_expired'
+  | 'quote_superseded'
+  | 'quote_used'
+  | 'quote_stale'
+  | 'quote_mismatch'
+  | 'rate_unavailable'
+  | 'quote_failed'

@@ -81,7 +81,7 @@ describe('WholesaleModule: the bale catalogue', () => {
     vi.spyOn(apiClient, 'patch').mockResolvedValue({ ok: true })
     await wholesale.updateBale('bale_1', { attributes: { grade: null }, contents: [{ label: 'Tops', share: 100 }] })
     expect(apiClient.patch).toHaveBeenCalledWith('/listings/bales/bale_1', { attributes: { grade: null }, contents: [{ label: 'Tops', share: 100 }] }, undefined)
-    vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'o1', variant_id: 'v1', qty: 2, total_kes: 36000, bpf_kes: 0, amount_due_kes: 36000 })
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'o1', variant_id: 'v1', qty: 2, total_minor: 36000, bpf_minor: 0, amount_due_minor: 36000 })
     await wholesale.createBaleOrder({ bale_id: 'bale_1', variant_id: 'v1', fulfillment: 'pickup' })
     expect(apiClient.post).toHaveBeenCalledWith('/listings/bale-orders', { bale_id: 'bale_1', variant_id: 'v1', fulfillment: 'pickup' }, undefined)
   })

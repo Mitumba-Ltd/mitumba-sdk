@@ -84,8 +84,11 @@ export interface ShopPayout extends ShopPayoutEntry {
   lines: SettlementLine[]
 }
 
-/** A payout method. A market lists the ones it offers. */
-export type PayoutMethodType = 'mpesa_mobile' | 'airtel_mobile' | 'mpesa_pochi' | 'mpesa_till' | 'mpesa_paybill' | 'bank_account'
+/**
+ * A payout method, by the id a market lists among the methods it offers. Open: a market may offer methods that are not named here, and the
+ * server checks the value against the market's own list.
+ */
+export type PayoutMethodType = string
 
 export interface PayoutMethodOption {
   id: PayoutMethodType

@@ -6,14 +6,14 @@ import type { BaleCart, BaleCheckout, CreatedBaleCheckout } from '../types'
 
 const cart: BaleCart = {
   groups: [{
-    store_id: 'ws_1', store_name: 'Otieno Imports', store_slug: 'otieno', subtotal_kes: 18_000,
+    store_id: 'ws_1', store_name: 'Otieno Imports', store_slug: 'otieno', subtotal_minor: 18_000,
     lines: [{
-      id: 'line_1', bale_id: 'bale_1', variant_id: 'var_1', title: 'UK Dresses', variant_label: '45 kg', image_url: null, qty: 1, unit_kes: 18_000,
-      line_kes: 18_000, quote_id: null, weight_kg: 45, min_order: 1, available: 20, buyable: true, problem: null,
+      id: 'line_1', bale_id: 'bale_1', variant_id: 'var_1', title: 'UK Dresses', variant_label: '45 kg', image_url: null, qty: 1, unit_minor: 18_000,
+      line_minor: 18_000, quote_id: null, weight_kg: 45, min_order: 1, available: 20, buyable: true, problem: null,
     }],
   }],
   line_count: 1,
-  total_kes: 18_000,
+  total_minor: 18_000,
 }
 
 const money = (minor_units: number) => ({ currency: 'KES', minor_units })

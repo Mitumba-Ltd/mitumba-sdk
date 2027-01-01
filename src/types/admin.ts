@@ -182,6 +182,16 @@ export interface AdminPayoutItem {
   needs_correlation?: boolean
 }
 
+export interface AdminPayoutSummary {
+  owed: number
+  held: number
+  sent_today: number
+  /** The one currency of the sums; `null` when there are none or they span several currencies. */
+  currency_code?: string | null
+  /** The currencies of the payouts summed. */
+  currencies?: string[]
+}
+
 // ── Refunds ──
 
 export type AdminRefundStatus = 'pending' | 'sent' | 'failed'
@@ -450,7 +460,10 @@ export interface PendingPayoutApproval {
   seller_id: string
   seller_email: string
   seller_name: string | null
+  /** Whole units of `currency_code`. */
   amount: number
+  /** The payout's currency: the order's. `null` only when the payout's market is unknown. */
+  currency_code?: string | null
   created_at: string
   order_status: string | null
   fulfilled_at: string | null

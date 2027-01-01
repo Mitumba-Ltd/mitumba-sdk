@@ -103,3 +103,87 @@ export interface CheckoutStatusResponse {
   server_time: string
   poll_after_ms: number
 }
+
+// ── A buyer's payments and refunds by month ───────────────────────────────────────────────────────────
+
+export interface ListPaymentsParams {
+  /** `YYYY-MM`, in UTC. Defaults to the current month. */
+  month?: string
+  /** From the previous page's `next_cursor`. */
+  cursor?: string
+  /** 1 to 50. Default 20. */
+  limit?: number
+  /** Only this market's payments and refunds, for example `KE`. */
+  market?: string
+}
+
+/** A payment that moved money, as the buyer sees it: the method and network, never the provider. */
+export interface PaymentEntry {
+  kind: 'payment'
+  id: string
+  /** ISO 8601. */
+  at: string
+  /** Whole units of `currency_code`. */
+  amount: number
+  /** The payment's own currency. */
+  currency_code: string
+  market_code: string
+  /** `refunded` once the order was refunded. */
+  status: 'funded' | 'refunded'
+  method_type: 'mobile_money' | 'card' | null
+  network: string | null
+  receipt: { id: string; number: string } | null
+  /** An order paid on its own. */
+  order_id: string | null
+  /** A checkout paid as a whole. */
+  checkout_id: string | null
+  invoice_number: string | null
+}
+
+export type PaymentRefundReason = 'shop_cancelled' | 'handover_missed' | 'dispute_refund' | 'dispute_partial_refund'
+
+/** A refund owed to or sent to the buyer. */
+export interface RefundEntry {
+  kind: 'refund'
+  id: string
+  at: string
+  amount: number
+  currency_code: string
+  market_code: string
+  /** A refund the payment rails refused reads as `pending`: it is still owed. */
+  status: 'pending' | 'sent'
+  reason: PaymentRefundReason
+  order_id: string
+  payment_id: string
+}
+
+export interface PaymentsPage {
+  month: string
+  /** Newest first. */
+  data: Array<PaymentEntry | RefundEntry>
+  /** `null` on the last page. */
+  next_cursor: string | null
+}
+
+/** A month's totals in one currency of one market. Amounts in different currencies are never added. */
+export interface PaymentMonthTotal {
+  currency_code: string
+  market_code: string
+  /** Payments that moved money (funded, or refunded since). */
+  paid: number
+  payments: number
+  /** Refunds sent. */
+  refunded: number
+  /** Refunds still owed back. */
+  refund_pending: number
+  refunds: number
+  /** `paid - refunded - refund_pending`. */
+  net: number
+}
+
+export interface PaymentMonthTotals {
+  month: string
+  totals: PaymentMonthTotal[]
+  /** The months, newest first (up to 36), in which the buyer has a payment or refund. */
+  months: string[]
+}

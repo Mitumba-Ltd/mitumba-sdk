@@ -3,6 +3,9 @@ import type {
   CheckoutStatusResponse,
   InitiateCheckoutInput,
   InitiateCheckoutResponse,
+  ListPaymentsParams,
+  PaymentMonthTotals,
+  PaymentsPage,
   MpesaInput,
   PaystackInput,
   PaystackInitResponse,
@@ -85,5 +88,32 @@ export class PayModule {
    */
   async getCheckoutStatus(orderId: string, options?: RequestOptions): Promise<CheckoutStatusResponse> {
     return this.client.get<CheckoutStatusResponse>(`/pay/checkout-status/${orderId}`, undefined, options)
+  }
+
+  /**
+   * The signed-in buyer's payments that moved money and their refunds, newest first, for one month (UTC; the current
+   * month by default). Page with `next_cursor`. Each row is in its own currency and market; no provider is named.
+   *
+   * @throws {APIError} `400 invalid_input` for a bad month, limit or market; `400 invalid_cursor`.
+   */
+  async listPayments(params?: ListPaymentsParams, options?: RequestOptions): Promise<PaymentsPage> {
+    const query: Record<string, string | number> = {}
+    if (params?.month !== undefined) query.month = params.month
+    if (params?.cursor !== undefined) query.cursor = params.cursor
+    if (params?.limit !== undefined) query.limit = params.limit
+    if (params?.market !== undefined) query.market = params.market
+    return this.client.get<PaymentsPage>('/pay/payments', Object.keys(query).length > 0 ? query : undefined, options)
+  }
+
+  /**
+   * A month's totals of the buyer's payments and refunds, one row per market and currency, and the months that have any.
+   *
+   * @throws {APIError} `400 invalid_input`.
+   */
+  async getMonthTotals(params?: { month?: string; market?: string }, options?: RequestOptions): Promise<PaymentMonthTotals> {
+    const query: Record<string, string> = {}
+    if (params?.month !== undefined) query.month = params.month
+    if (params?.market !== undefined) query.market = params.market
+    return this.client.get<PaymentMonthTotals>('/pay/payments/totals', Object.keys(query).length > 0 ? query : undefined, options)
   }
 }

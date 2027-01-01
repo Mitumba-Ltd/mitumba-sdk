@@ -170,4 +170,47 @@ describe('OrdersModule', () => {
       await expect(ordersModule.getHistory()).rejects.toThrow('unauthorized')
     })
   })
+
+  describe('returns', () => {
+    const answer = { ok: true, return: { id: 'r 1', status: 'approved' } }
+
+    it('reads what can be returned from an order', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ order_id: 'o/1', data: [] })
+      await ordersModule.getReturnOptions('o/1')
+      expect(apiClient.get).toHaveBeenCalledWith('/orders/returns/order/o%2F1', undefined, undefined)
+    })
+
+    it('asks to return a line with the input as given', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ return: { id: 'r1' } })
+      const input = { order_id: 'o1', item_id: 'it1', quantity: 1, reason: 'damaged' as const, note: 'Torn', photos: ['doc_a'] }
+      await expect(ordersModule.createReturn(input)).resolves.toEqual({ return: { id: 'r1' } })
+      expect(apiClient.post).toHaveBeenCalledWith('/orders/returns', input, undefined)
+    })
+
+    it('lists the caller\'s and a shop\'s returns, with a status, cursor and limit when given', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], next_cursor: null })
+      await ordersModule.listReturns()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/orders/returns', undefined, undefined)
+      await ordersModule.listReturns({ status: 'approved', cursor: 'c', limit: 5 })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/orders/returns', { status: 'approved', cursor: 'c', limit: 5 }, undefined)
+      await ordersModule.listShopReturns('s 1', { status: 'requested' })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/orders/returns/store/s%201', { status: 'requested' }, undefined)
+    })
+
+    it('reads one return', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ return: { id: 'r1' } })
+      await ordersModule.getReturn('r 1')
+      expect(apiClient.get).toHaveBeenCalledWith('/orders/returns/r%201', undefined, undefined)
+    })
+
+    it('cancels, answers and marks received through the return\'s own routes', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue(answer)
+      await ordersModule.cancelReturn('r 1')
+      expect(apiClient.post).toHaveBeenLastCalledWith('/orders/returns/r%201/cancel', undefined, undefined)
+      await ordersModule.respondToReturn('r 1', { decision: 'decline', message: 'Worn' })
+      expect(apiClient.post).toHaveBeenLastCalledWith('/orders/returns/r%201/respond', { decision: 'decline', message: 'Worn' }, undefined)
+      await ordersModule.markReturnReceived('r 1')
+      expect(apiClient.post).toHaveBeenLastCalledWith('/orders/returns/r%201/received', undefined, undefined)
+    })
+  })
 })

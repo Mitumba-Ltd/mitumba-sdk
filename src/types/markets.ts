@@ -168,6 +168,18 @@ export interface MarketRefusal {
 }
 
 /** `GET /markets/:code/fees`: what a seller is charged in one market. */
+/** `markets.listingPricing(code)`: how a listing is priced in one market. Amounts are whole units of `currency`. */
+export interface MarketListingPricingResponse {
+  version: 1
+  market_code: string
+  currency: string
+  /** The lowest price a live piece may have. */
+  min_price: number
+  /** The rounding steps a bulk reprice may use, 1 first (no rounding), ascending. */
+  reprice_steps: number[]
+  updated_at: string
+}
+
 export interface MarketFeesResponse {
   version: 1
   /** UPPERCASE ISO 3166-1 alpha-2, e.g. `"KE"`. */

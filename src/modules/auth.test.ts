@@ -426,3 +426,34 @@ describe('root setup and custom request headers', () => {
     expect(JSON.stringify(body)).not.toContain('one-time-secret')
   })
 })
+
+describe('AuthModule invites', () => {
+  let apiClient: APIClient
+  let authModule: AuthModule
+  beforeEach(() => {
+    apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    authModule = new AuthModule(apiClient)
+  })
+
+    const list = { code: 'ABCD2345', url: 'https://x/?invite=ABCD2345', counts: { joined: 1, first_order: 0 }, data: [], next_cursor: null }
+
+    it('getInviteLink calls GET /auth/invites/link', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ code: 'ABCD2345', url: 'u' })
+      await expect(authModule.getInviteLink()).resolves.toEqual({ code: 'ABCD2345', url: 'u' })
+      expect(apiClient.get).toHaveBeenCalledWith('/auth/invites/link', undefined, undefined)
+    })
+
+    it('listInvites sends no query by default and the cursor and limit when given', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(list)
+      await authModule.listInvites()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/auth/invites', undefined, undefined)
+      await authModule.listInvites({ cursor: 'c', limit: 5 })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/auth/invites', { cursor: 'c', limit: 5 }, undefined)
+    })
+
+    it('claimInvite posts the code', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, attributed: true, already: false })
+      await expect(authModule.claimInvite('abcd-2345')).resolves.toEqual({ ok: true, attributed: true, already: false })
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/invites/claim', { code: 'abcd-2345' }, undefined)
+    })
+})

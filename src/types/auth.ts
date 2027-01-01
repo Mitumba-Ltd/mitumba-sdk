@@ -717,3 +717,47 @@ export interface SessionEnded {
   ended_by_device: string | null
 }
 
+
+// ── Invites: a link per account, and who joined through it (attribution only, no reward) ──────────────────
+
+/** An account's invite code and the link to share. The code is 8 symbols (A to Z without I, L and O; 2 to 9). */
+export interface InviteLink {
+  code: string
+  url: string
+}
+
+/** `joined`, or `first_order` once the invitee has a paid order. */
+export type InviteStatus = 'joined' | 'first_order'
+
+export interface Invite {
+  id: string
+  /** The invitee's first name, or "Someone". */
+  name: string
+  status: InviteStatus
+  /** ISO 8601. */
+  joined_at: string
+  first_order_at: string | null
+}
+
+export interface ListInvitesParams {
+  /** From the previous page's `next_cursor`. */
+  cursor?: string
+  /** 1 to 50. Default 20. */
+  limit?: number
+}
+
+export interface InviteList extends InviteLink {
+  /** Over every invite, not the page. */
+  counts: { joined: number; first_order: number }
+  /** Newest first. */
+  data: Invite[]
+  /** `null` on the last page. */
+  next_cursor: string | null
+}
+
+export interface InviteClaim {
+  ok: true
+  attributed: true
+  /** `true` when the account was already attributed: the first claim stands. */
+  already: boolean
+}

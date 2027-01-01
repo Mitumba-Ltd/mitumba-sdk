@@ -1,6 +1,10 @@
 export type IdentityTier = 1 | 2
 
-export type IdentityDocumentType = 'national_id' | 'alien_id' | 'passport'
+/**
+ * A kind of identity document, by the id a market lists in `markets.get(...).identity_documents`. Open: a market may accept kinds that
+ * are not named here, and the server checks the value against the market's own list.
+ */
+export type IdentityDocumentType = string
 
 export type IdentityCheckStatus = 'pending' | 'passed' | 'failed' | 'review' | 'unavailable'
 

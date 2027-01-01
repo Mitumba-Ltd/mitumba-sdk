@@ -47,6 +47,22 @@ export type CheckoutPaymentMethod =
   | { type: 'mobile_money'; phone: string }
   | { type: 'card' }
 
+/** Pay a cross-border checkout: mobile money only, from a number in the buyer's own market. */
+export interface PayCrossBorderCheckoutInput {
+  checkout_id: string
+  /** One per buyer intent. A retry with the same key and request returns the same attempt. */
+  idempotency_key: string
+  method: { type: 'mobile_money'; /** The wallet the buyer pays from, as the market lists it. */ network: string; /** E.164, a number of the buyer's market. */ phone: string }
+}
+
+/** The answer to `pay.payCrossBorderCheckout`: the attempt and what to do next, as for any checkout payment. */
+export interface PayCrossBorderCheckoutResponse {
+  version: 1
+  checkout_id: string
+  attempt: { id: string; sequence: number; provider: ProviderId; status: 'initiated' }
+  next_action: CheckoutNextAction
+}
+
 export interface InitiateCheckoutInput {
   order_id: string
   idempotency_key: string
@@ -85,7 +101,8 @@ export interface CheckoutStatusResponse {
   terminal: boolean
   retryable: boolean
   amount: {
-    currency: 'KES'
+    /** The ISO 4217 code of `minor_units`: the order's currency, or for a cross-border checkout the buyer's own. */
+    currency: string
     minor_units: number
   }
   latest_attempt: {

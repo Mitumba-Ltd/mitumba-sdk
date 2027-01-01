@@ -66,13 +66,15 @@ export interface WholesaleDepot {
 /**
  * The price per kg of a bale or variant delivered to the signed-in buyer's default address county:
  * (the variant's price + the cheapest freight of one bale to that county) / the variant's kg, to the
- * nearest whole KES. Shown as `≈ KES {per_kg_kes}/kg delivered to {county_name}`.
+ * nearest whole unit of the buyer's currency. Shown as `≈ {currency} {per_kg_minor / 10 ** minor_unit}/kg delivered to {county_name}`.
  */
 export interface BaleLandedPrice {
   /** The delivered price per kg, in whole KES. */
-  per_kg_kes: number
+  per_kg_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string
   /** The cheapest freight of one bale to the county, in whole KES. */
-  freight_kes: number
+  freight_minor: number
   /** The county's name as shown: `Kisumu`. */
   county_name: string
 }
@@ -99,7 +101,9 @@ export interface Bale {
   depot_id: string | null
   city_id: string | null
   /** The lowest price of a variant on sale, in whole KES. */
-  price_kes: number
+  price_minor: number | null
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
   /** Bales on sale, across variants. */
   stock_quantity: number
   /** The lowest minimum order of a variant on sale. */
@@ -311,7 +315,7 @@ export interface LegacyCreateBaleInput {
   weight_kg: number
   origin?: string
   est_pieces?: number
-  price_kes: number
+  price_minor: number
   moq?: number
   mix?: string
   description?: string
@@ -321,9 +325,9 @@ export interface LegacyCreateBaleInput {
 
 export type CreateBaleInput = NewBaleInput | LegacyCreateBaleInput
 
-/** An edit. `price_kes` and `moq` set those of a bale with one variant. */
+/** An edit. `price_minor` and `moq` set those of a bale with one variant. */
 export interface UpdateBaleInput extends BaleDetailsInput {
-  price_kes?: number
+  price_minor?: number
   moq?: number
 }
 
@@ -495,9 +499,11 @@ export interface BaleOrderDelivery {
   method: string
   band: BaleFreightBand
   /** Freight of one bale, in whole KES. */
-  per_bale_kes: number
+  per_bale_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string
   /** Freight of the whole order, in whole KES. */
-  freight_kes: number
+  freight_minor: number
   /** The collection point, for hub methods; null for a door method. */
   hub: { node_id: string; name: string; address: string } | null
   address: {
@@ -551,16 +557,18 @@ export interface BaleOrder {
   origin: string | null
   image_url: string | null
   qty: number
-  unit_kes: number
+  unit_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string
   /** The bales' price: quantity x unit price, in whole KES. */
-  total_kes: number
+  total_minor: number
   /** The buyer protection fee (BPF) on the order, in whole KES; 0 when none is charged. */
-  bpf_kes: number
+  bpf_minor: number
   /** What the buyer pays: the bales' price plus the BPF, in whole KES. */
-  amount_due_kes: number
+  amount_due_minor: number
   fulfillment: BaleFulfillment
   /** KES of freight; null for pickup. */
-  freight_kes: number | null
+  freight_minor: number | null
   /** The frozen delivery of a courier order; null for pickup. */
   delivery: BaleOrderDelivery | null
   /** The parcel a courier order ships under; null for pickup, and until it opens after payment. */
@@ -585,11 +593,11 @@ export interface BaleOrder {
    * What the store is paid, in whole KES, from the fees frozen with the order: the bales less the
    * commission and its VAT. Sent only to the store's team (`store:orders.read`), never to the buyer.
    */
-  commission_kes?: number
-  commission_vat_kes?: number
-  receive_kes?: number
+  commission_minor?: number
+  commission_vat_minor?: number
+  receive_minor?: number
   /** Freight the store is reimbursed, in whole KES. Store views only. */
-  freight_reimbursement_kes?: number
+  freight_reimbursement_minor?: number
   /** What the shop does next with the parcel; null when nothing. Store views only. */
   parcel_step?: BaleParcelStep | null
   /** Where the order's payout stands; `null` until one exists. Store views of one order only (`getBaleOrder`). */
@@ -620,7 +628,9 @@ export type BaleOrderPayoutState = 'buyer_window' | 'awaiting_release' | 'on_hol
 export interface BaleOrderPayout {
   state: BaleOrderPayoutState
   /** Whole KES. */
-  amount_kes: number
+  amount_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string
   /** When a waiting payout may be released (ISO): 48 hours after it was created. */
   releasable_from: string
   /** When it reached the store's destination; `null` until it has. */
@@ -669,7 +679,9 @@ export interface BalePayout {
   order_id: string
   title: string
   /** What the store is paid for the order, in whole KES: the bales less commission and its VAT. */
-  amount_kes: number
+  amount_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string
   state: BalePayoutState
   created_at: string
   /** When the buyer's 48 hours end, after which an operator may release it. */
@@ -680,8 +692,8 @@ export interface BalePayout {
 export interface WholesaleEarnings {
   /** The newest 50. */
   data: BalePayout[]
-  /** Whole KES. `waiting_kes` covers `buyer_window`, `awaiting_release` and `sending`. */
-  totals: { waiting_kes: number; on_hold_kes: number; paid_kes: number; failed_kes: number }
+  /** Minor units of `currency`. `waiting_minor` covers `buyer_window`, `awaiting_release` and `sending`. */
+  totals: { waiting_minor: number; on_hold_minor: number; paid_minor: number; failed_minor: number; currency: string }
 }
 
 /** A wholesale store the caller works in, with their role in it. */
@@ -862,11 +874,13 @@ export interface CreatedBaleOrder {
   qty: number
   /** Pay before this, through Mitumba Pay (a session for the order): the end of its hold. */
   pay_by: string
-  total_kes: number
-  bpf_kes: number
-  amount_due_kes: number
-  /** KES of freight within mount_due_kes; null for pickup. */
-  freight_kes: number | null
+  total_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string
+  bpf_minor: number
+  amount_due_minor: number
+  /** Freight within `amount_due_minor`; null for pickup. */
+  freight_minor: number | null
 }
 
 // -- Requests for quotes --
@@ -895,9 +909,11 @@ export interface BaleQuote {
   variant_id: string
   qty: number
   /** Whole KES per bale. May be above the bale's listed price. */
-  unit_kes: number
-  /** unit_kes � qty. */
-  total_kes: number
+  unit_minor: number | null
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
+  /** `unit_minor` times the quantity. */
+  total_minor: number | null
   fulfilment: BaleQuoteFulfilment
   note: string | null
   /** ISO time. */
@@ -982,7 +998,9 @@ export interface BaleQuoteRequest {
   needed_by: string
   note: string | null
   /** Whole KES: the estimate the business-profile rule was applied to. */
-  est_value_kes: number
+  est_value_minor: number | null
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
   expires_at: string
   created_at: string
   accepted_quote_id: string | null
@@ -1016,9 +1034,11 @@ export interface BaleQuoteRequestCheapest {
   store_id: string
   store_name: string
   /** Whole KES per bale. */
-  unit_kes: number
-  /** `unit_kes` times the quantity. */
-  total_kes: number
+  unit_minor: number | null
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
+  /** `unit_minor` times the quantity. */
+  total_minor: number | null
   /** ISO time. */
   valid_until: string
 }
@@ -1066,8 +1086,10 @@ export interface BaleQuoteTerms {
   bale_id: string
   variant_id: string
   qty: number
-  unit_kes: number
-  total_kes: number
+  unit_minor: number | null
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
+  total_minor: number | null
   fulfilment: BaleQuoteFulfilment
   valid_until: string
   /** Bales of the variant left now. */
@@ -1117,7 +1139,7 @@ export interface SendBaleQuoteInput {
   variant_id: string
   qty: number
   /** Whole KES per bale. */
-  unit_kes: number
+  unit_minor: number
   fulfilment: BaleQuoteFulfilment
   /** 24 to 168 hours; it never lasts past the request. */
   validity_hours: number
@@ -1148,9 +1170,11 @@ export interface BaleCartLine {
   image_url: string | null
   qty: number
   /** Whole KES per bale: the variant's price, or the quote's locked price for a quoted line. */
-  unit_kes: number
+  unit_minor: number | null
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
   /** Quantity x unit price, in whole KES. */
-  line_kes: number
+  line_minor: number | null
   /** The quote this line was added from, whose price and quantity are locked; null for an ordinary line. */
   quote_id: string | null
   weight_kg: number
@@ -1170,7 +1194,9 @@ export interface BaleCartGroup {
   store_slug: string
   lines: BaleCartLine[]
   /** Whole KES of this group's buyable lines. */
-  subtotal_kes: number
+  subtotal_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
 }
 
 /** The bale cart: separate from the retail cart, grouped by wholesaler in the order lines were added. */
@@ -1178,7 +1204,9 @@ export interface BaleCart {
   groups: BaleCartGroup[]
   line_count: number
   /** Whole KES of the buyable lines, before the buyer protection fee and freight. */
-  total_kes: number
+  total_minor: number
+  /** ISO 4217 code of the `*_minor` amounts of this object. */
+  currency: string | null
 }
 
 /** Add a bale variant (the bale's only on-sale variant when `variant_id` is left out), or a quote's line. */

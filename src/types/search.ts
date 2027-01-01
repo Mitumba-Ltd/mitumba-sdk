@@ -130,7 +130,9 @@ export interface SearchWholesaleHit {
   title: string
   category_id: string
   /** The lowest price of a variant on sale, per bale, in whole KES. */
-  price_kes: number
+  /** The cheapest price in minor units of `currency`; null for a row the post-deploy sweep has not filled. */
+  price_minor: number | null
+  currency: string | null
   moq: number
   /** The cheapest variant on sale's weight and price per kg. */
   weight_kg: number | null

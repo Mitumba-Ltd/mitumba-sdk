@@ -136,7 +136,7 @@ describe('WholesaleModule', () => {
   describe('createBale', () => {
     it('calls POST /listings/bales', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'bale_1' })
-      const input = { title: 'Mixed Denim', category: 'denim', grade: 'A' as const, weight_kg: 45, price_kes: 15000 }
+      const input = { title: 'Mixed Denim', category: 'denim', grade: 'A' as const, weight_kg: 45, price_minor: 15000 }
       await wholesale.createBale(input)
       expect(apiClient.post).toHaveBeenCalledWith('/listings/bales', input, undefined)
     })
@@ -153,8 +153,8 @@ describe('WholesaleModule', () => {
   describe('updateBale', () => {
     it('calls PATCH /listings/bales/:id', async () => {
       vi.spyOn(apiClient, 'patch').mockResolvedValue({ ok: true })
-      await wholesale.updateBale('bale_1', { price_kes: 12000 })
-      expect(apiClient.patch).toHaveBeenCalledWith('/listings/bales/bale_1', { price_kes: 12000 }, undefined)
+      await wholesale.updateBale('bale_1', { price_minor: 12000 })
+      expect(apiClient.patch).toHaveBeenCalledWith('/listings/bales/bale_1', { price_minor: 12000 }, undefined)
     })
   })
 
@@ -230,7 +230,7 @@ describe('WholesaleModule', () => {
 
   describe('createBaleOrder', () => {
     it('calls POST /listings/bale-orders', async () => {
-      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'bo_1', total_kes: 15000, bpf_kes: 750, amount_due_kes: 15750 })
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'bo_1', total_minor: 15000, bpf_minor: 750, amount_due_minor: 15750 })
       await wholesale.createBaleOrder({ bale_id: 'bale_1', qty: 2, fulfillment: 'pickup' })
       expect(apiClient.post).toHaveBeenCalledWith('/listings/bale-orders', { bale_id: 'bale_1', qty: 2, fulfillment: 'pickup' }, undefined)
     })
@@ -238,12 +238,12 @@ describe('WholesaleModule', () => {
 
   describe('createBaleOrder (courier)', () => {
     it('posts the delivery quote and address, and answers the freight', async () => {
-      const created = { id: 'bo_2', variant_id: 'v1', qty: 2, pay_by: '2026-01-01T00:30:00Z', total_kes: 15000, bpf_kes: 750, amount_due_kes: 16350, freight_kes: 600 }
+      const created = { id: 'bo_2', variant_id: 'v1', qty: 2, pay_by: '2026-01-01T00:30:00Z', total_minor: 15000, bpf_minor: 750, amount_due_minor: 16350, freight_minor: 600 }
       vi.spyOn(apiClient, 'post').mockResolvedValue(created)
       const input = { bale_id: 'bale_1', qty: 2, fulfillment: 'courier' as const, delivery_quote_id: 'bq_1', address_id: 'addr_1' }
       const result = await wholesale.createBaleOrder(input)
       expect(apiClient.post).toHaveBeenCalledWith('/listings/bale-orders', input, undefined)
-      expect(result.freight_kes).toBe(600)
+      expect(result.freight_minor).toBe(600)
     })
 
     it('rejects with the server error when the quote has expired', async () => {
@@ -311,7 +311,7 @@ describe('WholesaleModule', () => {
     it("types the store's payout state, depot and tag data", async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({
         id: 'bo_1', events: [],
-        payout: { state: 'buyer_window', amount_kes: 39010, releasable_from: '2026-12-05T08:00:00.000Z', paid_at: null },
+        payout: { state: 'buyer_window', amount_minor: 39010, releasable_from: '2026-12-05T08:00:00.000Z', paid_at: null },
         depot: { name: 'Gikomba depot', address: 'Row 4', county: 'Nairobi' },
         tags: { order_ref: 'bo_1', count: 2, bale_title: 'Jeans', variant_label: 'Grade A', weight_kg: 45, fulfillment: 'pickup', from: { name: 'Gikomba depot', address: 'Row 4', county: 'Nairobi' }, to: null },
       })

@@ -52,22 +52,22 @@ export const quoteByBoth: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: '
 export const quoteByNeither: BaleDeliveryQuoteInput = { bale_id: 'b', variant_id: 'v', qty: 1 }
 
 // A bale order's delivery and parcel are null for pickup; the store-only fields are optional.
-export type OrderFreight = Assert<Equal<BaleOrder['freight_kes'], number | null>>
+export type OrderFreight = Assert<Equal<BaleOrder['freight_minor'], number | null>>
 export type OrderDelivery = Assert<Equal<BaleOrder['delivery'], BaleOrderDelivery | null>>
 export type OrderParcel = Assert<Equal<BaleOrder['parcel'], BaleOrderParcel | null>>
 export type OrderParcelStep = Assert<Equal<BaleOrder['parcel_step'], BaleParcelStep | null | undefined>>
-export type OrderReimbursement = Assert<Equal<BaleOrder['freight_reimbursement_kes'], number | undefined>>
+export type OrderReimbursement = Assert<Equal<BaleOrder['freight_reimbursement_minor'], number | undefined>>
 export type DeliveryTier = Assert<Equal<BaleOrderDelivery['tier'], 'counter' | 'api'>>
 export type DeliveryHub = Assert<Equal<BaleOrderDelivery['hub'], { node_id: string; name: string; address: string } | null>>
 export type DeliveryLine2 = Assert<Equal<BaleOrderDelivery['address']['line2'], string | null>>
 export type ParcelWaybill = Assert<Equal<BaleOrderParcel['waybill_number'], string | null>>
 export type ParcelSteps = Assert<Equal<BaleParcelStep, 'handover' | 'ready' | 'wait'>>
-export type CreatedFreight = Assert<Equal<CreatedBaleOrder['freight_kes'], number | null>>
+export type CreatedFreight = Assert<Equal<CreatedBaleOrder['freight_minor'], number | null>>
 export type QuoteIdOptional = Assert<Equal<CreateBaleOrderInput['delivery_quote_id'], string | undefined>>
 export type AddressIdOptional = Assert<Equal<CreateBaleOrderInput['address_id'], string | undefined>>
 
-// The delivered price per kg is { per_kg_kes, freight_kes, county_name } or null, on a card, a variant and a Home strip card.
-export type LandedShape = Assert<Equal<BaleLandedPrice, { per_kg_kes: number; freight_kes: number; county_name: string }>>
+// The delivered price per kg is { per_kg_minor, freight_minor, currency, county_name } or null, on a card, a variant and a Home strip card.
+export type LandedShape = Assert<Equal<BaleLandedPrice, { per_kg_minor: number; freight_minor: number; currency: string; county_name: string }>>
 export type LandedOnBale = Assert<Equal<Bale['landed'], BaleLandedPrice | null>>
 export type LandedOnVariant = Assert<Equal<BaleVariant['landed'], BaleLandedPrice | null>>
 export type LandedOnDetail = Assert<Equal<BaleDetail['variants'][number]['landed'], BaleLandedPrice | null>>
@@ -93,7 +93,7 @@ export type RequestGrade = Assert<Equal<CreateBaleQuoteRequestInput['grade'], 'C
 // A cart line is either buyable with no problem, or flagged; a quoted line carries its quote id.
 export type CartLineProblem = Assert<Equal<BaleCartLine['problem'], BaleCartProblem | null>>
 export type CartLineQuote = Assert<Equal<BaleCartLine['quote_id'], string | null>>
-export type CartTotal = Assert<Equal<BaleCart['total_kes'], number>>
+export type CartTotal = Assert<Equal<BaleCart['total_minor'], number>>
 
 // Add a variant or a quote, never both.
 export type AddVariant = Assert<{ bale_id: string; qty: number } extends AddToBaleCartInput ? true : false>

@@ -133,7 +133,9 @@ export interface NameCheck {
   status: NameCheckStatus
   source: NameCheckSource | null
   /** Set while a Safaricom seller may still receive one small first payout, whose result returns the name. */
-  first_payout_cap_kes: number | null
+  first_payout_cap_minor: number | null
+  /** The currency of the cap: the seller's market's; null when the seller has no known market. */
+  currency: string | null
   /** True after a mismatch or when no source answered: the seller uploads an ID photo and an operator decides. */
   manual_review_needed: boolean
 }

@@ -45,6 +45,17 @@ describe('PayModule', () => {
     })
   })
 
+  describe('payCrossBorderCheckout', () => {
+    it('posts the checkout and the mobile-money method to POST /pay/checkout/cross-border/pay', async () => {
+      const input = { checkout_id: 'co_1', idempotency_key: 'intent-0001', method: { type: 'mobile_money' as const, network: 'mpesa', phone: '+254712345678' } }
+      const response = { version: 1, checkout_id: 'co_1', attempt: { id: 'p_1', sequence: 1, provider: 'daraja_sandbox', status: 'initiated' }, next_action: { type: 'await_confirmation' } }
+      vi.spyOn(apiClient, 'post').mockResolvedValue(response)
+      const options = { signal: new AbortController().signal }
+      expect(await payModule.payCrossBorderCheckout(input, options)).toBe(response)
+      expect(apiClient.post).toHaveBeenCalledWith('/pay/checkout/cross-border/pay', input, options)
+    })
+  })
+
   describe('initiateCheckout', () => {
     it.each(checkoutInitiationFixtures)(
       'posts the $input.method.type method and passes through its next action',

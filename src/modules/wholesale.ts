@@ -390,7 +390,7 @@ export class WholesaleModule {
    * delivery_not_allowed (a 'pickup' order carries neither); 404 address_not_found; 422 bale_quote_invalid;
    * 409 bale_quote_expired, bale_quote_claimed, delivery_unavailable; 503 delivery_unavailable;
    * 409 not_enough_stock (with `available`), buyer_profile_required (an order of
-   * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_kes`).
+   * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_minor`).
    *
    * With `quote_id` the order is placed from a quote (see `acceptQuote`): the quote's variant, quantity and unit
    * price are used, the request closes and the other quotes are superseded. Further errors: 404 quote_not_found;
@@ -499,7 +499,7 @@ export class WholesaleModule {
    * (not open yet), checkout_payment_in_progress (with `checkout_id`: an open checkout of the caller's comes first),
    * idempotency_conflict, bale_unavailable, variant_unavailable, below_minimum, not_enough_stock (with `lines`),
    * quote_expired, quote_superseded, quote_taken, request_closed, quotes_same_request, buyer_profile_required (with
-   * `from_kes`), bale_quote_claimed, bale_quote_expired; 422 bale_quote_invalid, quote_mismatch;
+   * `from_minor`), bale_quote_claimed, bale_quote_expired; 422 bale_quote_invalid, quote_mismatch;
    * 503 delivery_unavailable. A refusal about one line names it in `cart_item_id`.
    */
   async createBaleCheckout(input: CreateBaleCheckoutInput, options?: RequestOptions): Promise<CreatedBaleCheckout> {
@@ -537,7 +537,7 @@ export class WholesaleModule {
    * Errors: 400 invalid_input, invalid_needed_by, county_unknown (the address's county is not known), bale_unavailable,
    * own_bale, variant_unavailable, variant_required (kg on a bale with several variants); 401 unauthorized;
    * 404 address_not_found, category_not_found; 409 too_many_requests, buyer_profile_required (an estimated value of
-   * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_kes`); 422 no_wholesalers.
+   * `BALE_BUYER_PROFILE_FROM_KES` or more without a business buyer profile; with `from_minor`); 422 no_wholesalers.
    */
   async requestQuotes(input: CreateBaleQuoteRequestInput, options?: RequestOptions): Promise<BaleQuoteRequest> {
     return this.client.post<BaleQuoteRequest>('/listings/bale-requests', input, options)
@@ -599,7 +599,7 @@ export class WholesaleModule {
    * Errors: 400 invalid_input, invalid_validity (24 to 168 hours), variant_unavailable, below_minimum, no_store,
    * store_required; 401 unauthorized; 403 store_forbidden, step_up_required; 404 request_not_found (also for a request
    * not sent to this store); 409 request_closed, not_enough_stock; 422 quote_mismatch (not the bale or category asked
-   * for), above_listing_price (with `listing_kes`; send `allow_above_listing` to quote higher).
+   * for), above_listing_price (with `listing_minor`; send `allow_above_listing` to quote higher).
    */
   async sendQuote(requestId: string, input: SendBaleQuoteInput, options?: RequestOptions): Promise<BaleQuote> {
     return this.client.post<BaleQuote>(`/listings/wholesale/requests/${encodeURIComponent(requestId)}/quote`, input, options)

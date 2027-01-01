@@ -4,6 +4,8 @@ import type {
   InitiateCheckoutInput,
   InitiateCheckoutResponse,
   MpesaInput,
+  PayCrossBorderCheckoutInput,
+  PayCrossBorderCheckoutResponse,
   PaystackInput,
   PaystackInitResponse,
   PaymentStatusResponse,
@@ -68,6 +70,17 @@ export class PayModule {
     options?: RequestOptions,
   ): Promise<InitiateCheckoutResponse> {
     return this.client.post<InitiateCheckoutResponse>('/pay/checkout/initiate', input, options)
+  }
+
+  /**
+   * Pay a cross-border checkout (`checkouts.createCrossBorder`): the buyer is charged in their own currency, by mobile money from a
+   * number of their own market. Poll {@link getCheckoutStatus} with the checkout id: its `amount` is what the buyer pays.
+   *
+   * @throws {APIError} 404 when the checkout is not a cross-border one; 409 `order_not_payable` once the quote has run out; 422
+   * `payment_method_unavailable` for a card or a wallet no enabled provider reaches; 503 `payment_initiation_paused`.
+   */
+  async payCrossBorderCheckout(input: PayCrossBorderCheckoutInput, options?: RequestOptions): Promise<PayCrossBorderCheckoutResponse> {
+    return this.client.post<PayCrossBorderCheckoutResponse>('/pay/checkout/cross-border/pay', input, options)
   }
 
   /**

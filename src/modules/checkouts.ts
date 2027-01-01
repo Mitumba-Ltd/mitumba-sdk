@@ -6,7 +6,11 @@ import type {
   CheckoutRefusalCode,
   CreateCheckoutInput,
   CreateCheckoutResponse,
+  CreateCrossBorderCheckoutInput,
+  CreateCrossBorderCheckoutResponse,
   GetCheckoutResponse,
+  QuoteCrossBorderInput,
+  QuoteCrossBorderResponse,
 } from '../types/checkouts'
 
 const REFUSAL_CODES: ReadonlySet<CheckoutRefusalCode> = new Set<CheckoutRefusalCode>([
@@ -28,6 +32,15 @@ const REFUSAL_CODES: ReadonlySet<CheckoutRefusalCode> = new Set<CheckoutRefusalC
   'address_region_invalid',
   'delivery_required',
   'delivery_quotes_unavailable',
+  'cross_border_unavailable',
+  'quote_not_found',
+  'quote_expired',
+  'quote_superseded',
+  'quote_used',
+  'quote_stale',
+  'quote_mismatch',
+  'rate_unavailable',
+  'quote_failed',
 ])
 
 /**
@@ -54,6 +67,24 @@ export class CheckoutsModule {
    */
   async create(input: CreateCheckoutInput, options?: RequestOptions): Promise<CreateCheckoutResponse> {
     return this.client.post<CreateCheckoutResponse>('/orders/checkout', input, options)
+  }
+
+  /**
+   * Price the buyer's cart group by group. The pieces of each seller market are one group; a group of another market than the buyer's
+   * gets a quote in the buyer's currency that holds for a short time (`expires_at`). Throws an `APIError` (404 `cross_border_unavailable`
+   * while cross-border buying is off; 400, 409 or 422 with a code of `CrossBorderRefusalCode` or `CheckoutRefusalCode`).
+   */
+  async quoteCrossBorder(input: QuoteCrossBorderInput = {}, options?: RequestOptions): Promise<QuoteCrossBorderResponse> {
+    return this.client.post<QuoteCrossBorderResponse>('/orders/checkout/cross-border/quotes', input, options)
+  }
+
+  /**
+   * Check out one held quote: one checkout for that group, one order per shop, in the seller's market and currency, with what the buyer
+   * pays in their own currency in `cross_border`. A retry with the same `idempotency_key` returns the same checkout, even after the quote
+   * has run out. Pay it with `pay.payCrossBorderCheckout`. A refusal throws an `APIError`; read it with `checkoutRefusal(error)`.
+   */
+  async createCrossBorder(input: CreateCrossBorderCheckoutInput, options?: RequestOptions): Promise<CreateCrossBorderCheckoutResponse> {
+    return this.client.post<CreateCrossBorderCheckoutResponse>('/orders/checkout/cross-border', input, options)
   }
 
   /** Read one of the buyer's checkouts. Anyone else gets a 404. */

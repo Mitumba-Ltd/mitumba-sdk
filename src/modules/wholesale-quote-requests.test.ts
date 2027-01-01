@@ -6,13 +6,13 @@ import type { BaleQuote, BaleQuoteRequest, BaleQuoteRequestDetail, BaleQuoteTerm
 
 const request: BaleQuoteRequest = {
   id: 'req_1', kind: 'category', status: 'open', subject: 'Tops & blouses', bale_id: null, variant_id: null, category_id: 'bale-ladies-tops',
-  grade_value_id: null, qty_bales: 2, qty_kg: null, destination_county: 'Kisumu', needed_by: '2026-12-30', note: null, est_value_kes: 30_000,
+  grade_value_id: null, qty_bales: 2, qty_kg: null, destination_county: 'Kisumu', needed_by: '2026-12-30', note: null, est_value_minor: 30_000,
   expires_at: '2026-12-19T08:00:00.000Z', created_at: '2026-12-12T08:00:00.000Z', accepted_quote_id: null, targets: 5, quotes: 0, live_quotes: 0, order_id: null, declined: 1,
-  cheapest_quote: { id: "q1", store_id: "ws1", store_name: "Store One", unit_kes: 17000, total_kes: 34000, valid_until: "2026-12-14T08:00:00.000Z" }, image_url: null,
+  cheapest_quote: { id: "q1", store_id: "ws1", store_name: "Store One", unit_minor: 17000, total_minor: 34000, valid_until: "2026-12-14T08:00:00.000Z" }, image_url: null,
 }
 
 const quote: BaleQuote = {
-  id: 'q_1', request_id: 'req_1', store_id: 'ws_1', bale_id: 'bale_1', variant_id: 'var_1', qty: 2, unit_kes: 16_500, total_kes: 33_000,
+  id: 'q_1', request_id: 'req_1', store_id: 'ws_1', bale_id: 'bale_1', variant_id: 'var_1', qty: 2, unit_minor: 16_500, total_minor: 33_000,
   fulfilment: 'both', note: null, valid_until: '2026-12-14T08:00:00.000Z', status: 'live', created_at: '2026-12-12T09:00:00.000Z',
 }
 
@@ -84,7 +84,7 @@ describe('WholesaleModule: requests for quotes', () => {
   })
 
   describe('acceptQuote', () => {
-    const terms: BaleQuoteTerms = { quote_id: 'q_1', request_id: 'req_1', bale_id: 'bale_1', variant_id: 'var_1', qty: 2, unit_kes: 16_500, total_kes: 33_000, fulfilment: 'both', valid_until: quote.valid_until, available: 20 }
+    const terms: BaleQuoteTerms = { quote_id: 'q_1', request_id: 'req_1', bale_id: 'bale_1', variant_id: 'var_1', qty: 2, unit_minor: 16_500, total_minor: 33_000, fulfilment: 'both', valid_until: quote.valid_until, available: 20 }
 
     it('POSTs the accept route with an empty body by default, and with the fulfilment when given', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue(terms)
@@ -124,7 +124,7 @@ describe('WholesaleModule: requests for quotes', () => {
 
     it('POSTs a quote and a decline', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValueOnce(quote).mockResolvedValueOnce({ id: 'req_1', target_status: 'declined' }).mockResolvedValueOnce({ id: 'req_1', target_status: 'declined' })
-      const input = { variant_id: 'var_1', qty: 2, unit_kes: 16_500, fulfilment: 'both' as const, validity_hours: 48 }
+      const input = { variant_id: 'var_1', qty: 2, unit_minor: 16_500, fulfilment: 'both' as const, validity_hours: 48 }
       await expect(wholesale.sendQuote('req_1', input)).resolves.toEqual(quote)
       expect(apiClient.post).toHaveBeenCalledWith('/listings/wholesale/requests/req_1/quote', input, undefined)
       await wholesale.declineQuoteRequest('req_1', { note: 'Sold out' })
@@ -135,7 +135,7 @@ describe('WholesaleModule: requests for quotes', () => {
 
     it('surfaces the store refusals', async () => {
       vi.spyOn(apiClient, 'post').mockRejectedValueOnce(apiError(422, 'above_listing_price')).mockRejectedValueOnce(apiError(404, 'request_not_found'))
-      await expect(wholesale.sendQuote('req_1', { variant_id: 'v', qty: 1, unit_kes: 99_999, fulfilment: 'pickup', validity_hours: 24 })).rejects.toMatchObject({ status: 422, code: 'above_listing_price' })
+      await expect(wholesale.sendQuote('req_1', { variant_id: 'v', qty: 1, unit_minor: 99_999, fulfilment: 'pickup', validity_hours: 24 })).rejects.toMatchObject({ status: 422, code: 'above_listing_price' })
       await expect(wholesale.declineQuoteRequest('other')).rejects.toMatchObject({ status: 404 })
       vi.spyOn(apiClient, 'get').mockRejectedValue(apiError(403, 'store_forbidden'))
       await expect(wholesale.quoteRequestsForStore()).rejects.toMatchObject({ status: 403, code: 'store_forbidden' })

@@ -47,6 +47,12 @@ export interface Order {
   listing_image_url: string | null
   listing_condition: string | null
   listing_size: string | null
+  /** The shop that sells the order, or `null` for an order placed before shops. */
+  store_id?: string | null
+  /** The shop's name. */
+  store_name?: string | null
+  /** The shop's slug, for its public page. */
+  store_slug?: string | null
   // Joined buyer details
   buyer_name: string | null
   /**

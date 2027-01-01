@@ -104,10 +104,23 @@ describe('DisputesModule', () => {
       expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d%201/offer/accept', undefined, undefined)
     })
 
-    it('declineOffer calls POST /orders/disputes/:id/offer/decline', async () => {
+    it('declineOffer calls POST /orders/disputes/:id/offer/decline, with no body by default', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue({ ...answer, status: 'seller_responded' })
-      await disputes.declineOffer('d_1', { signal: undefined })
-      expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d_1/offer/decline', undefined, { signal: undefined })
+      await disputes.declineOffer('d_1')
+      expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d_1/offer/decline', undefined, undefined)
+    })
+
+    it('declineOffer sends the reason and note', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ...answer, status: 'under_review' })
+      const signal = new AbortController().signal
+      await disputes.declineOffer('d 1', { reason: 'amount_too_low', note: 'It cost more.' }, { signal })
+      expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d%201/offer/decline', { reason: 'amount_too_low', note: 'It cost more.' }, { signal })
+    })
+
+    it('reviseOffer calls POST /orders/disputes/:id/offer/revise', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ...answer, status: 'seller_responded' })
+      await disputes.reviseOffer('d 1', { kind: 'partial_refund', amount: 700 })
+      expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d%201/offer/revise', { kind: 'partial_refund', amount: 700 }, undefined)
     })
 
     it('surfaces a conflict', async () => {

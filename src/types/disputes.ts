@@ -29,6 +29,25 @@ export interface DisputeEvent {
 export const DISPUTE_OFFER_KINDS = ['refund', 'partial_refund'] as const
 export type DisputeOfferKind = typeof DISPUTE_OFFER_KINDS[number]
 
+/** Why the buyer declined the shop's offer. */
+export const DISPUTE_OFFER_DECLINE_REASONS = ['amount_too_low', 'want_full_refund', 'want_replacement', 'other'] as const
+export type DisputeOfferDeclineReason = typeof DISPUTE_OFFER_DECLINE_REASONS[number]
+
+/** What the buyer sends when declining the shop's offer. Both parts are optional. */
+export interface DeclineDisputeOfferInput {
+  reason?: DisputeOfferDeclineReason
+  /** 1 to 500 characters. */
+  note?: string
+}
+
+/** The shop's one revised offer after the buyer declined: higher than the declined one. */
+export interface ReviseDisputeOfferInput {
+  kind: DisputeOfferKind
+  /** Required for `partial_refund` (above the declined amount, below the disputed amount); absent for `refund`. */
+  amount?: number
+  note?: string
+}
+
 /** The shop's structured offer on a dispute, and the buyer's answer to it. */
 export interface DisputeOffer {
   kind: DisputeOfferKind
@@ -41,9 +60,16 @@ export interface DisputeOffer {
   responded_at: string | null
   /** `true` while the buyer may still accept or decline. */
   answerable: boolean
+  /** Why the buyer declined, when they said. Absent from servers that predate declining with a reason. */
+  decline_reason?: DisputeOfferDeclineReason | null
+  decline_note?: string | null
+  /** `true` once the shop revised its offer (it may do so once). */
+  revised?: boolean
+  /** `true` while the declined offer waits for the shop's one revision. */
+  revisable?: boolean
 }
 
-/** The answer to `disputes.acceptOffer` and `disputes.declineOffer`. */
+/** The answer to `disputes.acceptOffer`, `disputes.declineOffer` and `disputes.reviseOffer`. */
 export interface DisputeOfferAnswer {
   ok: true
   status: DisputeStatus

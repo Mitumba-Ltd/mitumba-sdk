@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { Dispute, DisputeOfferAnswer, RaiseDisputeInput, RespondDisputeInput, ResolveDisputeInput, DisputeListParams, RequestOptions } from '../types'
+import type { DeclineDisputeOfferInput, Dispute, DisputeOfferAnswer, ReviseDisputeOfferInput, RaiseDisputeInput, RespondDisputeInput, ResolveDisputeInput, DisputeListParams, RequestOptions } from '../types'
 
 export class DisputesModule {
   constructor(private readonly client: APIClient) {}
@@ -50,13 +50,25 @@ export class DisputesModule {
   }
 
   /**
-   * Decline the shop's offer (buyer). The dispute stays `seller_responded`; the buyer may still escalate.
-   * Final and idempotent.
+   * Decline the shop's offer (buyer), with an optional reason and note. The dispute stays open: while the shop may still
+   * revise it stays `seller_responded` (`offer.revisable`); when the offer was a full refund, or was already revised, the
+   * same call moves it to `under_review`. Idempotent: repeating it returns the current state.
    *
-   * Errors: 403 forbidden; 409 no_offer, offer_accepted, dispute_offer_conflict.
+   * Errors: 400 invalid_input; 403 forbidden; 409 no_offer, offer_accepted, case_not_answerable, dispute_offer_conflict.
    */
-  async declineOffer(disputeId: string, options?: RequestOptions): Promise<DisputeOfferAnswer> {
-    return this.client.post<DisputeOfferAnswer>(`/orders/disputes/${encodeURIComponent(disputeId)}/offer/decline`, undefined, options)
+  async declineOffer(disputeId: string, input?: DeclineDisputeOfferInput, options?: RequestOptions): Promise<DisputeOfferAnswer> {
+    return this.client.post<DisputeOfferAnswer>(`/orders/disputes/${encodeURIComponent(disputeId)}/offer/decline`, input, options)
+  }
+
+  /**
+   * Revise a declined offer (shop), once: a higher partial amount below the disputed amount, or a full refund. The buyer
+   * answers it as a new offer. Repeating the same revision returns the current state.
+   *
+   * Errors: 400 invalid_input; 403 forbidden; 409 no_offer, offer_not_declined, revision_not_allowed, case_not_answerable,
+   * dispute_offer_revision_conflict.
+   */
+  async reviseOffer(disputeId: string, input: ReviseDisputeOfferInput, options?: RequestOptions): Promise<DisputeOfferAnswer> {
+    return this.client.post<DisputeOfferAnswer>(`/orders/disputes/${encodeURIComponent(disputeId)}/offer/revise`, input, options)
   }
 
   /** List all disputes (admin). */

@@ -718,6 +718,15 @@ export interface SessionEnded {
 }
 
 
+/** Why an account is being deleted, when the person says. Kept on the audit trail only. */
+export type DeletionReason = 'not_using' | 'privacy' | 'too_many_emails' | 'found_alternative' | 'bad_experience' | 'other'
+
+export interface RequestAccountDeletionInput {
+  reason?: DeletionReason
+  /** Up to 500 characters. */
+  note?: string
+}
+
 // ── Invites: a link per account, and who joined through it (attribution only, no reward) ──────────────────
 
 /** An account's invite code and the link to share. The code is 8 symbols (A to Z without I, L and O; 2 to 9). */

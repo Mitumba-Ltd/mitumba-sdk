@@ -247,4 +247,35 @@ describe('SettingsModule', () => {
       expect(apiClient.post).toHaveBeenCalledWith('/auth/2fa/methods/m_1/challenge', undefined, undefined)
     })
   })
+
+  describe('your data', () => {
+    it('reads and changes who sees the profile name', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ profile: 'everyone' })
+      vi.spyOn(apiClient, 'put').mockResolvedValue({ profile: 'first_name' })
+      await expect(settings.getVisibility()).resolves.toEqual({ profile: 'everyone' })
+      expect(apiClient.get).toHaveBeenCalledWith('/auth/privacy/visibility', undefined, undefined)
+      await expect(settings.updateVisibility('first_name')).resolves.toEqual({ profile: 'first_name' })
+      expect(apiClient.put).toHaveBeenCalledWith('/auth/privacy/visibility', { profile: 'first_name' }, undefined)
+    })
+
+    it('clears history by scope', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, cleared: { views: 2, searches: 0 } })
+      await expect(settings.clearHistory('views')).resolves.toEqual({ ok: true, cleared: { views: 2, searches: 0 } })
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/privacy/clear-history', { scope: 'views' }, undefined)
+    })
+
+    it('asks for a copy, reads its status and downloads it by id', async () => {
+      const status = { id: 'e1', status: 'ready', requested_at: 't', ready_at: 't', expires_at: 't', download_url: '/auth/privacy/export/e1/download', bytes: 10 }
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ export: status, already: false })
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ export: status })
+      await expect(settings.requestDataExport()).resolves.toEqual({ export: status, already: false })
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/privacy/export', undefined, undefined)
+      await expect(settings.getDataExportStatus()).resolves.toEqual({ export: status })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/auth/privacy/export', undefined, undefined)
+      const file = { format: 'mitumba-data-export', version: 1, generated_at: 't', user_id: 'u', not_included: {} }
+      vi.mocked(apiClient.get).mockResolvedValue(file)
+      await expect(settings.downloadDataExport('e 1')).resolves.toBe(file)
+      expect(apiClient.get).toHaveBeenLastCalledWith('/auth/privacy/export/e%201/download', undefined, undefined)
+    })
+  })
 })

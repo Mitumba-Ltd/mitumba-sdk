@@ -19,6 +19,7 @@ import type {
   PhoneCodeSent,
   PhoneCodeConfirmed,
   MessageResponse,
+  RequestAccountDeletionInput,
   RequestOptions,
   InviteClaim,
   InviteLink,
@@ -257,10 +258,17 @@ export class AuthModule {
   }
 
   /**
-   * Request account deletion. Sends a confirmation email if eligible.
+   * Request account deletion. Sends a confirmation email if eligible. The reason and note are optional and kept on the audit trail only.
+   *
+   * @throws {APIError} `400 invalid_input` for a reason it does not know or a note over 500 characters.
    */
-  async requestAccountDeletion(options?: RequestOptions): Promise<{ ok: true } | { blocked: true; reasons: string[] }> {
-    return this.client.post<{ ok: true } | { blocked: true; reasons: string[] }>('/auth/account/deletion-request', undefined, options)
+  async requestAccountDeletion(options?: RequestOptions): Promise<{ ok: true } | { blocked: true; reasons: string[] }>
+  async requestAccountDeletion(input: RequestAccountDeletionInput, options?: RequestOptions): Promise<{ ok: true } | { blocked: true; reasons: string[] }>
+  async requestAccountDeletion(inputOrOptions?: RequestAccountDeletionInput | RequestOptions, maybeOptions?: RequestOptions): Promise<{ ok: true } | { blocked: true; reasons: string[] }> {
+    const withInput = maybeOptions !== undefined || (inputOrOptions !== undefined && ('reason' in inputOrOptions || 'note' in inputOrOptions))
+    const input = withInput ? (inputOrOptions as RequestAccountDeletionInput) : undefined
+    const options = withInput ? maybeOptions : (inputOrOptions as RequestOptions | undefined)
+    return this.client.post<{ ok: true } | { blocked: true; reasons: string[] }>('/auth/account/deletion-request', input, options)
   }
 
   /**

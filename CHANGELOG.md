@@ -1,5 +1,12 @@
 # @mitumba/sdk
 
+## 5.118.0
+
+### Minor Changes
+
+- 0058aed: Disputes: the shop's structured offer and the buyer's answer. `disputes.respond` accepts `offer` (`{ kind: 'refund' | 'partial_refund', amount?, note? }`) with a contest; `disputes.acceptOffer` and `disputes.declineOffer` answer it (both idempotent; types `DisputeOffer`, `DisputeOfferAnswer`, `DisputeOfferKind`); `Dispute.offer` carries the offer and its answer. Orders: `Order` gains `store_id`, `store_name` and `store_slug`, and each `orders.history` row carries the shop's name and slug.
+- bce16b4: Reviews: the review form's ratings and answers. `reviews.create` and `reviews.updateReview` accept `piece_rating`, `shop_rating`, `matched_photos` (`yes`, `mostly`, `no`) and `on_time` (`yes`, `late`); `rating` becomes optional on create (send it, or `shop_rating`, equal when both). `Review` and `OwnReview` carry the four fields (`ReviewFormAnswers`, `ReviewMatchedPhotos`, `ReviewOnTime`), and `StoreReviewsPage` gains `avg_piece_rating` and `piece_rating_count`. A review with one `rating` stays valid: its `shop_rating` reads as the `rating` and the other fields are `null`.
+
 ## 5.117.0
 
 ### Minor Changes

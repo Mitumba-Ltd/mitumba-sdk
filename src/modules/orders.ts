@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { CancelOrderInput, CancelOrderResult, CreateOrderInput, Order, OrderDocument, OrderEvent, OrderHistoryEntry, OrderHistoryParams, OrderStatus, RecordSentResult, ShopOrderFields, TransitionOrderInput, RequestOptions } from '../types'
+import type { CancelOrderInput, CreateReturnInput, ListReturnsParams, RespondToReturnInput, Return, ReturnAnswer, ReturnOptions, ReturnsPage, CancelOrderResult, CreateOrderInput, Order, OrderDocument, OrderEvent, OrderHistoryEntry, OrderHistoryParams, OrderStatus, RecordSentResult, ShopOrderFields, TransitionOrderInput, RequestOptions } from '../types'
 
 /** The file name in a Content-Disposition header: the RFC 5987 filename* form first, then filename. */
 function dispositionFilename(header: string | null): string | null {
@@ -90,4 +90,78 @@ export class OrdersModule {
       options
     )
   }
+
+  // ── Returns ──
+
+  /**
+   * What can be returned from one of the caller's orders: each line with its refund and whether it can go back (and if not,
+   * why), and the shop's return window.
+   *
+   * @throws {APIError} `404 not_found`.
+   */
+  async getReturnOptions(orderId: string, options?: RequestOptions): Promise<ReturnOptions> {
+    return this.client.get<ReturnOptions>(`/orders/returns/order/${encodeURIComponent(orderId)}`, undefined, options)
+  }
+
+  /**
+   * Ask to return a line of a delivered order, within the shop's window. The refund is the line's price times the quantity.
+   *
+   * @throws {APIError} `400 invalid_input`, `invalid_photo`; `404 not_found`; `409 not_delivered`, `order_disputed`, `already_requested`
+   *   (with `return_id`), `already_returned`, `returns_not_accepted`, `window_closed` (with `window_ends_at`).
+   */
+  async createReturn(input: CreateReturnInput, options?: RequestOptions): Promise<{ return: Return }> {
+    return this.client.post<{ return: Return }>('/orders/returns', input, options)
+  }
+
+  /** The caller's returns, newest first. Page with `next_cursor`. */
+  async listReturns(params?: ListReturnsParams, options?: RequestOptions): Promise<ReturnsPage> {
+    return this.client.get<ReturnsPage>('/orders/returns', returnsQuery(params), options)
+  }
+
+  /** One return, for its buyer or its shop's team. @throws {APIError} `404 not_found`. */
+  async getReturn(id: string, options?: RequestOptions): Promise<{ return: Return }> {
+    return this.client.get<{ return: Return }>(`/orders/returns/${encodeURIComponent(id)}`, undefined, options)
+  }
+
+  /**
+   * Cancel a return that is `requested` or `approved`. Repeating it returns the cancelled return.
+   *
+   * @throws {APIError} `404 not_found`; `409 return_not_cancellable`.
+   */
+  async cancelReturn(id: string, options?: RequestOptions): Promise<ReturnAnswer> {
+    return this.client.post<ReturnAnswer>(`/orders/returns/${encodeURIComponent(id)}/cancel`, undefined, options)
+  }
+
+  /** A shop's returns, newest first: the owner, or a member who may read orders. @throws {APIError} `404 not_found`. */
+  async listShopReturns(storeId: string, params?: ListReturnsParams, options?: RequestOptions): Promise<ReturnsPage> {
+    return this.client.get<ReturnsPage>(`/orders/returns/store/${encodeURIComponent(storeId)}`, returnsQuery(params), options)
+  }
+
+  /**
+   * Shop: approve or decline a requested return (the owner, or a member who may cancel orders). Declining needs a message.
+   * Repeating the same answer returns the return; the opposite answer is refused.
+   *
+   * @throws {APIError} `400 invalid_input`; `404 not_found`; `409 return_not_open`, `return_changed`.
+   */
+  async respondToReturn(id: string, input: RespondToReturnInput, options?: RequestOptions): Promise<ReturnAnswer> {
+    return this.client.post<ReturnAnswer>(`/orders/returns/${encodeURIComponent(id)}/respond`, input, options)
+  }
+
+  /**
+   * Shop: the piece is back (the owner, or a member who may fulfil or cancel orders). The return becomes `refund_pending`, which
+   * hands it to the refund queue. Repeating it returns the return.
+   *
+   * @throws {APIError} `404 not_found`; `409 return_not_approved`, `return_changed`.
+   */
+  async markReturnReceived(id: string, options?: RequestOptions): Promise<ReturnAnswer> {
+    return this.client.post<ReturnAnswer>(`/orders/returns/${encodeURIComponent(id)}/received`, undefined, options)
+  }
+}
+
+function returnsQuery(params: ListReturnsParams | undefined): Record<string, string | number> | undefined {
+  const query: Record<string, string | number> = {}
+  if (params?.status !== undefined) query.status = params.status
+  if (params?.cursor !== undefined) query.cursor = params.cursor
+  if (params?.limit !== undefined) query.limit = params.limit
+  return Object.keys(query).length > 0 ? query : undefined
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient } from '../client'
 import { VaziModule } from './vazi'
-import type { VAZIOutfitDetailItem } from '../types/vazi'
+import type { VAZIHotspot, VAZIOutfitDetailItem } from '../types/vazi'
 
 describe('VaziModule', () => {
   let apiClient: APIClient
@@ -56,6 +56,17 @@ describe('VaziModule', () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'outfit_1', name: 'Test', total_price: 1500, webm_url: null, store_name: null, store_slug: null, items: [item] })
       const outfit = await vaziModule.getOutfit('outfit_1')
       expect(outfit.items[0]?.matched_colour_name).toBe('Navy')
+    })
+
+    it('types the hotspot of an item, null when unknown', async () => {
+      const spot: VAZIHotspot = { x: 42.5, y: 18 }
+      const items: VAZIOutfitDetailItem[] = [
+        { id: 'lst_1', title: 'Top', price: 1000, condition: 'good', size: null, store_name: null, store_slug: null, image_url: null, hotspot: spot },
+        { id: 'lst_2', title: 'Jeans', price: 1500, condition: 'good', size: null, store_name: null, store_slug: null, image_url: null, hotspot: null },
+      ]
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'outfit_1', name: 'Test', total_price: 2500, webm_url: null, store_name: null, store_slug: null, items })
+      const outfit = await vaziModule.getOutfit('outfit_1')
+      expect(outfit.items.map((i) => i.hotspot)).toEqual([spot, null])
     })
   })
 })

@@ -1,3 +1,9 @@
+/** A point on the look photo, in percent of its width and height. */
+export interface VAZIHotspot {
+  x: number
+  y: number
+}
+
 export interface VAZIOutfitItem {
   id: string
   title: string
@@ -14,6 +20,11 @@ export interface VAZIOutfitItem {
    * in which case `imageUrl` is that photo. `null` otherwise; absent from responses that predate it.
    */
   matched_colour_name?: string | null
+  /**
+   * Where the piece sits on the look photo, in percent of the photo's width (`x`) and height (`y`), 0 to 100.
+   * `null` when unknown, in which case show the piece in the list only. Absent from responses that predate it.
+   */
+  hotspot?: VAZIHotspot | null
 }
 
 export interface VAZIOutfit {
@@ -53,6 +64,11 @@ export interface VAZIOutfitDetailItem {
    * `image_url` is that photo. `null` otherwise; absent from responses that predate it.
    */
   matched_colour_name?: string | null
+  /**
+   * Where the piece sits on the look photo, in percent of the photo's width (`x`) and height (`y`), 0 to 100.
+   * `null` when unknown, in which case show the piece in the list only. Absent from responses that predate it.
+   */
+  hotspot?: VAZIHotspot | null
 }
 
 export interface VAZIOutfitDetail {

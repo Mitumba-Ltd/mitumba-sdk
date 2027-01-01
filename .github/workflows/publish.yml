@@ -1,11 +1,20 @@
 name: Publish
 
+# changesets/action opens or updates the "Version Packages" pull request when a changeset lands on main, and
+# publishes when that pull request merges. Both change something under .changeset/ (a changeset added, or
+# consumed by the version commit), so only such a push needs this run (it used to run on every main push:
+# 103 runs in a week). If a publish fails after the version commit, run this workflow by hand to retry.
 on:
   push:
     branches:
       - main
+    paths:
+      - '.changeset/**'
+  workflow_dispatch:
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write

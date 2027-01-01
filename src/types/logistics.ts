@@ -37,3 +37,65 @@ export interface PickupPointsResponse {
   market: string
   city_id: string
 }
+
+// ── Delivery quotes of shop baskets ──
+
+/** An amount in a currency's minor units. */
+export interface LogisticsMoney {
+  currency: string
+  minor_units: number
+}
+
+export type BasketQuoteDestination =
+  | { type: 'address'; address_id: string }
+  | { type: 'point'; latitude: number; longitude: number; region?: string }
+
+export interface QuoteBasketsInput {
+  /** The market the parcel is delivered in: the buyer's. */
+  market_code: string
+  destination: BasketQuoteDestination
+  /** One basket per shop, 1 to 20; each with 1 to 50 lines. */
+  baskets: Array<{ store_id: string; items: Array<{ listing_id: string; variant_id?: string; quantity: number }> }>
+  /** The shops are in other markets than `market_code`: each basket is priced on the lane from its shop's market, in the shop's currency. */
+  cross_border?: true
+}
+
+export type BasketUnavailableReason = 'listing_unavailable' | 'outside_market' | 'no_carrier_for_lane'
+
+export interface BasketQuoteHub {
+  node_id: string
+  name: string
+  address: string
+  latitude: number
+  longitude: number
+  opening_hours?: string
+}
+
+export interface BasketQuoteOption {
+  /** Pass to checkout as the basket's delivery choice before `expires_at`. */
+  quote_id: string
+  method: string
+  carrier: string
+  carrier_name: string
+  /** In the shop's currency (the checkout's). */
+  price: LogisticsMoney
+  expires_at: string
+  eta?: { min_days: number; max_days: number }
+  /** The collection point, for a pickup method. */
+  hub?: BasketQuoteHub
+}
+
+export interface BasketQuoteResult {
+  store_id: string
+  status: 'available' | 'unavailable'
+  reason?: BasketUnavailableReason
+  options: BasketQuoteOption[]
+}
+
+export interface QuoteBasketsResponse {
+  version: 1
+  market_code: string
+  cross_border?: true
+  /** In request order. */
+  baskets: BasketQuoteResult[]
+}

@@ -60,6 +60,8 @@ export interface Dispute {
   desired_resolution: DesiredResolution
   status: DisputeStatus
   amount_disputed: number
+  /** The currency of `amount_disputed`, `resolution_amount` and the offer amount: the order's (whole units). */
+  currency_code?: string | null
   resolution: 'refund' | 'release' | 'partial' | null
   resolution_amount: number | null
   resolution_note: string | null

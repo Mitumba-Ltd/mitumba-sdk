@@ -17,7 +17,12 @@ export interface SystemStats {
   total_sellers: number
   total_listings: number
   total_orders: number
+  /** Revenue of delivered and completed orders, in whole units of `currency_code`. `0` when `currency_code` is `null`. */
   total_revenue: number
+  /** The one currency of `total_revenue`; `null` when there is no revenue yet or it spans more than one currency (read `revenue_by_currency`). */
+  currency_code?: string | null
+  /** The revenue per currency; amounts of different currencies are never added. */
+  revenue_by_currency?: Array<{ currency_code: string; total: number }>
   active_today: number
 }
 
@@ -128,7 +133,10 @@ export interface AdminOrderListItem {
   buyer_id: string
   seller_id: string
   store_id: string | null
+  /** Whole units of `currency_code`. */
   total: number
+  /** The order's currency. */
+  currency_code?: string
   status: string
   created_at: string
   listing_title: string | null
@@ -143,6 +151,8 @@ export interface AdminOrderDetail {
   amount: number
   delivery_fee: number
   total: number
+  /** The currency of `amount`, `delivery_fee` and `total` (whole units). */
+  currency_code?: string
   status: string
   city_id: string
   created_at: string
@@ -157,7 +167,10 @@ export interface AdminPayoutItem {
   id: string
   order_id: string
   seller_id: string
+  /** Whole units of `currency_code`. */
   amount: number
+  /** The seller's payout currency: the order's. `null` only when the payout's market is unknown. */
+  currency_code?: string | null
   provider: string
   status: 'pending' | 'sent' | 'failed'
   on_hold: boolean

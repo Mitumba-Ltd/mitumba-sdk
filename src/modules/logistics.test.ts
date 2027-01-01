@@ -25,4 +25,12 @@ describe('LogisticsModule', () => {
     await logistics.listPickupPoints({ market: 'KE', city: 'c1', lat: -1.28 })
     expect(apiClient.get).toHaveBeenLastCalledWith('/logistics/pickup-points', { market: 'KE', city: 'c1' }, undefined)
   })
+
+  it('prices shop baskets, and a cross-border basket on its lane', async () => {
+    const answer = { version: 1 as const, market_code: 'KE', cross_border: true as const, baskets: [{ store_id: 's1', status: 'unavailable' as const, reason: 'no_carrier_for_lane' as const, options: [] }] }
+    vi.spyOn(apiClient, 'post').mockResolvedValue(answer)
+    const input = { market_code: 'KE', destination: { type: 'address' as const, address_id: 'a1' }, baskets: [{ store_id: 's1', items: [{ listing_id: 'l1', quantity: 1 }] }], cross_border: true as const }
+    await expect(logistics.quoteBaskets(input)).resolves.toBe(answer)
+    expect(apiClient.post).toHaveBeenCalledWith('/logistics/basket-quotes', input, undefined)
+  })
 })

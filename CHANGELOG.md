@@ -1,5 +1,14 @@
 # @mitumba/sdk
 
+## 6.3.0
+
+### Minor Changes
+
+- 0790fd3: Pay: a buyer's payments and refunds by month. `pay.listPayments({ month, cursor, limit, market })` lists the signed-in buyer's payments that moved money and their refunds, newest first, each in its own currency and market, with the buyer-visible method and receipt and no provider (`PaymentsPage`, `PaymentEntry`, `RefundEntry`, `ListPaymentsParams`); `pay.getMonthTotals({ month, market })` gives the month's totals per market and currency (paid, refunded, still owed back, net) and the months that have any (`PaymentMonthTotals`, `PaymentMonthTotal`).
+- 1742daf: Buyer returns. `orders.getReturnOptions(orderId)` says what can be returned from an order, with each line's refund and verdict and the shop's window (3, 7 or 14 days from delivery); `orders.createReturn`, `orders.listReturns`, `orders.getReturn` and `orders.cancelReturn` are the buyer's side (reasons `wrong_item`, `damaged`, `not_as_described`, `size`, `changed_mind`; up to 5 photos as private document ids); `orders.listShopReturns`, `orders.respondToReturn` and `orders.markReturnReceived` are the shop's. Types `Return`, `ReturnOptions`, `ReturnsPage`, `ReturnAnswer`, `ReturnStatus`, `ReturnReason`, `ReturnVerdict`, `CreateReturnInput`, `RespondToReturnInput`, `ListReturnsParams`. A return becomes `refund_pending` (the hand-off to refunds) once the shop has the piece; nothing here moves money.
+- bd3c9e8: Auth: an invite link and who joined through it (attribution only, no reward). `auth.getInviteLink()` gives the account's code and link, `auth.listInvites({ cursor, limit })` lists the people who joined through it with how many joined and how many placed a first order (`InviteList`, `Invite`, `InviteStatus`, `InviteLink`), and `auth.claimInvite(code)` lets a new account say which link it came through (once, within 14 days of joining; `InviteClaim`).
+- 5b0ea00: Your data. `settings.getVisibility()` and `settings.updateVisibility(profile)` choose who sees the name on the account's public reviews (`everyone`, `first_name`, `nobody`; `ProfileVisibility`); `settings.clearHistory(scope)` deletes recently viewed pieces, recent searches or both (`ClearHistoryScope`, `ClearHistoryResult`); `settings.requestDataExport()`, `settings.getDataExportStatus()` and `settings.downloadDataExport(id)` ask for, follow and read a copy of the account's data (`DataExportStatus`, `DataExportRequested`, `DataExportFile`). `auth.requestAccountDeletion` takes an optional `{ reason, note }` (`DeletionReason`, `RequestAccountDeletionInput`); called with options alone it works as before.
+
 ## 6.2.0
 
 ### Minor Changes

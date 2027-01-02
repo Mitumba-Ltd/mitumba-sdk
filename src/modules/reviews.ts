@@ -1,5 +1,5 @@
 import { APIClient } from '../client'
-import type { CreateReviewInput, OrderReviewState, OwnReview, ReviewListParams, ReviewReply, ReviewableOrder, StoreReviewsPage, RequestOptions, UpdateReviewInput } from '../types'
+import type { CreateReviewInput, OrderReviewState, OwnReview, ReviewListParams, ReviewReply, ReviewableOrder, ReviewableOrderState, StoreReviewsPage, RequestOptions, UpdateReviewInput } from '../types'
 
 export class ReviewsModule {
   constructor(private readonly client: APIClient) {}
@@ -27,7 +27,8 @@ export class ReviewsModule {
   /**
    * Create a review for a store (authenticated). `input.order_id` is required.
    *
-   * @throws {APIError} `review_not_allowed` when the order is not the caller's delivered/completed
+   * @throws {APIError} `review_not_allowed` (with `reason`: `not_delivered_yet`, `in_dispute`, `refunded`, `cancelled` or
+   *   `store_missing`) when the order is not the caller's delivered/completed
    *   purchase from this store, and `already_reviewed` when the order already has a review (one
    *   review per order, enforced atomically server-side), and `409 review_window_closed` (with `closed_at`) more
    *   than 30 days after the order was delivered. The answer says until when the review can be edited.
@@ -69,10 +70,11 @@ export class ReviewsModule {
 
   /**
    * Get orders eligible for review (delivered/completed, not yet reviewed, delivered within the last 30 days), each
-   * with `review_until`.
+   * with `review_until`. `orders` lists every order of the caller with the shop, each with the `reason` it can or cannot
+   * be reviewed (absent from a server that predates reasons).
    */
-  async getReviewableOrders(storeId: string, options?: RequestOptions): Promise<{ data: ReviewableOrder[] }> {
-    return this.client.get<{ data: ReviewableOrder[] }>(`/listings/stores/${storeId}/reviews/eligible`, undefined, options)
+  async getReviewableOrders(storeId: string, options?: RequestOptions): Promise<{ data: ReviewableOrder[]; orders?: ReviewableOrderState[] }> {
+    return this.client.get<{ data: ReviewableOrder[]; orders?: ReviewableOrderState[] }>(`/listings/stores/${storeId}/reviews/eligible`, undefined, options)
   }
 
   /**

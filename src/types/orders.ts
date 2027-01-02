@@ -30,6 +30,14 @@ export interface DeliveryAddress {
   phone: string
 }
 
+/** Where an order's parcel is, derived from the parcel. The order `status` is unchanged. */
+export const DELIVERY_STAGES = ['awaiting_handover', 'in_transit', 'at_destination', 'ready_for_collection', 'delivered'] as const
+export type DeliveryStage = typeof DELIVERY_STAGES[number]
+
+/** What the buyer is told about paying for an order. `retryable`: another attempt may be started. */
+export const PAYMENT_STATES = ['none', 'pending', 'failed', 'cancelled', 'retryable', 'paid', 'expired'] as const
+export type PaymentState = typeof PAYMENT_STATES[number]
+
 export interface Order {
   id: string
   buyer_id: string
@@ -76,6 +84,10 @@ export interface Order {
    */
   delivery_address: DeliveryAddress | null
   events?: OrderEvent[]
+  /** Where the parcel is; `null` without a parcel, or when it was returned, cancelled or lost. Absent from an older server. */
+  delivery_stage?: DeliveryStage | null
+  /** For the buyer only. Read-only: it never moves money. Absent from an older server and from a shop's view. */
+  payment_state?: PaymentState
 }
 
 export interface CreateOrderInput {

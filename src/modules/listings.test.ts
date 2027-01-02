@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { APIClient, APIError } from '../client'
 import { ListingsModule, mustUseVariants, notReadyToPublish } from './listings'
+import { AUDIENCE_SEARCH_TABS, AUDIENCE_SEARCH_TAB_LABELS, REPLY_TIME_BUCKETS, REPLY_TIME_LABELS } from '../types'
 
 describe('ListingsModule', () => {
   let apiClient: APIClient
@@ -70,6 +71,25 @@ describe('ListingsModule', () => {
       const tree = await listingsModule.getCategoryTree()
       expect(tree[0]!.subcategory_count).toBe(8)
       expect(tree[0]!.children[0]!.subcategory_count).toBe(8)
+    })
+  })
+
+  describe('audience tabs', () => {
+    it('sends the tab with the feed and reads the counts', async () => {
+      const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { all: 6, women: 2, men: 2, kids: 2, home: 1, bales: 1 } })
+      await listingsModule.getFeed({ for: 'women', audience: ['unisex'] })
+      expect(get).toHaveBeenCalledWith('/listings/feed', { for: 'women', audience: 'unisex' }, undefined)
+      expect((await listingsModule.getAudienceCounts()).data.bales).toBe(1)
+      expect(get).toHaveBeenLastCalledWith('/listings/audience-counts', undefined, undefined)
+    })
+
+    it('names every tab in English and Kiswahili', () => {
+      expect(AUDIENCE_SEARCH_TABS).toEqual(['all', 'women', 'men', 'kids', 'home', 'bales'])
+      for (const tab of AUDIENCE_SEARCH_TABS) expect(AUDIENCE_SEARCH_TAB_LABELS[tab].sw.length).toBeGreaterThan(0)
+    })
+
+    it('names every reply time bucket in English and Kiswahili', () => {
+      for (const bucket of REPLY_TIME_BUCKETS) expect(REPLY_TIME_LABELS[bucket].en.length && REPLY_TIME_LABELS[bucket].sw.length).toBeGreaterThan(0)
     })
   })
 

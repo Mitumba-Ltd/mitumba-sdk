@@ -1,4 +1,4 @@
-import type { AttributeFilters, Audience, Condition, Listing } from './listings'
+import type { AttributeFilters, Audience, AudienceTab, Condition, Listing } from './listings'
 import type { BaleLandedPrice } from './wholesale'
 
 export interface SearchParams {
@@ -15,6 +15,8 @@ export interface SearchParams {
   condition?: Condition
   /** Only pieces for this audience, or for any of these. */
   audience?: Audience | readonly Audience[]
+  /** Only the pieces on this audience tab. Applied together with `audience`; `bales` matches no retail piece. An unknown tab is a 400. */
+  for?: AudienceTab
   /** Attribute filters by value slug: `{ brand: 'nike' }`. */
   attributes?: AttributeFilters
   /** A size: the listing's own, or a variant's on sale. */
@@ -82,6 +84,8 @@ export interface SearchFacets {
   sizes: Array<{ value: string; count: number }>
   conditions: Array<{ value: Condition; count: number }>
   price_bands: Array<{ min: number | null; max: number | null; label: string; count: number }>
+  /** Results per audience tab within this result set (no `bales`: bales are not retail results). Absent from an older server. */
+  for?: Record<Exclude<AudienceTab, 'bales'>, number>
 }
 
 /** A search's page, with what was understood, corrected and relaxed. */

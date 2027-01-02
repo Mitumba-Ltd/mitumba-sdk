@@ -508,7 +508,10 @@ export interface OpenIdConfiguration {
   code_challenge_methods_supported: string[]
   /** id_token signing algorithms (e.g. `['ES256']`). */
   id_token_signing_alg_values_supported: string[]
-  /** Requestable scopes (e.g. `['openid','profile','email','phone']`). */
+  /**
+   * Requestable scopes: the identity scopes and the resource scopes
+   * (e.g. `['openid','profile','email','phone','account:read','listings:read','listings:write','orders:read','shop:manage']`).
+   */
   scopes_supported: string[]
   /** Subject identifier types (e.g. `['public']`). */
   subject_types_supported: string[]
@@ -575,6 +578,21 @@ export interface OAuthConsentInput {
   scope: string
 }
 
+/**
+ * A plain-language description of one resource scope, for a consent screen or a connected-products
+ * view. Resource scopes only: identity scopes (`openid`, `profile`, `email`, `phone`) are not described.
+ */
+export interface OAuthScopeDescription {
+  /** The scope, e.g. `listings:write`. */
+  scope: string
+  /** `write` when the scope lets the product change data, `read` when it only reads. */
+  access: 'read' | 'write'
+  /** What the scope allows, in English. */
+  en: string
+  /** What the scope allows, in Kiswahili. */
+  sw: string
+}
+
 /** A single live consent, as listed for an account-management view (`GET /auth/oauth/consents`). */
 export interface OAuthConsent {
   /** The client the consent is for. */
@@ -583,6 +601,8 @@ export interface OAuthConsent {
   client_name: string
   /** The scopes the user has granted this client. */
   scopes: string[]
+  /** The resource scopes in `scopes`, described in English and Kiswahili with a read or write marker. */
+  scope_descriptions: OAuthScopeDescription[]
   /** When the consent was granted (ISO 8601). */
   granted_at: string
 }
@@ -611,6 +631,8 @@ export interface OAuthConsentRequired {
   client_name: string
   /** The scopes the user is being asked to grant. */
   scopes: string[]
+  /** The resource scopes in `scopes`, described in English and Kiswahili with a read or write marker. */
+  scope_descriptions: OAuthScopeDescription[]
 }
 
 /**

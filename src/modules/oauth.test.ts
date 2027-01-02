@@ -191,7 +191,7 @@ describe('OAuthModule', () => {
         grant_types_supported: ['authorization_code'],
         code_challenge_methods_supported: ['S256'],
         id_token_signing_alg_values_supported: ['ES256'],
-        scopes_supported: ['openid', 'profile', 'email', 'phone'],
+        scopes_supported: ['openid', 'profile', 'email', 'phone', 'account:read', 'listings:read', 'listings:write', 'orders:read', 'shop:manage'],
         subject_types_supported: ['public'],
         token_endpoint_auth_methods_supported: ['none', 'client_secret_post'],
       }
@@ -259,13 +259,16 @@ describe('OAuthModule', () => {
     }
 
     it('returns the consent_required signal (no code) for a consent-requiring client', async () => {
-      const signal = { consent_required: true, client_id: 'vuma', client_name: 'Vuma', scopes: ['openid', 'profile'] }
+      const signal = { consent_required: true, client_id: 'vuma', client_name: 'Vuma', scopes: ['openid', 'orders:read'], scope_descriptions: [{ scope: 'orders:read', access: 'read', en: 'Read your orders', sw: 'Kusoma oda zako' }] }
       vi.spyOn(apiClient, 'post').mockResolvedValueOnce(signal)
 
       const result = await oauth.authorize(input)
 
       expect(isConsentRequired(result)).toBe(true)
       expect(result).toEqual(signal)
+      if (isConsentRequired(result)) {
+        expect(result.scope_descriptions[0]).toEqual({ scope: 'orders:read', access: 'read', en: 'Read your orders', sw: 'Kusoma oda zako' })
+      }
     })
 
     it('narrows to the code result when a code is minted', async () => {
@@ -309,13 +312,14 @@ describe('OAuthModule', () => {
 
   describe('listConsents', () => {
     it('GETs /auth/oauth/consents and returns the live consents', async () => {
-      const payload = { consents: [{ client_id: 'vuma', client_name: 'Vuma', scopes: ['openid'], granted_at: '2026-11-06T00:00:00.000Z' }] }
+      const payload = { consents: [{ client_id: 'vuma', client_name: 'Vuma', scopes: ['openid', 'listings:write'], scope_descriptions: [{ scope: 'listings:write', access: 'write', en: 'Create and change listings', sw: 'Kuunda na kubadilisha bidhaa' }], granted_at: '2026-11-06T00:00:00.000Z' }] }
       vi.spyOn(apiClient, 'get').mockResolvedValueOnce(payload)
 
       const result = await oauth.listConsents()
 
       expect(apiClient.get).toHaveBeenCalledWith('/auth/oauth/consents', undefined, undefined)
       expect(result).toEqual(payload)
+      expect(result.consents[0]?.scope_descriptions[0]?.access).toBe('write')
     })
   })
 
@@ -374,7 +378,7 @@ describe('OAuthModule', () => {
 
     it('maps an unexpected consent_required 200 to interaction_required', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
-        consent_required: true, client_id: 'marketplace', client_name: 'M', scopes: ['openid'],
+        consent_required: true, client_id: 'marketplace', client_name: 'M', scopes: ['openid'], scope_descriptions: [],
       })
       await expect(oauth.silentAuthorize(input)).resolves.toEqual({ ok: false, reason: 'interaction_required' })
     })

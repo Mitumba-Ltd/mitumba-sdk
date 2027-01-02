@@ -62,6 +62,19 @@ describe('AdminModule', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/admin/stats', undefined, undefined)
   })
 
+  it('getStatsTimeseries sends the market and returns points with their currency', async () => {
+    const body = { metric: 'gmv', days: 7, data: [{ day: '2027-01-01', value: 1200, currency_code: 'KES' }] }
+    vi.spyOn(apiClient, 'get').mockResolvedValue(body)
+    await expect(admin.getStatsTimeseries({ metric: 'gmv', days: 7, market: 'KE' })).resolves.toEqual(body)
+    expect(apiClient.get).toHaveBeenCalledWith('/admin/stats/timeseries', { metric: 'gmv', days: 7, market: 'KE' }, undefined)
+  })
+
+  it('createCollection sends the market code of its price bounds', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ id: 'c1', market_code: 'KE' })
+    await admin.createCollection({ name: 'Denim', filters: { min_price: 500 }, market_code: 'KE' })
+    expect(apiClient.post).toHaveBeenCalledWith('/admin/collections', { name: 'Denim', filters: { min_price: 500 }, market_code: 'KE' }, undefined)
+  })
+
   it('marketWaitlistCounts calls GET /admin/market-waitlist', async () => {
     const body = { data: [{ market_code: 'XS', email: 1, phone: 0, total: 1, unsubscribed: 0 }] }
     vi.spyOn(apiClient, 'get').mockResolvedValue(body)

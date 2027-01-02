@@ -10,7 +10,7 @@ import type {
   RegisteredOAuthClient, OidcSigningKey, LibraryDocument, LibraryListing, LibraryOccurrenceRecorded,
   AdminMessageReportList, AdminMessageReportDetail, MessageReportStatus, ResolveMessageReportInput, ResolveMessageReportResult,
   AdminCategory, CategoryTreeNode, CreateCategoryInput, MoveCategoryInput, UpdateCategoryInput,
-  AdminCollection, CreateCollectionInput, UpdateCollectionInput, ServiceUpdate, ServiceUpdateInput,
+  AdminCollection, CreateCollectionInput, StatsTimeseriesPoint, UpdateCollectionInput, ServiceUpdate, ServiceUpdateInput,
   AdminAttribute, AdminAttributeCatalogue, AdminAttributeLink, AdminAttributeValue, AdminSize, AddSizeInput, CreateAttributeInput,
   CreateAttributeValueInput, CreatedAttributeValue, SetCategoryAttributeInput, TypedAttributeValues, UpdateAttributeValueInput,
   AdminCategorySuggestion, DecideCategorySuggestionInput, ModerationListing,
@@ -74,8 +74,12 @@ export class AdminModule {
     return this.client.get<SystemStats>('/admin/stats', undefined, options)
   }
 
-  async getStatsTimeseries(params?: { metric?: 'orders' | 'gmv' | 'users'; days?: number }, options?: RequestOptions): Promise<{ metric: string; days: number; data: { day: string; value: number }[] }> {
-    return this.client.get<{ metric: string; days: number; data: { day: string; value: number }[] }>('/admin/stats/timeseries', params as Record<string, string | number | boolean | undefined>, options)
+  /**
+   * A daily series. `market` scopes the answer to one market. A `gmv` point may carry `currency_code` (ISO 4217): the currency its
+   * `value` is in whole units of, one series per currency. A point without it is in no stated currency.
+   */
+  async getStatsTimeseries(params?: { metric?: 'orders' | 'gmv' | 'users'; days?: number; market?: string }, options?: RequestOptions): Promise<{ metric: string; days: number; data: StatsTimeseriesPoint[] }> {
+    return this.client.get<{ metric: string; days: number; data: StatsTimeseriesPoint[] }>('/admin/stats/timeseries', params as Record<string, string | number | boolean | undefined>, options)
   }
 
   async getStatsByCity(options?: RequestOptions): Promise<{ data: { city: string; orders: number; gmv: number }[] }> {

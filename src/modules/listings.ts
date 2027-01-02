@@ -13,6 +13,7 @@ import type {
   CategorySuggestion,
   CategoryAttributes,
   CategoryPage,
+  CategoryMenu,
   CategoryTreeNode,
   City,
   Condition,
@@ -173,6 +174,15 @@ export class ListingsModule {
    */
   async getCategoryTree(options?: RequestOptions): Promise<CategoryTreeNode[]> {
     const response = await this.client.get<{ data: CategoryTreeNode[] }>('/listings/categories/tree', undefined, options)
+    return response.data
+  }
+
+  /**
+   * The sections of the categories menu (Clothing, Shoes and bags, For the home, Buy in bulk) over
+   * the same nodes as `getCategoryTree()`, with at most two featured subcategories.
+   */
+  async getCategoryMenu(options?: RequestOptions): Promise<CategoryMenu> {
+    const response = await this.client.get<{ data: CategoryMenu }>('/listings/categories/menu', undefined, options)
     return response.data
   }
 

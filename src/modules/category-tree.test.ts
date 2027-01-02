@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { APIClient } from '../client'
-import type { CategoryTreeNode } from '../types'
+import { CATEGORY_MENU_SECTION_IDS, CATEGORY_MENU_SECTION_LABELS, type CategoryTreeNode } from '../types'
 import { AdminModule } from './admin'
 import { ListingsModule } from './listings'
 import { SearchModule } from './search'
@@ -73,6 +73,14 @@ describe('ListingsModule category tree', () => {
     vi.spyOn(client, 'get').mockResolvedValue({ data: TREE })
     expect(await new ListingsModule(client).getCategoryTree()).toBe(TREE)
     expect(client.get).toHaveBeenCalledWith('/listings/categories/tree', undefined, undefined)
+  })
+
+  it('reads the menu sections and unwraps them', async () => {
+    const menu = { sections: [], featured: [] }
+    vi.spyOn(client, 'get').mockResolvedValue({ data: menu })
+    expect(await new ListingsModule(client).getCategoryMenu()).toBe(menu)
+    expect(client.get).toHaveBeenCalledWith('/listings/categories/menu', undefined, undefined)
+    for (const id of CATEGORY_MENU_SECTION_IDS) expect(CATEGORY_MENU_SECTION_LABELS[id].en && CATEGORY_MENU_SECTION_LABELS[id].sw).toBeTruthy()
   })
 
   it('reads one category page by slug', async () => {

@@ -740,6 +740,43 @@ export interface CategoryTreeNode extends CategoryNodeSummary {
   children: CategoryTreeNode[]
 }
 
+/** The sections of the marketplace categories menu, in order. */
+export const CATEGORY_MENU_SECTION_IDS = ['clothing', 'shoes-and-bags', 'home', 'bulk'] as const
+export type CategoryMenuSectionId = typeof CATEGORY_MENU_SECTION_IDS[number]
+
+/** The section names in English and Kiswahili. */
+export const CATEGORY_MENU_SECTION_LABELS: Record<CategoryMenuSectionId, { en: string; sw: string }> = {
+  clothing: { en: 'Clothing', sw: 'Nguo' },
+  'shoes-and-bags': { en: 'Shoes and bags', sw: 'Viatu na mikoba' },
+  home: { en: 'For the home', sw: 'Kwa nyumba' },
+  bulk: { en: 'Buy in bulk', sw: 'Nunua kwa jumla' },
+}
+
+/** An entry that is a category node (link it to `/category/<slug>`) or a wholesale page the app routes itself. */
+export type CategoryMenuItem =
+  | { kind: 'category'; id: string; slug: string; name: string; image_url: string | null; listing_count: number }
+  | { kind: 'bales' | 'wholesale_shops'; id: 'bales' | 'wholesale_shops'; name: string; name_sw: string }
+
+export interface CategoryMenuSection {
+  id: CategoryMenuSectionId
+  label: { en: string; sw: string }
+  items: CategoryMenuItem[]
+}
+
+/** A subcategory with a picture, for the photo cards at the end of the menu. At most two. */
+export interface CategoryMenuFeatured {
+  id: string
+  slug: string
+  name: string
+  image_url: string
+  listing_count: number
+}
+
+export interface CategoryMenu {
+  sections: CategoryMenuSection[]
+  featured: CategoryMenuFeatured[]
+}
+
 /** A category page: the node, the nodes above it, and its children without their own children. */
 export interface CategoryPage extends CategoryNodeSummary {
   has_children: boolean

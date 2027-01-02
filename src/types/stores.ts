@@ -57,6 +57,8 @@ export interface Store extends StoreServiceFigures {
   // Joined/computed fields (present on getBySlug)
   sti_score?: number
   follower_count?: number
+  /** On getBySlug: the shop's active pieces, for the shop header. */
+  listing_count?: number
   is_following?: boolean
   /** On getBySlug for a follower: the alerts they take from the shop; null for anyone else. Opening the shop resets its new-pieces count. */
   follow_settings?: FollowSettings | null

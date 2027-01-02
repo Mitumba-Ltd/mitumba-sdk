@@ -1,7 +1,7 @@
 import { APIClient, APIError } from '../client'
 import { auditQuery } from './store-audit'
 import type {
-  WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus, BaleAlert, BaleAlertBalesParams, BaleAlertInput, BaleAlertList, BaleAlertUpdate, WholesalerPage,
+  WholesaleStore, WholesaleDepot, UpdateDepotInput, Bale, MyBalesResult, BaleDetail, BaleFeedItem, BaleStatus, BaleAlert, BaleAlertBalesParams, BaleAlertInput, BaleAlertList, BaleAlertUpdate, WholesalerPage, WholesalerList, WholesalerListParams,
   CreateBaleInput, UpdateBaleInput, SetBaleVariantsInput, UpdateBaleVariantsInput, BaleOptionValueImageResult,
   CategoryTreeNode, CategoryAttributes, SaveWholesaleStoreInput, WholesalePlacements, WholesaleForYou, BusinessBuyerProfile, SaveBusinessBuyerInput, RestockList, MyBalesSort, AddDepotInput, DepotRegion, BaleDeliveryQuoteInput, BaleDeliveryQuotes, WholesaleFeedParams,
   AcceptedBaleQuoteCounter, BaleQuoteCounter, BaleQuoteCounterInput, BaleOrder, BaleOrderCollection, BaleOrderCollectionInput, BaleOrderEvent, BaleOrderStatus, CreateBaleOrderInput, CreatedBaleOrder,
@@ -251,6 +251,14 @@ export class WholesaleModule {
   /** Remove an option value's photo. Errors: 404 not_found. */
   async removeBaleOptionValueImage(baleId: string, valueId: string, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.delete<{ ok: true }>(`/listings/bales/${encodeURIComponent(baleId)}/option-values/${encodeURIComponent(valueId)}/image`, undefined, options)
+  }
+
+  /**
+   * The approved wholesalers, verified first, then by trust score and name, with how many bales each has on sale. Signed in.
+   * `page_size` is 1 to 50 (default 20). Errors: 400 invalid_input.
+   */
+  async listWholesalers(params: WholesalerListParams = {}, options?: RequestOptions): Promise<WholesalerList> {
+    return this.client.get<WholesalerList>('/listings/wholesale/wholesalers', params as Record<string, string | number | boolean | undefined>, options)
   }
 
   /**

@@ -1,5 +1,5 @@
 import type {
-  AdminCategorySuggestion, CategorySuggestion, CategorySuggestionStatus, CreateCategoryInput, DecideCategorySuggestionInput,
+  AdminCategorySuggestion, AdminListingItem, AdminVaziOutfit, CategorySuggestion, CategorySuggestionStatus, CreateCategoryInput, DecideCategorySuggestionInput,
   ModerationListing, OrderItem, SearchRankingWeights, SearchReport, SearchSynonym, SuggestCategoryInput,
 } from '../index'
 
@@ -32,3 +32,8 @@ export type ItemChoice = Assert<Equal<OrderItem['sellers_choice'], boolean | und
 export type Synonym = Assert<Equal<keyof SearchSynonym, 'term' | 'canonical' | 'created_at'>>
 export type Weights = Assert<Equal<keyof SearchRankingWeights, 'relevance' | 'trust' | 'freshness' | 'stock' | 'photos' | 'conversion'>>
 export type ReportZero = Assert<Equal<SearchReport['zero_result_queries'][number]['searches'], number>>
+
+// Admin reads name the currency of their whole-unit amounts.
+export type ModerationCurrency = Assert<Equal<ModerationListing['currency_code'], string | null>>
+export type ListingItemCurrency = Assert<Equal<AdminListingItem['currency_code'], string | null>>
+export type VaziOutfitCurrency = Assert<Equal<AdminVaziOutfit['currency_code'], string | null>>

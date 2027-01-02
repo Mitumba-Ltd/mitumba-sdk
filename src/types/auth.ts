@@ -770,3 +770,100 @@ export interface InviteClaim {
   /** `true` when the account was already attributed: the first claim stands. */
   already: boolean
 }
+
+// ── Change the primary email (`/auth/email/change`) ──
+
+/** Input for starting an email change. The code is sent to `new_email`. */
+export interface ChangeEmailInput {
+  new_email: string
+}
+
+/** A change waiting for the code sent to the new address. */
+export interface PendingEmailChange {
+  new_email: string
+  /** When the code stops working (ISO 8601). */
+  expires_at: string
+}
+
+/** Result of starting an email change (`POST /auth/email/change`). */
+export interface ChangeEmailResult {
+  ok: true
+  pending: PendingEmailChange
+}
+
+/** Result of confirming an email change (`POST /auth/email/change/confirm`). */
+export interface ConfirmEmailChangeResult {
+  ok: true
+  /** The account's email address now. */
+  email: string
+  /** Until when the old address can take the change back (ISO 8601, 7 days). */
+  undo_until: string
+}
+
+/** What an email change looks like right now (`GET /auth/email/change`). */
+export interface EmailChangeStatus {
+  pending: PendingEmailChange | null
+  /** Set while the old address can still undo a confirmed change. */
+  undo: { undo_until: string } | null
+}
+
+// ── Connected products (`GET /auth/products`) ──
+
+/** What the account is in a product. */
+export interface AccountProductRelation {
+  kind: 'buyer' | 'shop_owner' | 'shop_team' | 'none'
+  /** The shop's name for `shop_owner` and `shop_team`. */
+  shop_name: string | null
+}
+
+/** A first-party product the account can use. */
+export interface AccountProduct {
+  client_id: string
+  name: string
+  /** The product's web origin, from its registered redirect URI, or null. */
+  origin: string | null
+  /** `first_party_implicit` products cannot be disconnected; `first_party_consent` ones can. */
+  trust_level: 'first_party_implicit' | 'first_party_consent'
+  relation: AccountProductRelation
+  /** The newest session of this account minted for the product (ISO 8601), or null. */
+  last_active_at: string | null
+  /** When the account consented, for `first_party_consent` products (ISO 8601), or null. */
+  connected_at: string | null
+}
+
+// ── Security activity (`GET /auth/security-activity`) ──
+
+export type SecurityActivityType =
+  | 'signin' | 'signin_passkey' | 'signin_failed'
+  | 'passkey_added' | 'passkey_removed' | 'passkey_renamed'
+  | 'step_up' | 'step_up_failed'
+  | 'email_change_requested' | 'email_changed' | 'email_change_undone'
+  | 'biometric_unlock_on' | 'biometric_unlock_off'
+  | 'export_requested' | 'deletion_requested'
+
+/** One recent security event of the account. Carries no address, code, credential or IP. */
+export interface SecurityActivityEvent {
+  id: string
+  /** One of {@link SecurityActivityType}; treat an unknown value as a generic event. */
+  type: SecurityActivityType | (string & {})
+  at: string
+  /** The coarse place (city, country) of a sign-in, or null. */
+  place: string | null
+  /** The product of a sign-in (client id or `native`), or null. */
+  app: string | null
+}
+
+export interface SecurityActivityParams {
+  /** How far back, 1 to 90 days. Default 30. */
+  days?: number
+  /** Page size, 1 to 100. Default 30. */
+  limit?: number
+  /** `next_cursor` of the previous page. */
+  cursor?: string
+}
+
+export interface SecurityActivityPage {
+  events: SecurityActivityEvent[]
+  /** Pass as `cursor` for the next page; null on the last page. */
+  next_cursor: string | null
+}

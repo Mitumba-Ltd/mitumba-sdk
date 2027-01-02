@@ -62,6 +62,12 @@ describe('SettingsModule', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/auth/sessions', undefined, undefined)
     })
 
+    it('revokeAllSessions calls POST /auth/sessions/revoke-all with no body', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, revoked: 3 })
+      await expect(settings.revokeAllSessions()).resolves.toEqual({ ok: true, revoked: 3 })
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/sessions/revoke-all', undefined, undefined)
+    })
+
     it('revokeSession calls DELETE /auth/sessions/:id', async () => {
       vi.spyOn(apiClient, 'delete').mockResolvedValue({ ok: true })
       await settings.revokeSession('sess_1')

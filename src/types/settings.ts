@@ -30,6 +30,18 @@ export interface Session {
   location: string
   last_active: string
   is_current: boolean
+  /**
+   * The product the session belongs to: an OAuth client id (`marketplace`, `seller`, `myaccount`, ...) or `native`.
+   * Absent or `null` on sessions created before the server recorded it.
+   */
+  app?: string | null
+}
+
+/** Result of signing out everywhere (`POST /auth/sessions/revoke-all`). */
+export interface RevokeAllSessionsResult {
+  ok: true
+  /** How many sessions were ended, the current one included. */
+  revoked: number
 }
 
 export interface NotificationPref {

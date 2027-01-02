@@ -35,6 +35,12 @@ import type {
   AdminRecoveryEvent,
   RootSetupInput,
   RootSetupResult,
+  ChangeEmailInput,
+  ChangeEmailResult,
+  ConfirmEmailChangeResult,
+  EmailChangeStatus,
+  SecurityActivityParams,
+  SecurityActivityPage,
 } from '../types'
 
 function isAuthTokens(result: unknown): result is AuthTokens {
@@ -346,6 +352,55 @@ export class AuthModule {
   /** Public auth-mode document. Never requires or changes the session. */
   async capabilities(options?: RequestOptions): Promise<AuthCapabilities> {
     return this.client.get<AuthCapabilities>('/auth/capabilities', undefined, options)
+  }
+
+  /**
+   * Start changing the primary email. Needs the `account.email.change` step-up grant (critical, bound to this request). A 6 digit
+   * code is sent to `new_email`; nothing changes until {@link AuthModule.confirmEmailChange}.
+   *
+   * @throws {APIError} `email_in_use` (409), `same_email` (400), `invalid_input` (400), `too_many_attempts` (429)
+   */
+  async changeEmail(input: ChangeEmailInput, options?: RequestOptions): Promise<ChangeEmailResult> {
+    return this.client.post<ChangeEmailResult>('/auth/email/change', input, options)
+  }
+
+  /**
+   * Confirm an email change with the code sent to the new address. The email changes at once and the old address can undo it
+   * for 7 days.
+   *
+   * @throws {APIError} `invalid_code` (400), `too_many_attempts` (429, the request is dead), `email_in_use` (409)
+   */
+  async confirmEmailChange(input: { code: string }, options?: RequestOptions): Promise<ConfirmEmailChangeResult> {
+    return this.client.post<ConfirmEmailChangeResult>('/auth/email/change/confirm', input, options)
+  }
+
+  /** What an email change looks like now: a request waiting for its code, and an undo window still open. */
+  async getEmailChange(options?: RequestOptions): Promise<EmailChangeStatus> {
+    return this.client.get<EmailChangeStatus>('/auth/email/change', undefined, options)
+  }
+
+  /** Drop the email change that is waiting for its code. */
+  async cancelEmailChange(options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.delete<{ ok: true }>('/auth/email/change', undefined, options)
+  }
+
+  /**
+   * Take an email change back with the secret from the link sent to the old address. Public (no session). Restores the old
+   * address and signs the account out everywhere.
+   *
+   * @throws {APIError} `invalid_token` (400) when the link is wrong, used or older than 7 days
+   */
+  async undoEmailChange(input: { token: string }, options?: RequestOptions): Promise<{ ok: true }> {
+    return this.client.post<{ ok: true }>('/auth/email/change/undo', input, options)
+  }
+
+  /** The account's own recent security events, newest first. Read only; no address, code, credential or IP. */
+  async securityActivity(params?: SecurityActivityParams, options?: RequestOptions): Promise<SecurityActivityPage> {
+    const query: Record<string, string | number> = {}
+    if (params?.days !== undefined) query.days = params.days
+    if (params?.limit !== undefined) query.limit = params.limit
+    if (params?.cursor !== undefined) query.cursor = params.cursor
+    return this.client.get<SecurityActivityPage>('/auth/security-activity', Object.keys(query).length > 0 ? query : undefined, options)
   }
 
   /**

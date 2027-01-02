@@ -2,7 +2,40 @@ import type { Listing } from './listings'
 
 export type SubscriptionTier = 'free' | 'pro' | 'premium'
 
-export interface Store {
+/** How fast a shop usually answers: the median time to its first answer in a buyer conversation, over the last 30 days. */
+export const REPLY_TIME_BUCKETS = ['within_15_minutes', 'within_hour', 'within_few_hours', 'within_day', 'over_a_day'] as const
+export type ReplyTimeBucket = typeof REPLY_TIME_BUCKETS[number]
+
+/** The words for each reply time bucket, in English and Kiswahili. */
+export const REPLY_TIME_LABELS: Record<ReplyTimeBucket, { en: string; sw: string }> = {
+  within_15_minutes: { en: 'Replies within 15 minutes', sw: 'Hujibu ndani ya dakika 15' },
+  within_hour: { en: 'Replies within an hour', sw: 'Hujibu ndani ya saa moja' },
+  within_few_hours: { en: 'Replies within a few hours', sw: 'Hujibu ndani ya masaa machache' },
+  within_day: { en: 'Replies within a day', sw: 'Hujibu ndani ya siku moja' },
+  over_a_day: { en: 'Replies in over a day', sw: 'Hujibu baada ya zaidi ya siku moja' },
+}
+
+/** A shop's rating: the mean of its published reviews, to one decimal (1 to 5), and how many reviews it is from. */
+export interface StoreRating {
+  average: number
+  count: number
+}
+
+/** A shop's reply time, bucketed for display. */
+export interface StoreReplyTime {
+  bucket: ReplyTimeBucket
+  label: { en: string; sw: string }
+}
+
+/** What a shop card shows about a shop's service. Each is `null` when there is too little data; absent from an older server. */
+export interface StoreServiceFigures {
+  /** Null below the minimum number of published reviews. */
+  rating?: StoreRating | null
+  /** Null below the minimum number of answered conversations in the last 30 days. */
+  reply_time?: StoreReplyTime | null
+}
+
+export interface Store extends StoreServiceFigures {
   id: string
   owner_id: string
   seller_id: string
@@ -73,7 +106,7 @@ export interface StoreAway {
   open_orders: number
 }
 
-export interface FollowedStore {
+export interface FollowedStore extends StoreServiceFigures {
   id: string
   name: string
   slug: string
@@ -279,7 +312,7 @@ export interface StoreSectionPage {
 }
 
 /** One shop of the directory (`stores.list`): what a shop card shows. */
-export interface ShopDirectoryEntry {
+export interface ShopDirectoryEntry extends StoreServiceFigures {
   id: string
   name: string
   slug: string

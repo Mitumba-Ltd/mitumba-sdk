@@ -7,6 +7,26 @@ export type Condition = typeof CONDITIONS[number]
 export const AUDIENCES = ['women', 'men', 'unisex', 'girls', 'boys', 'baby', 'kids'] as const
 export type Audience = typeof AUDIENCES[number]
 
+/**
+ * The tabs of search and discover: who the pieces are for, plus Home and Bales. Women takes `women` and `unisex`, Men takes `men`
+ * and `unisex`, Kids takes every child's audience, Home takes the home section, and Bales match no retail piece.
+ */
+export const AUDIENCE_SEARCH_TABS = ['all', 'women', 'men', 'kids', 'home', 'bales'] as const
+export type AudienceTab = typeof AUDIENCE_SEARCH_TABS[number]
+
+/** The words on each tab, in English and Kiswahili. */
+export const AUDIENCE_SEARCH_TAB_LABELS: Record<AudienceTab, { en: string; sw: string }> = {
+  all: { en: 'All', sw: 'Zote' },
+  women: { en: 'Women', sw: 'Wanawake' },
+  men: { en: 'Men', sw: 'Wanaume' },
+  kids: { en: 'Kids', sw: 'Watoto' },
+  home: { en: 'Home', sw: 'Nyumbani' },
+  bales: { en: 'Bales', sw: 'Magunia' },
+}
+
+/** Active retail pieces per tab, and active bales under `bales`. */
+export type AudienceCounts = Record<AudienceTab, number>
+
 export const LISTING_STATUSES = ['draft', 'active', 'sold', 'removed'] as const
 export type ListingStatus = typeof LISTING_STATUSES[number]
 
@@ -262,6 +282,8 @@ export interface ListingsFeedParams {
   condition?: Condition
   /** Only pieces for this audience, or for any of these (a Women tab: `['women', 'unisex']`). */
   audience?: Audience | readonly Audience[]
+  /** Only the pieces on this audience tab. Applied together with `audience`; `bales` matches no retail piece. An unknown tab is a 400. */
+  for?: AudienceTab
   /** Attribute filters by value slug: `{ brand: 'nike', colour: ['black', 'white'] }`. */
   attributes?: AttributeFilters
   /** `newest` is strictly newest first (by `created_at`), with no ordering by shop trust: the New page. */

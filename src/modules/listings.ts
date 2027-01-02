@@ -8,6 +8,7 @@ import type {
   SizeGuideAudience,
   ListingStatusList,
   Audience,
+  AudienceCounts,
   Category,
   CategorySuggestion,
   CategoryAttributes,
@@ -210,7 +211,15 @@ export class ListingsModule {
   }
 
   /**
-   * Get top-performing stores for the home feed.
+   * Active retail pieces per audience tab (`all`, `women`, `men`, `kids`, `home`) and active bales (`bales`), for the tabs of search and
+   * discover. Public. Cached for five minutes by the server.
+   */
+  async getAudienceCounts(options?: RequestOptions): Promise<{ data: AudienceCounts }> {
+    return this.client.get<{ data: AudienceCounts }>('/listings/audience-counts', undefined, options)
+  }
+
+  /**
+   * Get top-performing stores for the home feed. Each carries `rating` and `reply_time`, null with too little data.
    */
   async getTopStores(options?: RequestOptions): Promise<{ data: Store[] }> {
     return this.client.get<{ data: Store[] }>('/listings/top-stores', undefined, options)

@@ -15,6 +15,46 @@ describe('AuthModule', () => {
     authModule = new AuthModule(apiClient)
   })
 
+  describe('email change', () => {
+    it('changeEmail posts the new address', async () => {
+      const result = { ok: true, pending: { new_email: 'n@example.com', expires_at: '2027-01-02T10:00:00.000Z' } }
+      vi.mocked(apiClient.post).mockResolvedValueOnce(result)
+      expect(await authModule.changeEmail({ new_email: 'n@example.com' })).toEqual(result)
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/email/change', { new_email: 'n@example.com' }, undefined)
+    })
+
+    it('confirmEmailChange posts the code', async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ ok: true, email: 'n@example.com', undo_until: 'x' })
+      await authModule.confirmEmailChange({ code: '123456' })
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/email/change/confirm', { code: '123456' }, undefined)
+    })
+
+    it('getEmailChange reads the status and cancelEmailChange deletes the request', async () => {
+      const get = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ pending: null, undo: null })
+      const del = vi.spyOn(apiClient, 'delete').mockResolvedValueOnce({ ok: true })
+      expect(await authModule.getEmailChange()).toEqual({ pending: null, undo: null })
+      expect(get).toHaveBeenCalledWith('/auth/email/change', undefined, undefined)
+      await authModule.cancelEmailChange()
+      expect(del).toHaveBeenCalledWith('/auth/email/change', undefined, undefined)
+    })
+
+    it('undoEmailChange posts the secret from the old address', async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ ok: true })
+      await authModule.undoEmailChange({ token: 'a'.repeat(64) })
+      expect(apiClient.post).toHaveBeenCalledWith('/auth/email/change/undo', { token: 'a'.repeat(64) }, undefined)
+    })
+  })
+
+  describe('securityActivity', () => {
+    it('sends only the parameters given', async () => {
+      const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ events: [], next_cursor: null })
+      await authModule.securityActivity()
+      expect(get).toHaveBeenLastCalledWith('/auth/security-activity', undefined, undefined)
+      await authModule.securityActivity({ days: 7, limit: 10, cursor: 'c' })
+      expect(get).toHaveBeenLastCalledWith('/auth/security-activity', { days: 7, limit: 10, cursor: 'c' }, undefined)
+    })
+  })
+
   describe('setMarket', () => {
     it('calls PATCH /auth/me/market with the code and returns the profile', async () => {
       const profile = { id: 'u1', market_code: 'KE' }

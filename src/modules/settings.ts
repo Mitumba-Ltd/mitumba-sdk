@@ -3,6 +3,7 @@ import type {
   UpdateProfileInput,
   ChangePasswordInput,
   Session,
+  RevokeAllSessionsResult,
   NotificationPref,
   Address,
   AddAddressInput,
@@ -58,6 +59,15 @@ export class SettingsModule {
 
   async revokeSession(sessionId: string, options?: RequestOptions): Promise<{ ok: true }> {
     return this.client.delete<{ ok: true }>(`/auth/sessions/${sessionId}`, undefined, options)
+  }
+
+  /**
+   * Sign out everywhere: end every session and refresh token of the account, the current one included, and every step-up grant.
+   * Needs the `session.revoke_all` step-up grant (session tier); the SDK's step-up handling retries once it passes. Treat the
+   * session as ended afterwards.
+   */
+  async revokeAllSessions(options?: RequestOptions): Promise<RevokeAllSessionsResult> {
+    return this.client.post<RevokeAllSessionsResult>('/auth/sessions/revoke-all', undefined, options)
   }
 
   // ── Notification Preferences ──

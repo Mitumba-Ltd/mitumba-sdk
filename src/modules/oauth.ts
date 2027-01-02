@@ -5,6 +5,7 @@ import type {
   OAuthConsentRequired,
   OAuthConsentInput,
   OAuthConsent,
+  AccountProduct,
   OAuthConsentRevokeResult,
   OAuthTokenExchangeInput,
   OAuthTokenResult,
@@ -201,6 +202,16 @@ export class OAuthModule {
    */
   async listConsents(options?: RequestOptions): Promise<{ consents: OAuthConsent[] }> {
     return this.client.get<{ consents: OAuthConsent[] }>('/auth/oauth/consents', undefined, options)
+  }
+
+  /**
+   * The first-party products the account can use, for a "your products" view: core products (always listed) and products the
+   * account has consented to. Read only.
+   *
+   * @throws {APIError} On `401` without a session
+   */
+  async listProducts(options?: RequestOptions): Promise<{ products: AccountProduct[] }> {
+    return this.client.get<{ products: AccountProduct[] }>('/auth/products', undefined, options)
   }
 
   /**

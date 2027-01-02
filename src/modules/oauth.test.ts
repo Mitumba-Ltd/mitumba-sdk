@@ -319,6 +319,16 @@ describe('OAuthModule', () => {
     })
   })
 
+  describe('listProducts', () => {
+    it('GETs /auth/products', async () => {
+      const payload = { products: [{ client_id: 'marketplace', name: 'Marketplace', origin: 'https://app.mitumba.africa', trust_level: 'first_party_implicit', relation: { kind: 'buyer', shop_name: null }, last_active_at: null, connected_at: null }] }
+      vi.spyOn(apiClient, 'get').mockResolvedValueOnce(payload)
+
+      await expect(oauth.listProducts()).resolves.toEqual(payload)
+      expect(apiClient.get).toHaveBeenCalledWith('/auth/products', undefined, undefined)
+    })
+  })
+
   describe('silentAuthorize', () => {
     const input = {
       client_id: 'marketplace',

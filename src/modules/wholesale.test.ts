@@ -192,6 +192,15 @@ describe('WholesaleModule', () => {
   })
 
   describe('wholesaler page and bale alerts', () => {
+    it('lists wholesalers with the given filters', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [], total: 0, page: 1, page_size: 20, has_more: false })
+      await wholesale.listWholesalers()
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/wholesale/wholesalers', {}, undefined)
+      await wholesale.listWholesalers({ market: 'KE', q: 'alpha', page: 2, page_size: 10 })
+      expect(apiClient.get).toHaveBeenLastCalledWith('/listings/wholesale/wholesalers', { market: 'KE', q: 'alpha', page: 2, page_size: 10 }, undefined)
+    })
+
+
     it('reads a wholesaler page by slug, encoding it', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue({ id: 'ws_1' })
       await wholesale.getWholesalerBySlug('otieno imports')

@@ -1384,6 +1384,41 @@ export interface WholesalerDepot {
   bale_count: number
 }
 
+/** One wholesaler in the list. */
+export interface WholesalerListItem {
+  id: string
+  name: string
+  slug: string
+  tagline: string | null
+  logo_url: string | null
+  /** ISO 3166-1 alpha-2 codes the wholesaler sources from. */
+  origins: string[]
+  verified: boolean
+  /** The wholesaler's trust score, or null. */
+  sti: number | null
+  market_code: string
+  /** Active bales on sale. */
+  bale_count: number
+}
+
+export interface WholesalerListParams {
+  /** Only wholesalers of this market (a code from `markets.list`). */
+  market?: string
+  /** Part of the name, any case. */
+  q?: string
+  page?: number
+  /** 1 to 50. Default 20. */
+  page_size?: number
+}
+
+export interface WholesalerList {
+  data: WholesalerListItem[]
+  total: number
+  page: number
+  page_size: number
+  has_more: boolean
+}
+
 export interface WholesalerPage {
   id: string
   name: string

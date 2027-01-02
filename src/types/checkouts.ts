@@ -115,12 +115,27 @@ export interface CrossBorderQuote {
   expires_at: string
 }
 
+/** One cart line of a quoted group, with its amount in the seller's currency and in the buyer's. */
+export interface CrossBorderLine {
+  listing_id: string
+  quantity: number
+  /** The line in the seller's currency (price x quantity): the 'seller price' a cart line shows. */
+  seller: CheckoutMoney
+  /**
+   * The line in the buyer's currency. The group's converted total is shared across its lines by largest remainder in whole minor units, so
+   * the buyer amounts of a group sum exactly to `quote.buyer.minor_units`. For a group with no quote, equal to `seller`.
+   */
+  buyer: CheckoutMoney
+}
+
 /** One seller market's part of the cart. */
 export interface CrossBorderGroup {
   seller_market: string
   /** False for the buyer's own market: priced as always, no quote. */
   cross_border: boolean
   listing_ids: string[]
+  /** The group's lines in cart order. */
+  lines: CrossBorderLine[]
   /** The group's item total in the seller's currency. */
   seller: CheckoutMoney
   quote: CrossBorderQuote | null

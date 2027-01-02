@@ -26,6 +26,8 @@ export interface Notification {
   metadata?: string | null
   read_at: string | null
   created_at: string
+  /** A picture for the row (an absolute URL), or null. Sent on inbox rows; absent from an older server. */
+  image?: string | null
   /** Present on newer notifications. */
   category?: NotificationCategory
   /** The catalogue event, e.g. `order.shipped`. */

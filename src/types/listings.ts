@@ -752,14 +752,24 @@ export const CATEGORY_MENU_SECTION_LABELS: Record<CategoryMenuSectionId, { en: s
   bulk: { en: 'Buy in bulk', sw: 'Nunua kwa jumla' },
 }
 
+/** The short second line of each section in the drawer, in English and Kiswahili. */
+export const CATEGORY_MENU_SECTION_DESCRIPTIONS: Record<CategoryMenuSectionId, { en: string; sw: string }> = {
+  clothing: { en: 'Dresses, tops, trousers, coats and kids', sw: 'Nguo za kike, za kiume na za watoto' },
+  'shoes-and-bags': { en: 'Sneakers, heels, handbags and accessories', sw: 'Viatu, mikoba na vifaa vya mapambo' },
+  home: { en: 'Curtains, bedding, towels, rugs and fabric', sw: 'Mapazia, mashuka, taulo, mazulia na vitambaa' },
+  bulk: { en: 'Bales and wholesale shops', sw: 'Magunia na maduka ya jumla' },
+}
+
 /** An entry that is a category node (link it to `/category/<slug>`) or a wholesale page the app routes itself. */
 export type CategoryMenuItem =
-  | { kind: 'category'; id: string; slug: string; name: string; image_url: string | null; listing_count: number }
-  | { kind: 'bales' | 'wholesale_shops'; id: 'bales' | 'wholesale_shops'; name: string; name_sw: string }
+  | { kind: 'category'; id: string; slug: string; name: string; image_url: string | null; listing_count: number; description: { en: string; sw: string } | null }
+  | { kind: 'bales' | 'wholesale_shops'; id: 'bales' | 'wholesale_shops'; name: string; name_sw: string; description: { en: string; sw: string } }
 
 export interface CategoryMenuSection {
   id: CategoryMenuSectionId
   label: { en: string; sw: string }
+  /** The short second line under the section name. */
+  description: { en: string; sw: string }
   items: CategoryMenuItem[]
 }
 

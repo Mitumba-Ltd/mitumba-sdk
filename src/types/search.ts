@@ -1,4 +1,5 @@
 import type { AttributeFilters, Audience, AudienceTab, Condition, Listing } from './listings'
+import type { StoreRating, StoreReplyTime } from './stores'
 import type { BaleLandedPrice } from './wholesale'
 
 export interface SearchParams {
@@ -185,6 +186,10 @@ export interface SearchSuggestion {
   city?: string | null
   /** A `shop`: its logo, or null. */
   logo_url?: string | null
+  /** A `shop`: its rating, null below the minimum number of reviews. Absent from an older server. */
+  rating?: StoreRating | null
+  /** A `shop`: how fast it replies, null below the minimum number of answered conversations. Absent from an older server. */
+  reply_time?: StoreReplyTime | null
 }
 
 /** A saved search with its own page. */

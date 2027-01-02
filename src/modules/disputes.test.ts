@@ -129,3 +129,21 @@ describe('DisputesModule', () => {
     })
   })
 })
+
+describe('DisputesModule case list and keys', () => {
+  it('lists every case of an order with GET /orders/:orderId/disputes', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test', tokenStore: new MemoryTokenStore() })
+    const disputes = new DisputesModule(apiClient)
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ version: 1, data: [] })
+    await expect(disputes.listForOrder('ord 1')).resolves.toEqual({ version: 1, data: [] })
+    expect(apiClient.get).toHaveBeenCalledWith('/orders/ord%201/disputes', undefined, undefined)
+  })
+
+  it('passes an idempotency key through the options of a mutation', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test', tokenStore: new MemoryTokenStore() })
+    const disputes = new DisputesModule(apiClient)
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, status: 'withdrawn' })
+    await disputes.withdraw('d_1', { idempotencyKey: 'key-12345678' })
+    expect(apiClient.post).toHaveBeenCalledWith('/orders/disputes/d_1/withdraw', undefined, { idempotencyKey: 'key-12345678' })
+  })
+})

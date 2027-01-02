@@ -14,10 +14,15 @@ export interface ReviewFormAnswers {
 }
 
 export interface Review extends ReviewFormAnswers {
+  /** The version of the public review shape. Absent from a server that predates it. */
+  version?: 1
   id: string
-  store_id: string
-  buyer_id: string
-  order_id: string | null
+  /** @deprecated Not returned by the public list any more. */
+  store_id?: string
+  /** @deprecated Not returned by the public list any more. */
+  buyer_id?: string
+  /** @deprecated Not returned by the public list any more. */
+  order_id?: string | null
   rating: number
   comment: string | null
   author_name: string | null
@@ -112,6 +117,23 @@ export interface StoreReviewsPage {
   has_more: boolean
 }
 
+/** Why an order can or cannot be reviewed now. */
+export const REVIEW_REASONS = ['eligible', 'already_reviewed', 'not_delivered_yet', 'in_dispute', 'refunded', 'cancelled', 'store_missing', 'window_closed'] as const
+export type ReviewReason = typeof REVIEW_REASONS[number]
+
+/** An order of the caller with a shop, and why it can or cannot be reviewed. */
+export interface ReviewableOrderState {
+  order_id: string
+  listing_title: string | null
+  listing_image_url: string | null
+  total: number
+  /** `null` before the order is delivered. */
+  delivered_at: string | null
+  /** Until when the order can be reviewed; `null` before it is delivered. */
+  review_until: string | null
+  reason: ReviewReason
+}
+
 export interface ReviewableOrder {
   order_id: string
   listing_title: string
@@ -161,4 +183,6 @@ export interface OrderReviewState {
   review_until: string | null
   /** Whether a review can be written now: delivered, inside the window and not yet reviewed. */
   reviewable: boolean
+  /** Why it can or cannot be reviewed. Absent from a server that predates reasons. */
+  reason?: ReviewReason
 }

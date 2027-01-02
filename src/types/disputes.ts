@@ -16,9 +16,17 @@ export interface DisputeEvidence {
   created_at: string
 }
 
+/** The closed list of actions a case event carries. An action outside it reads `other`. */
+export const DISPUTE_EVENT_ACTIONS = ['opened', 'evidence_added', 'seller_responded', 'escalated', 'offer_declined', 'offer_revised', 'resolved', 'withdrawn', 'other'] as const
+export type DisputeEventAction = typeof DISPUTE_EVENT_ACTIONS[number]
+
 export interface DisputeEvent {
+  /** The event's public id. Absent from a server that predates the versioned case history. */
+  id?: string
+  /** The event's place in the case, from 1, in the order they happened. Absent from an older server. */
+  ordinal?: number
   actor_role: 'buyer' | 'seller' | 'admin' | 'system'
-  action: string
+  action: DisputeEventAction
   old_status: string | null
   new_status: string | null
   note: string | null
@@ -69,14 +77,28 @@ export interface DisputeOffer {
   revisable?: boolean
 }
 
+/** The answer of every dispute mutation carries the canonical record after the write, so a client need not read again. */
+export interface DisputeMutationAnswer {
+  /** Absent from a server that predates canonical answers. */
+  dispute?: Dispute
+}
+
+/** Every case of an order, newest first. */
+export interface DisputeList {
+  version: 1
+  data: Dispute[]
+}
+
 /** The answer to `disputes.acceptOffer`, `disputes.declineOffer` and `disputes.reviseOffer`. */
-export interface DisputeOfferAnswer {
+export interface DisputeOfferAnswer extends DisputeMutationAnswer {
   ok: true
   status: DisputeStatus
   offer: DisputeOffer
 }
 
 export interface Dispute {
+  /** The version of the case-history record. Absent from a server that predates it. */
+  version?: 1
   id: string
   order_id: string
   buyer_id: string

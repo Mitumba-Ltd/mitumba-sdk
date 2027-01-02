@@ -103,3 +103,15 @@ describe('ReviewsModule', () => {
     })
   })
 })
+
+describe('ReviewsModule eligibility reasons', () => {
+  it('returns the reason of every order next to the reviewable ones', async () => {
+    const apiClient = new APIClient({ baseUrl: 'https://api.mitumba.test' })
+    const reviews = new ReviewsModule(apiClient)
+    const answer = { data: [], orders: [{ order_id: 'o1', listing_title: null, listing_image_url: null, total: 1000, delivered_at: null, review_until: null, reason: 'in_dispute' as const }] }
+    vi.spyOn(apiClient, 'get').mockResolvedValue(answer)
+    const result = await reviews.getReviewableOrders('s1')
+    expect(result.orders?.[0]?.reason).toBe('in_dispute')
+    expect(apiClient.get).toHaveBeenCalledWith('/listings/stores/s1/reviews/eligible', undefined, undefined)
+  })
+})

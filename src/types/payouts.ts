@@ -132,12 +132,25 @@ export interface PayoutDestinations extends PayoutDestinationsState {
   can_manage: boolean
 }
 
-/** What the owner gives for each method. */
+/**
+ * What the owner gives for each method. The first four members name the methods the platform knows, for completion. The last accepts any
+ * method id a market offers (`PayoutMethodOption.id`) with whichever fields that method asks for: the server checks them and answers
+ * `400 invalid_input` with a `PayoutDestinationRejection` when one is missing or malformed.
+ */
 export type AddPayoutDestinationInput =
   | { method: 'mpesa_mobile' | 'airtel_mobile' | 'mpesa_pochi'; phone: string; make_default?: boolean }
   | { method: 'mpesa_till'; till_number: string; make_default?: boolean }
   | { method: 'mpesa_paybill'; paybill_number: string; account_number: string; make_default?: boolean }
   | { method: 'bank_account'; bank_id: string; account_number: string; make_default?: boolean }
+  | {
+      method: PayoutMethodType
+      phone?: string
+      till_number?: string
+      paybill_number?: string
+      account_number?: string
+      bank_id?: string
+      make_default?: boolean
+    }
 
 /** Why a destination was refused on entry, with the field to fix. */
 export type PayoutDestinationRejection =

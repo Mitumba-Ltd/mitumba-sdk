@@ -805,7 +805,13 @@ export interface SaveBusinessBuyerInput {
   sells_at?: string | null
 }
 
-/** Bale orders of this much or more (whole KES) need a business buyer profile. */
+/**
+ * Bale orders of this much or more (whole KES) need a business buyer profile.
+ *
+ * @deprecated The threshold is per market and per currency. Read it from the `buyer_profile_required` refusal of
+ * `wholesale.requestQuotes` and `wholesale.createBaleOrder`: `from` (whole units of `currency`), `from_minor` and `currency`. The value
+ * is unchanged until this export is removed in the next major.
+ */
 export const BALE_BUYER_PROFILE_FROM_KES = 100_000
 
 /** The bales offered to a shop to restock what it sells. */

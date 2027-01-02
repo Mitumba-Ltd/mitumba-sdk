@@ -219,6 +219,11 @@ export interface UserProfile {
   email_verified_at: string | null
   totp_enabled: boolean
   totp_configured: boolean
+  /**
+   * Whether the account has a password. False for an account made with a passkey or a phone number only: offer "Add a password"
+   * (the reset link, `auth.forgotPassword`) instead of "Change password". Absent from a server that predates it. Never the hash.
+   */
+  has_password?: boolean
   two_factor_methods_count?: number
   sms_2fa_available?: boolean
   email_2fa_available?: boolean

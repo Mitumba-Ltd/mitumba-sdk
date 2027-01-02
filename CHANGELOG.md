@@ -1,5 +1,12 @@
 # @mitumba/sdk
 
+## 6.13.0
+
+### Minor Changes
+
+- 7110493: `appId` client option: `new MitumbaClient({ baseUrl, appId: 'seller' })`. `auth.login()` and `auth.verify2FA()` send it as the `X-Mitumba-App` header so a session shows which app it belongs to. Lowercase letters, digits, `-` and `_`, 1 to 40 characters; an invalid value is ignored. A label only: it grants nothing. `RequestOptions.headers` cannot override it.
+- 8e89134: `UserProfile.has_password?: boolean`: false for an account made with a passkey or a phone number only, so a screen can offer "Add a password" (through the reset link, `auth.forgotPassword`) instead of "Change password". `settings.changePassword()` on such an account fails with `409 password_required`.
+
 ## 6.12.0
 
 ### Minor Changes

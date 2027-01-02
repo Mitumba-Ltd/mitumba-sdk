@@ -64,6 +64,26 @@ await sdk.stores.addPayoutDestination(shopId, input)   // opens the sheet, then 
 - `sdk.stepUp.methods(actionId)`, `.start({ action_id, request_hash, method })`, `.verify({ challenge_id, code | credential })`, `.revoke()`, `.clear()`, `stepUpRequirementOf(error)`.
 - Errors from `verify`: `401 invalid_code | passkey_unverified` (with `attempts_left`), `400 expired`, `429 step_up_locked` (with `retry_after`).
 
+### Calls that can ask for a step-up
+
+Besides the shop and passkey actions, these account calls can answer `403 step_up_required` once the platform turns the requirement on. An app that installs a `stepUp` handler needs no other change. An app without one receives the refusal as an `APIError` with `code === 'step_up_required'` and the `requirement` in `body`. A person who closes the sheet gets `StepUpCancelledError`: treat it as "nothing happened", not as a failure.
+
+| Call | Action id | Tier |
+|---|---|---|
+| `settings.changePassword` | `account.password.change` | fresh |
+| `settings.setup2FA`, `settings.add2FAMethod`, `settings.startPasskeyRegistration` | `second_factor.add` | session |
+| `settings.disable2FA`, `settings.delete2FA`, `settings.disable2FAMethod`, `settings.delete2FAMethod` | `second_factor.disable` | critical |
+| `auth.regenerateBackupCodes` | `backup_codes.regenerate` | critical |
+| `settings.unlinkAccount` | `linked.unlink` | fresh |
+| `oauth.revokeConsent` | `consent.revoke` | fresh |
+| `settings.requestDataExport` (a new request, not the answer to an existing one) | `privacy.export.request` | fresh |
+| `auth.requestAccountDeletion` | `account.delete.request` | critical |
+| `settings.updateProfile` with a phone that replaces another, `auth.confirmPhoneCode` that replaces another | `account.phone.change` | critical |
+| `auth.changeEmail` | `account.email.change` | critical |
+| `settings.revokeAllSessions` | `session.revoke_all` | session |
+
+An account with no passkey, authenticator, usable phone or backup code is never asked: the sheet would have nothing to offer.
+
 ## Auth Module (`/auth`)
 
 ### `POST /auth/register` — Register a new account

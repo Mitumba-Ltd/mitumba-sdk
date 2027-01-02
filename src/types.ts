@@ -48,6 +48,13 @@ export interface MitumbaClientConfig {
    * that request once with the grant it returns. Can also be set later with `sdk.stepUp.setHandler`.
    */
   stepUp?: StepUpHandler
+
+  /**
+   * The app this client belongs to, for example `'seller'`. Sent as `X-Mitumba-App` on password sign-in
+   * (`auth.login`, `auth.verify2FA`) so the person's session list shows which app a session belongs to.
+   * Lowercase letters, digits, `-` and `_`, 1 to 40 characters; any other value is ignored. A label only: it grants nothing.
+   */
+  appId?: string
 }
 
 export interface APIErrorResponse {

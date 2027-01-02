@@ -906,6 +906,14 @@ export interface AdminSize {
   position: number
 }
 
+/** One day of `getStatsTimeseries`. */
+export interface StatsTimeseriesPoint {
+  day: string
+  value: number
+  /** ISO 4217 currency of `value` (whole units) on a `gmv` point; absent on counts and when the answer names none. */
+  currency_code?: string
+}
+
 /** A collection as operators see it, retired ones included. */
 export interface AdminCollection {
   id: string
@@ -915,6 +923,8 @@ export interface AdminCollection {
   image_url: string | null
   category_id: string | null
   filters: CollectionFilters
+  /** The market whose currency `filters.min_price` and `filters.max_price` are in. Absent or null when none is recorded. */
+  market_code?: string | null
   featured: boolean
   position: number
   status: 'active' | 'retired'
@@ -935,6 +945,8 @@ export interface CreateCollectionInput {
   /** Its results come from this category's whole branch. */
   category_id?: string | null
   filters?: CollectionFilters
+  /** The market whose currency `min_price` and `max_price` are in. */
+  market_code?: string | null
   /** Shown on the home page. */
   featured?: boolean
 }

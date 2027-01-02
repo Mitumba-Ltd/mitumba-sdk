@@ -119,7 +119,10 @@ export interface StiEvent {
 export interface AdminListingItem {
   id: string
   title: string
+  /** Whole units of `currency_code`. */
   price: number
+  /** The currency of `price`: the listing's shop's market's, or `null` when it is not known. */
+  currency_code: string | null
   status: 'draft' | 'active' | 'sold' | 'removed'
   photo_verified: boolean
   seller_id: string
@@ -356,7 +359,10 @@ export interface AdminVaziOutfit {
   render_status: string
   removed: boolean
   item_count: number
+  /** Whole units of `currency_code`. */
   total_price: number
+  /** The currency of `total_price`: the seed listing's shop's market's, or `null` when it is not known. */
+  currency_code: string | null
   engagement_impressions: number
   engagement_clicks: number
   engagement_purchases: number
@@ -990,7 +996,10 @@ export interface ModerationListing {
   title: string
   description: string | null
   status: string
+  /** Whole units of `currency_code`; so is each variant's `price`. */
   price: number
+  /** The currency of the prices: the listing's shop's market's, or `null` when it is not known. */
+  currency_code: string | null
   condition: string | null
   category_id: string | null
   category_name: string | null

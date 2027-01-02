@@ -36,6 +36,12 @@ Protected endpoints require an `Authorization: Bearer <access_token>` header. Th
 
 ---
 
+## App label (`appId`)
+
+`new MitumbaSDK({ baseUrl, appId: 'seller' })` sends `X-Mitumba-App: seller` on `auth.login()` and `auth.verify2FA()` so the session list shows which app a session belongs to. Lowercase letters, digits, `-` and `_`, 1 to 40 characters; another value is ignored. A label only, it grants nothing, and `RequestOptions.headers` cannot override it.
+
+---
+
 ## Step-up (`sdk.stepUp`)
 
 A change that needs the person to confirm again (where the shop is paid, the team, closing a shop, passkeys) is refused with `403 step_up_required` and a typed `requirement`. Install the app's sheet once and the SDK does the rest:

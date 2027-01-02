@@ -23,6 +23,10 @@ export class APIError extends Error {
 /** The header a step-up grant travels in. Never a URL, never a cookie. */
 export const STEP_UP_GRANT_HEADER = 'X-Step-Up-Grant'
 
+/** The header a sign-in carries to say which app it is. */
+export const APP_ID_HEADER = 'X-Mitumba-App'
+const APP_ID_PATTERN = /^[a-z0-9_-]{1,40}$/u
+
 const STEP_UP_TIERS = ['session', 'fresh', 'critical']
 const STEP_UP_METHODS = ['passkey', 'totp', 'sms', 'backup_code']
 
@@ -404,6 +408,21 @@ export class APIClient {
     return run
   }
 
+
+  /**
+   * Options for a password sign-in call: the caller's options plus `X-Mitumba-App` when the client has a valid `appId`.
+   * Any header the caller set under that name is dropped first, so the label always comes from the client.
+   */
+  withAppId(options?: RequestOptions): RequestOptions | undefined {
+    const appId = this.config.appId
+    if (typeof appId !== 'string' || !APP_ID_PATTERN.test(appId)) return options
+    const headers: Record<string, string> = {}
+    for (const [name, value] of Object.entries(options?.headers ?? {})) {
+      if (name.toLowerCase() !== APP_ID_HEADER.toLowerCase()) headers[name] = value
+    }
+    headers[APP_ID_HEADER] = appId
+    return { ...options, headers }
+  }
 
   private async sendOnce(
     method: string,

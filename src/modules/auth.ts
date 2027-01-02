@@ -77,7 +77,7 @@ export class AuthModule {
    * If using PhoneLoginInput, returns MessageResponse (OTP sent).
    */
   async login(input: LoginInput, options?: RequestOptions): Promise<AuthTokens | MessageResponse | TwoFactorRequired> {
-    const result = await this.client.post<AuthTokens | MessageResponse | TwoFactorRequired>('/auth/login', input, options)
+    const result = await this.client.post<AuthTokens | MessageResponse | TwoFactorRequired>('/auth/login', input, this.client.withAppId(options))
     if (isAuthTokens(result)) {
       await this.client.setSession(result)
     }
@@ -214,7 +214,7 @@ export class AuthModule {
    * Verify 2FA code during login. Tokens are auto-persisted.
    */
   async verify2FA(input: Verify2FAInput, options?: RequestOptions): Promise<AuthTokens> {
-    const result = await this.client.post<AuthTokens>('/auth/2fa/login', input, options)
+    const result = await this.client.post<AuthTokens>('/auth/2fa/login', input, this.client.withAppId(options))
     await this.client.setSession(result)
     return result
   }

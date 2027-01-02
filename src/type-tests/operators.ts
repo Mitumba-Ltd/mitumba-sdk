@@ -1,6 +1,6 @@
 import type {
-  AdminCategorySuggestion, AdminListingItem, AdminVaziOutfit, CategorySuggestion, CategorySuggestionStatus, CreateCategoryInput, DecideCategorySuggestionInput,
-  ModerationListing, OrderItem, SearchRankingWeights, SearchReport, SearchSynonym, SuggestCategoryInput,
+  AdminCategorySuggestion, AdminIdentityCheck, AdminListingItem, AdminVaziOutfit, CategorySuggestion, CategorySuggestionStatus, CreateCategoryInput, DecideCategorySuggestionInput,
+  ModerationListing, OrderItem, SearchRankingWeights, SearchReport, SearchSynonym, ServiceUpdateInput, SuggestCategoryInput,
 } from '../index'
 
 type Equal<Left, Right> =
@@ -37,3 +37,9 @@ export type ReportZero = Assert<Equal<SearchReport['zero_result_queries'][number
 export type ModerationCurrency = Assert<Equal<ModerationListing['currency_code'], string | null>>
 export type ListingItemCurrency = Assert<Equal<AdminListingItem['currency_code'], string | null>>
 export type VaziOutfitCurrency = Assert<Equal<AdminVaziOutfit['currency_code'], string | null>>
+
+// A payout name check names its source by id and, for an operator, by the market's own label.
+export type NameCheckSourceOpen = Assert<Equal<NonNullable<AdminIdentityCheck['name_check']>['source'], string>>
+export type NameCheckSourceLabel = Assert<Equal<NonNullable<AdminIdentityCheck['name_check']>['source_label'], string | null | undefined>>
+// A county service update names the market of its region.
+export type ServiceUpdateMarket = Assert<Equal<ServiceUpdateInput['market_code'], string | undefined>>

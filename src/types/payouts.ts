@@ -95,6 +95,13 @@ export interface PayoutMethodOption {
   name: string
   /** Whether destinations of this method can be added now. */
   enabled: boolean
+  /**
+   * What to ask for: `phone` is a phone number of the market, `short_code` a till number, `paybill` a paybill number and an account
+   * number, `bank` a bank from `banks` and an account number. Absent only when the backend predates the field.
+   */
+  input?: 'phone' | 'short_code' | 'paybill' | 'bank'
+  /** The word before "ending" in a masked label, when it is not `name` (for example `Till` for `Till (Buy Goods)`). */
+  label_prefix?: string
 }
 
 export interface PayoutBankOption {

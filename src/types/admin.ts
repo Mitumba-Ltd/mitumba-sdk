@@ -952,6 +952,11 @@ export interface ServiceUpdateInput {
   audience: ServiceUpdateAudience
   /** With `county`: the county name. */
   county?: string
+  /**
+   * With `county`: the market whose region `county` names (a code from `markets.list`). Optional only while the region name belongs to
+   * one market; a name two markets share is refused until this is given.
+   */
+  market_code?: string
   /** 1 to 168. Defaults to 6. */
   duration_hours?: number
 }
@@ -1086,7 +1091,10 @@ export interface AdminIdentityCheck {
   review_reason: 'name_mismatch' | 'no_source' | 'manual_document' | 'partner_unavailable'
   name_check: {
     status: 'matched' | 'mismatch' | 'unavailable'
-    source: 'airtel_kyc' | 'safaricom_b2c' | 'safaricom_lookup'
+    /** The id of where the answer came from. Open: a market names its own sources; read `source_label` for what to show. */
+    source: string
+    /** What the market's rules call the source, for an operator to read. Null for a source no rule names (show the id). Absent only when the backend predates the field. */
+    source_label?: string | null
     legal_name: string
     checked_at: string
   } | null
